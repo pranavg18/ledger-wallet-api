@@ -31,7 +31,7 @@ flowchart TB
         C2[DepositController / TransferController]
         C3[TransactionController / ReversalController]
         C4[ReconciliationController]
-        EH[GlobalExceptionHandler + ProblemResponseWriter + ErrorCode]
+        EH[GlobalExceptionHandler + ProblemResponseWriter + ProblemType]
     end
     subgraph service["service: use cases, owns DB transactions"]
         S0[RetryOnConcurrencyFailure]
@@ -47,6 +47,7 @@ flowchart TB
         D2[LedgerTransaction / Entry / PostingCommand]
         D3[BalancingRule]
         D4[EntryHasher]
+        D5[ErrorCode / DomainException]
     end
     subgraph repository["repository: provider interfaces + JdbcClient implementations"]
         P1[UserRepository / WalletRepository]
@@ -77,7 +78,7 @@ What each part does:
 | `AdminTokenFilter` | filter | Checks `X-Admin-Token` on every admin path, any method, before anything else | ADR-0011 |
 | `IdempotencyKeyInterceptor` | api | Validates the `Idempotency-Key` header on the three money-moving `POST`s, before the body is read | ADR-0007, ADR-0010 §4 |
 | Controllers | api | Map HTTP to a service call and back. No logic, no transactions | NFR-MNT-1 |
-| `GlobalExceptionHandler`, `ProblemResponseWriter`, `ErrorCode` | api | Turn every failure into a catalogued RFC 9457 problem | ADR-0010 |
+| `GlobalExceptionHandler`, `ProblemResponseWriter`, `ProblemType` | api | Turn every failure into a catalogued RFC 9457 problem. `ProblemType` maps each `ErrorCode` to its status, title and type | ADR-0010 §6 |
 | `RetryOnConcurrencyFailure` | service | Retries `40001`/`40P01` up to 3 times, outside the transaction, then 503 | ADR-0006 §4 |
 | `IdempotencyService` | service | Opens the READ COMMITTED transaction, takes the key lock, looks up the key, runs the action in a savepoint, stores the response | ADR-0007 |
 | `DepositService`, `TransferService`, `ReversalService` | service | Check what needs no rows, build a `PostingCommand`, call the posting engine | FR-1.6, FR-2, FR-4 |
@@ -85,6 +86,7 @@ What each part does:
 | `UserService`, `WalletService` | service | Users, wallets, the statement and balance reads | FR-1 |
 | `ReconciliationService`, `HashChainService` | service | One REPEATABLE READ READ ONLY snapshot, the FR-5.2 to FR-5.5 checks, the report | FR-5, ADR-0008 §4 |
 | `HmacKeyVerifier`, `SystemAccountInitializer` | service | Startup only: the key check, and one system account per supported currency | ADR-0008 §5, FR-1.7 |
+| `ErrorCode`, `DomainException` | domain | What went wrong, without any HTTP detail. Services and repositories throw only these | ADR-0010 §6 |
 | `EntryHasher` | domain | Builds the ADR-0008 message and returns the HMAC. The key is injected, and it does no I/O | ADR-0008 §3 |
 | `Money`, `LedgerTransaction`, `Entry`, `PostingCommand`, `BalancingRule` | domain | The model and its rules: integer minor units, signed entries that sum to zero per currency | ADR-0004, ADR-0005, NFR-INT-1 |
 | Repositories, `ReconciliationQueries` | repository | All SQL, through `JdbcClient` with bound parameters | ADR-0009, NFR-SEC-6 |
@@ -134,7 +136,8 @@ their T2.16 PR.
 | `HashChainService` | service | Pranav | `verify(walletId)` → discrepancies | `ReconciliationService` |
 | `LedgerMetadataRepository` | repository | Pranav | find, insert if absent | `HmacKeyVerifier` |
 | `ReconciliationQueries` | repository | Pranav | the FR-5.2 to FR-5.4 aggregates | `ReconciliationService` |
-| `ErrorCode`, `ApiException` | api, service | Pranav | the catalogue, and the exception services throw | everyone |
+| `ErrorCode`, `DomainException`, `FieldViolation` | domain | Pranav | the service-facing error identifiers, and the exception services and repositories throw | everyone |
+| `ProblemType` | api | Pranav | the full catalogue: code, status, title, type; `of(ErrorCode)` | `GlobalExceptionHandler`, `AdminTokenFilter` |
 | `AdminTokenFilter` | api (filter) | Pranav | a servlet filter | admin routes |
 | E2E test base and fixtures | test | Tanuj | `fundedWallet(amount)` and similar | every E2E test |
 
