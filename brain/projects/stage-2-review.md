@@ -77,7 +77,7 @@ The Stage 2 release checks are pending.
 
 Each teammate adds their own bullet under each of the three review headings.
 
-- [ ] Tanuj confirms or edits the draft bullets above.
+- [x] Tanuj confirmed his three review bullets.
 - [ ] Aprajita adds her bullets.
 - [x] Pranav adds his bullets.
 - [x] Rudra adds his bullets.
