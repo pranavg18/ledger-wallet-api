@@ -1,11 +1,13 @@
 openapi: 3.1.0
 info:
   title: Ledger Wallet API
-  version: 0.1.0-draft
+  version: 0.2.0
   description: |
     Digital wallets backed by an append-only double-entry ledger.
-    DRAFT contract (Stage 1). Finalised in Stage 2 (task T2.12); requirement IDs refer to docs/srs.md.
+    Stage 2 contract (T2.12). Requirement IDs refer to SRS v1.3 in docs/srs.md.
     All amounts are integers in currency minor units (e.g. paise). Errors use RFC 9457 problem details.
+    Routing failures can occur outside the operations listed below. An unknown path returns 404
+    NOT_FOUND. An unsupported method returns 405 METHOD_NOT_ALLOWED and includes an Allow header.
 servers:
   - url: http://localhost:8080
 tags:
@@ -13,6 +15,7 @@ tags:
   - name: wallets
   - name: money-movement
   - name: admin
+  - name: health
 
 paths:
   /api/v1/users:
@@ -26,8 +29,11 @@ paths:
             schema: { $ref: '#/components/schemas/CreateUserRequest' }
       responses:
         '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/User' } } } }
-        '400': { $ref: '#/components/responses/Problem' }
-        '409': { $ref: '#/components/responses/Problem' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '406': { $ref: '#/components/responses/NotAcceptable' }
+        '409': { $ref: '#/components/responses/EmailAlreadyExists' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '500': { $ref: '#/components/responses/InternalError' }
 
   /api/v1/users/{userId}/wallets:
     post:
@@ -41,9 +47,12 @@ paths:
             schema: { $ref: '#/components/schemas/CreateWalletRequest' }
       responses:
         '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Wallet' } } } }
-        '400': { $ref: '#/components/responses/Problem' }
-        '404': { $ref: '#/components/responses/Problem' }
-        '409': { $ref: '#/components/responses/Problem' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '404': { $ref: '#/components/responses/UserNotFound' }
+        '406': { $ref: '#/components/responses/NotAcceptable' }
+        '409': { $ref: '#/components/responses/WalletAlreadyExists' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '500': { $ref: '#/components/responses/InternalError' }
 
   /api/v1/wallets/{walletId}:
     get:
@@ -52,8 +61,10 @@ paths:
       parameters: [{ $ref: '#/components/parameters/WalletId' }]
       responses:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Wallet' } } } }
-        '400': { $ref: '#/components/responses/Problem' }
-        '404': { $ref: '#/components/responses/Problem' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '404': { $ref: '#/components/responses/WalletNotFound' }
+        '406': { $ref: '#/components/responses/NotAcceptable' }
+        '500': { $ref: '#/components/responses/InternalError' }
 
   /api/v1/wallets/{walletId}/entries:
     get:
@@ -74,8 +85,10 @@ paths:
                 properties:
                   items: { type: array, items: { $ref: '#/components/schemas/Entry' } }
                   nextCursor: { type: [string, 'null'] }
-        '400': { $ref: '#/components/responses/Problem' }
-        '404': { $ref: '#/components/responses/Problem' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '404': { $ref: '#/components/responses/WalletNotFound' }
+        '406': { $ref: '#/components/responses/NotAcceptable' }
+        '500': { $ref: '#/components/responses/InternalError' }
 
   /api/v1/deposits:
     post:
@@ -89,10 +102,14 @@ paths:
             schema: { $ref: '#/components/schemas/DepositRequest' }
       responses:
         '201': { $ref: '#/components/responses/TransactionCreated' }
-        '400': { $ref: '#/components/responses/Problem' }
-        '404': { $ref: '#/components/responses/Problem' }
-        '409': { $ref: '#/components/responses/Problem' }
-        '422': { $ref: '#/components/responses/Problem' }
+        '400': { $ref: '#/components/responses/MoneyMovementBadRequest' }
+        '404': { $ref: '#/components/responses/WalletNotFoundReplayable' }
+        '406': { $ref: '#/components/responses/NotAcceptable' }
+        '409': { $ref: '#/components/responses/IdempotencyRequestInProgress' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '422': { $ref: '#/components/responses/DepositUnprocessable' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ConcurrencyRetryExhausted' }
 
   /api/v1/transfers:
     post:
@@ -106,21 +123,26 @@ paths:
             schema: { $ref: '#/components/schemas/TransferRequest' }
       responses:
         '201': { $ref: '#/components/responses/TransactionCreated' }
-        '400': { $ref: '#/components/responses/Problem' }
-        '404': { $ref: '#/components/responses/Problem' }
-        '409': { $ref: '#/components/responses/Problem' }
-        '422': { $ref: '#/components/responses/Problem' }
-        '503': { $ref: '#/components/responses/Problem' }
+        '400': { $ref: '#/components/responses/MoneyMovementBadRequest' }
+        '404': { $ref: '#/components/responses/WalletNotFoundReplayable' }
+        '406': { $ref: '#/components/responses/NotAcceptable' }
+        '409': { $ref: '#/components/responses/IdempotencyRequestInProgress' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '422': { $ref: '#/components/responses/TransferUnprocessable' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ConcurrencyRetryExhausted' }
 
   /api/v1/transactions/{transactionId}:
     get:
       tags: [money-movement]
-      summary: Get a ledger transaction with its entries
+      summary: Get a ledger transaction with its entries (FR-4.7)
       parameters: [{ $ref: '#/components/parameters/TransactionId' }]
       responses:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Transaction' } } } }
-        '400': { $ref: '#/components/responses/Problem' }
-        '404': { $ref: '#/components/responses/Problem' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '404': { $ref: '#/components/responses/TransactionNotFound' }
+        '406': { $ref: '#/components/responses/NotAcceptable' }
+        '500': { $ref: '#/components/responses/InternalError' }
 
   /api/v1/transactions/{transactionId}/reversals:
     post:
@@ -142,11 +164,15 @@ paths:
                 reason: { type: string, minLength: 1, maxLength: 255 }
       responses:
         '201': { $ref: '#/components/responses/TransactionCreated' }
-        '400': { $ref: '#/components/responses/Problem' }
-        '401': { $ref: '#/components/responses/Problem' }
-        '404': { $ref: '#/components/responses/Problem' }
-        '409': { $ref: '#/components/responses/Problem' }
-        '422': { $ref: '#/components/responses/Problem' }
+        '400': { $ref: '#/components/responses/MoneyMovementBadRequest' }
+        '401': { $ref: '#/components/responses/AdminTokenInvalid' }
+        '404': { $ref: '#/components/responses/TransactionNotFoundReplayable' }
+        '406': { $ref: '#/components/responses/NotAcceptable' }
+        '409': { $ref: '#/components/responses/ReversalConflict' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '422': { $ref: '#/components/responses/ReversalUnprocessable' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ConcurrencyRetryExhausted' }
 
   /api/v1/admin/reconciliation:
     get:
@@ -155,18 +181,33 @@ paths:
       security: [{ AdminToken: [] }]
       responses:
         '200': { description: Report, content: { application/json: { schema: { $ref: '#/components/schemas/ReconciliationReport' } } } }
-        '401': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/AdminTokenInvalid' }
+        '406': { $ref: '#/components/responses/NotAcceptable' }
+        '500': { $ref: '#/components/responses/InternalError' }
 
   /actuator/health:
     get:
-      tags: [admin]
+      tags: [health]
       summary: Liveness/readiness including database (NFR-OBS-1)
       responses:
         '200':
           description: UP
           content:
             application/json:
-              schema: { type: object, properties: { status: { type: string, enum: [UP, DOWN] } } }
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: { type: string, const: UP }
+        '503':
+          description: Health check failed
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: { type: string, enum: [DOWN, OUT_OF_SERVICE] }
 
 components:
   securitySchemes:
@@ -180,24 +221,362 @@ components:
       name: Idempotency-Key
       in: header
       required: true
-      description: Unique per logical operation; reuse it for retries (FR-2.2). UUID v4 recommended.
-      schema: { type: string, minLength: 1, maxLength: 255, pattern: '^[\x21-\x7E]+$' }
+      description: >-
+        Send one globally unique key per operation and reuse it for retries of that operation
+        (FR-2.2). UUID v4 recommended. Printable ASCII includes interior spaces.
+        Duplicate header fields are invalid.
+      schema: { type: string, minLength: 1, maxLength: 255, pattern: '^[\x20-\x7E]{1,255}$' }
+
+  headers:
+    IdempotentReplayed:
+      description: Present with value "true" only when an eligible stored response is replayed (FR-2.3, FR-2.6).
+      schema: { type: string, const: 'true' }
 
   responses:
-    Problem:
-      description: Error (RFC 9457)
-      content:
-        application/problem+json:
-          schema: { $ref: '#/components/schemas/Problem' }
     TransactionCreated:
       description: Created, or a replay of the original response
       headers:
-        Idempotent-Replayed:
-          description: Present and "true" when the stored response was replayed (FR-2.3)
-          schema: { type: string, enum: ['true'] }
+        Idempotent-Replayed: { $ref: '#/components/headers/IdempotentReplayed' }
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Transaction' }
+
+    AdminTokenInvalid:
+      description: Admin token is missing or invalid
+      headers:
+        WWW-Authenticate:
+          required: true
+          schema: { type: string, const: 'AdminToken realm="ledger-admin"' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            ADMIN_TOKEN_INVALID: { $ref: '#/components/examples/ADMIN_TOKEN_INVALID' }
+    ConcurrencyRetryExhausted:
+      description: Concurrency retries exhausted
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            CONCURRENCY_RETRY_EXHAUSTED: { $ref: '#/components/examples/CONCURRENCY_RETRY_EXHAUSTED' }
+    DepositUnprocessable:
+      description: Deposit rejected
+      headers:
+        Idempotent-Replayed: { $ref: '#/components/headers/IdempotentReplayed' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            IDEMPOTENCY_KEY_REUSED: { $ref: '#/components/examples/IDEMPOTENCY_KEY_REUSED' }
+            CURRENCY_MISMATCH: { $ref: '#/components/examples/CURRENCY_MISMATCH' }
+    EmailAlreadyExists:
+      description: Email already exists
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            EMAIL_ALREADY_EXISTS: { $ref: '#/components/examples/EMAIL_ALREADY_EXISTS' }
+    IdempotencyRequestInProgress:
+      description: Request with this key is in progress
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            IDEMPOTENCY_REQUEST_IN_PROGRESS: { $ref: '#/components/examples/IDEMPOTENCY_REQUEST_IN_PROGRESS' }
+    InternalError:
+      description: Internal server error
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            INTERNAL_ERROR: { $ref: '#/components/examples/INTERNAL_ERROR' }
+    MethodNotAllowed:
+      description: Method not allowed
+      headers:
+        Allow:
+          required: true
+          description: HTTP methods supported by the requested resource
+          schema: { type: string }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            METHOD_NOT_ALLOWED: { $ref: '#/components/examples/METHOD_NOT_ALLOWED' }
+    MoneyMovementBadRequest:
+      description: Invalid input or idempotency header
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            VALIDATION_FAILED: { $ref: '#/components/examples/VALIDATION_FAILED' }
+            IDEMPOTENCY_KEY_MISSING: { $ref: '#/components/examples/IDEMPOTENCY_KEY_MISSING' }
+            IDEMPOTENCY_KEY_INVALID: { $ref: '#/components/examples/IDEMPOTENCY_KEY_INVALID' }
+    NotAcceptable:
+      description: Not acceptable
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            NOT_ACCEPTABLE: { $ref: '#/components/examples/NOT_ACCEPTABLE' }
+    NotFound:
+      description: Resource not found
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            NOT_FOUND: { $ref: '#/components/examples/NOT_FOUND' }
+    ReversalConflict:
+      description: Reversal conflict
+      headers:
+        Idempotent-Replayed: { $ref: '#/components/headers/IdempotentReplayed' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            IDEMPOTENCY_REQUEST_IN_PROGRESS: { $ref: '#/components/examples/IDEMPOTENCY_REQUEST_IN_PROGRESS' }
+            ALREADY_REVERSED: { $ref: '#/components/examples/ALREADY_REVERSED' }
+    ReversalUnprocessable:
+      description: Reversal rejected
+      headers:
+        Idempotent-Replayed: { $ref: '#/components/headers/IdempotentReplayed' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            IDEMPOTENCY_KEY_REUSED: { $ref: '#/components/examples/IDEMPOTENCY_KEY_REUSED' }
+            CANNOT_REVERSE_REVERSAL: { $ref: '#/components/examples/CANNOT_REVERSE_REVERSAL' }
+            INSUFFICIENT_FUNDS: { $ref: '#/components/examples/INSUFFICIENT_FUNDS' }
+    TransactionNotFound:
+      description: Transaction not found
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            TRANSACTION_NOT_FOUND: { $ref: '#/components/examples/TRANSACTION_NOT_FOUND' }
+    TransactionNotFoundReplayable:
+      description: Transaction not found
+      headers:
+        Idempotent-Replayed: { $ref: '#/components/headers/IdempotentReplayed' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            TRANSACTION_NOT_FOUND: { $ref: '#/components/examples/TRANSACTION_NOT_FOUND' }
+    TransferUnprocessable:
+      description: Transfer rejected
+      headers:
+        Idempotent-Replayed: { $ref: '#/components/headers/IdempotentReplayed' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            IDEMPOTENCY_KEY_REUSED: { $ref: '#/components/examples/IDEMPOTENCY_KEY_REUSED' }
+            SAME_WALLET: { $ref: '#/components/examples/SAME_WALLET' }
+            CURRENCY_MISMATCH: { $ref: '#/components/examples/CURRENCY_MISMATCH' }
+            INSUFFICIENT_FUNDS: { $ref: '#/components/examples/INSUFFICIENT_FUNDS' }
+    UnsupportedMediaType:
+      description: Unsupported media type
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            UNSUPPORTED_MEDIA_TYPE: { $ref: '#/components/examples/UNSUPPORTED_MEDIA_TYPE' }
+    UserNotFound:
+      description: User not found
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            USER_NOT_FOUND: { $ref: '#/components/examples/USER_NOT_FOUND' }
+    ValidationFailed:
+      description: Request validation failed
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            VALIDATION_FAILED: { $ref: '#/components/examples/VALIDATION_FAILED' }
+    WalletAlreadyExists:
+      description: Wallet already exists
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            WALLET_ALREADY_EXISTS: { $ref: '#/components/examples/WALLET_ALREADY_EXISTS' }
+    WalletNotFound:
+      description: Wallet not found
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            WALLET_NOT_FOUND: { $ref: '#/components/examples/WALLET_NOT_FOUND' }
+    WalletNotFoundReplayable:
+      description: Wallet not found
+      headers:
+        Idempotent-Replayed: { $ref: '#/components/headers/IdempotentReplayed' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            WALLET_NOT_FOUND: { $ref: '#/components/examples/WALLET_NOT_FOUND' }
+
+  examples:
+    VALIDATION_FAILED:
+      value:
+        type: /problems/validation-failed
+        title: "Request validation failed"
+        status: 400
+        detail: "A request field is invalid."
+        code: VALIDATION_FAILED
+        errors:
+          - pointer: '#/name'
+            detail: must not be blank
+    IDEMPOTENCY_KEY_MISSING:
+      value:
+        type: /problems/idempotency-key-missing
+        title: "Idempotency-Key header is missing"
+        status: 400
+        detail: "Supply the Idempotency-Key header."
+        code: IDEMPOTENCY_KEY_MISSING
+    IDEMPOTENCY_KEY_INVALID:
+      value:
+        type: /problems/idempotency-key-invalid
+        title: "Idempotency-Key header is invalid"
+        status: 400
+        detail: "Supply exactly one key with 1 to 255 printable ASCII characters."
+        code: IDEMPOTENCY_KEY_INVALID
+    ADMIN_TOKEN_INVALID:
+      value:
+        type: /problems/admin-token-invalid
+        title: "Admin token is missing or invalid"
+        status: 401
+        detail: "Supply a valid X-Admin-Token header."
+        code: ADMIN_TOKEN_INVALID
+    USER_NOT_FOUND:
+      value:
+        type: /problems/user-not-found
+        title: "User not found"
+        status: 404
+        detail: "No user has the supplied ID."
+        code: USER_NOT_FOUND
+    WALLET_NOT_FOUND:
+      value:
+        type: /problems/wallet-not-found
+        title: "Wallet not found"
+        status: 404
+        detail: "No user wallet has the supplied ID."
+        code: WALLET_NOT_FOUND
+    TRANSACTION_NOT_FOUND:
+      value:
+        type: /problems/transaction-not-found
+        title: "Transaction not found"
+        status: 404
+        detail: "No transaction has the supplied ID."
+        code: TRANSACTION_NOT_FOUND
+    NOT_FOUND:
+      value:
+        type: /problems/not-found
+        title: "Resource not found"
+        status: 404
+        detail: "The request path does not match an endpoint."
+        code: NOT_FOUND
+    METHOD_NOT_ALLOWED:
+      value:
+        type: /problems/method-not-allowed
+        title: "Method not allowed"
+        status: 405
+        detail: "The endpoint does not support the request method."
+        code: METHOD_NOT_ALLOWED
+    NOT_ACCEPTABLE:
+      value:
+        type: /problems/not-acceptable
+        title: "Not acceptable"
+        status: 406
+        detail: "The endpoint cannot produce a media type requested in Accept."
+        code: NOT_ACCEPTABLE
+    UNSUPPORTED_MEDIA_TYPE:
+      value:
+        type: /problems/unsupported-media-type
+        title: "Unsupported media type"
+        status: 415
+        detail: "Send the request body as application/json."
+        code: UNSUPPORTED_MEDIA_TYPE
+    EMAIL_ALREADY_EXISTS:
+      value:
+        type: /problems/email-already-exists
+        title: "Email already exists"
+        status: 409
+        detail: "The email is already registered."
+        code: EMAIL_ALREADY_EXISTS
+    WALLET_ALREADY_EXISTS:
+      value:
+        type: /problems/wallet-already-exists
+        title: "Wallet already exists"
+        status: 409
+        detail: "The user already has a wallet in this currency."
+        code: WALLET_ALREADY_EXISTS
+    ALREADY_REVERSED:
+      value:
+        type: /problems/already-reversed
+        title: "Transaction already reversed"
+        status: 409
+        detail: "The transaction already has a reversal."
+        code: ALREADY_REVERSED
+    IDEMPOTENCY_REQUEST_IN_PROGRESS:
+      value:
+        type: /problems/idempotency-request-in-progress
+        title: "Request with this key is in progress"
+        status: 409
+        detail: "The request with this key has not finished."
+        code: IDEMPOTENCY_REQUEST_IN_PROGRESS
+    SAME_WALLET:
+      value:
+        type: /problems/same-wallet
+        title: "Source and destination are the same"
+        status: 422
+        detail: "The source and destination wallet IDs must differ."
+        code: SAME_WALLET
+    CURRENCY_MISMATCH:
+      value:
+        type: /problems/currency-mismatch
+        title: "Currency does not match the wallet"
+        status: 422
+        detail: "The request currency differs from the wallet currency."
+        code: CURRENCY_MISMATCH
+    INSUFFICIENT_FUNDS:
+      value:
+        type: /problems/insufficient-funds
+        title: "Insufficient funds"
+        status: 422
+        detail: "The operation would make a user wallet's balance negative."
+        code: INSUFFICIENT_FUNDS
+    CANNOT_REVERSE_REVERSAL:
+      value:
+        type: /problems/cannot-reverse-reversal
+        title: "A reversal cannot be reversed"
+        status: 422
+        detail: "The requested transaction is a reversal."
+        code: CANNOT_REVERSE_REVERSAL
+    IDEMPOTENCY_KEY_REUSED:
+      value:
+        type: /problems/idempotency-key-reused
+        title: "Idempotency-Key reused with a different request"
+        status: 422
+        detail: "This key was used with a different request."
+        code: IDEMPOTENCY_KEY_REUSED
+    INTERNAL_ERROR:
+      value:
+        type: /problems/internal-error
+        title: "Internal server error"
+        status: 500
+        detail: "The request could not be completed."
+        code: INTERNAL_ERROR
+    CONCURRENCY_RETRY_EXHAUSTED:
+      value:
+        type: /problems/concurrency-retry-exhausted
+        title: "Concurrency retries exhausted"
+        status: 503
+        detail: "The operation did not complete within the concurrency retry limit."
+        code: CONCURRENCY_RETRY_EXHAUSTED
 
   schemas:
     AmountMinor:
@@ -252,7 +631,7 @@ components:
         walletId: { type: string, format: uuid }
         amountMinor: { $ref: '#/components/schemas/AmountMinor' }
         currency: { $ref: '#/components/schemas/Currency' }
-        description: { type: string, maxLength: 255 }
+        description: { type: [string, 'null'], maxLength: 255 }
     TransferRequest:
       type: object
       additionalProperties: false
@@ -262,7 +641,7 @@ components:
         destinationWalletId: { type: string, format: uuid }
         amountMinor: { $ref: '#/components/schemas/AmountMinor' }
         currency: { $ref: '#/components/schemas/Currency' }
-        description: { type: string, maxLength: 255 }
+        description: { type: [string, 'null'], maxLength: 255 }
 
     Entry:
       type: object
@@ -281,7 +660,9 @@ components:
       properties:
         id: { type: string, format: uuid }
         type: { type: string, enum: [DEPOSIT, TRANSFER, REVERSAL] }
-        description: { type: [string, 'null'] }
+        description:
+          type: [string, 'null']
+          description: Deposit or transfer description, or the reversal reason (FR-4.7).
         reversesTransactionId: { type: [string, 'null'], format: uuid }
         entries: { type: array, minItems: 2, items: { $ref: '#/components/schemas/Entry' } }
         createdAt: { type: string, format: date-time }
@@ -294,38 +675,98 @@ components:
         checkedAt: { type: string, format: date-time }
         counts:
           type: object
+          required: [transactions, entries, wallets]
           properties:
-            transactions: { type: integer }
-            entries: { type: integer }
-            wallets: { type: integer }
+            transactions: { type: integer, minimum: 0 }
+            entries: { type: integer, minimum: 0 }
+            wallets: { type: integer, minimum: 0 }
         totals:
           type: array
           items:
             type: object
+            required: [currency, debitsMinor, creditsMinor]
             properties:
               currency: { $ref: '#/components/schemas/Currency' }
-              debitsMinor: { type: integer, format: int64 }
-              creditsMinor: { type: integer, format: int64 }
+              debitsMinor: { type: integer, format: int64, minimum: 0 }
+              creditsMinor: { type: integer, format: int64, minimum: 0 }
         discrepancies:
           type: array
-          items:
-            type: object
-            properties:
-              type: { type: string, enum: [UNBALANCED_TRANSACTION, BALANCE_MISMATCH, CURRENCY_NOT_ZERO, HASH_CHAIN_BROKEN] }
-              id: { type: string }
-              expectedMinor: { type: integer, format: int64 }
-              actualMinor: { type: integer, format: int64 }
+          items: { $ref: '#/components/schemas/Discrepancy' }
+
+    Discrepancy:
+      oneOf:
+        - type: object
+          required: [type, id, expectedMinor, actualMinor]
+          properties:
+            type: { type: string, enum: [UNBALANCED_TRANSACTION, BALANCE_MISMATCH, CURRENCY_NOT_ZERO] }
+            id:
+              type: string
+              description: Transaction ID, wallet ID, or currency code, depending on the type.
+            expectedMinor: { type: integer, format: int64 }
+            actualMinor: { type: integer, format: int64 }
+        - type: object
+          required: [type, id, expected, actual]
+          properties:
+            type: { type: string, const: HASH_CHAIN_BROKEN }
+            id: { type: string, format: uuid, description: Entry ID }
+            expected: { type: string, pattern: '^[0-9a-f]{64}$', description: Recomputed HMAC }
+            actual: { type: string, pattern: '^[0-9a-f]{64}$', description: Stored HMAC }
 
     Problem:
       type: object
-      description: RFC 9457 problem details with a stable machine-readable code (NFR-USE-1)
-      required: [title, status, code]
+      description: RFC 9457 problem details with the stable code extension from ADR-0010.
+      additionalProperties: false
+      required: [type, title, status, detail, code]
       properties:
-        type: { type: string, format: uri }
+        type: { type: string, format: uri-reference, pattern: '^/problems/[a-z0-9-]+$' }
         title: { type: string }
         status: { type: integer }
         detail: { type: string }
-        instance: { type: string }
         code:
           type: string
-          examples: [INSUFFICIENT_FUNDS, IDEMPOTENCY_KEY_MISSING, IDEMPOTENCY_KEY_REUSED, CURRENCY_MISMATCH, VALIDATION_FAILED]
+          enum:
+            - VALIDATION_FAILED
+            - IDEMPOTENCY_KEY_MISSING
+            - IDEMPOTENCY_KEY_INVALID
+            - ADMIN_TOKEN_INVALID
+            - USER_NOT_FOUND
+            - WALLET_NOT_FOUND
+            - TRANSACTION_NOT_FOUND
+            - NOT_FOUND
+            - METHOD_NOT_ALLOWED
+            - NOT_ACCEPTABLE
+            - UNSUPPORTED_MEDIA_TYPE
+            - EMAIL_ALREADY_EXISTS
+            - WALLET_ALREADY_EXISTS
+            - ALREADY_REVERSED
+            - IDEMPOTENCY_REQUEST_IN_PROGRESS
+            - SAME_WALLET
+            - CURRENCY_MISMATCH
+            - INSUFFICIENT_FUNDS
+            - CANNOT_REVERSE_REVERSAL
+            - IDEMPOTENCY_KEY_REUSED
+            - INTERNAL_ERROR
+            - CONCURRENCY_RETRY_EXHAUSTED
+        errors:
+          type: array
+          items: { $ref: '#/components/schemas/ValidationError' }
+      if:
+        properties:
+          code: { const: VALIDATION_FAILED }
+      then:
+        required: [errors]
+      else:
+        properties:
+          errors: false
+
+    ValidationError:
+      type: object
+      additionalProperties: false
+      required: [detail]
+      properties:
+        detail: { type: string }
+        pointer: { type: string, description: JSON Pointer into the request body }
+        parameter: { type: string, description: Name of the path or query parameter }
+      oneOf:
+        - required: [pointer]
+        - required: [parameter]
