@@ -3,7 +3,7 @@ type: ai-session
 created: 2026-11-28
 author: claude-code
 tags: [ai-session, stage-2, architecture]
-requirements: [NFR-MNT-1, C-4]
+requirements: [NFR-MNT-1]
 ---
 
 # AI session: architecture components and provider interfaces (T2.10)
