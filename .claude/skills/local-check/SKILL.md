@@ -5,8 +5,8 @@ license: MIT
 compatibility: Requires JDK 21+, Docker (running), bash and curl. macOS or Linux; on Windows use Git Bash or WSL.
 metadata:
   stage: "2"
-  requirements: "SK-4, NFR-PORT-1"
-  owner: "TBD"
+  requirements: "SK-4, NFR-PORT-1, A-1"
+  owner: "TanujShah18"
 ---
 
 # local-check
@@ -23,6 +23,11 @@ Context: [[engineering-process]].
    ```bash
    bash .claude/skills/local-check/scripts/local_check.sh
    ```
+   Use a local development database. The script passes `LEDGER_HMAC_KEY` to Maven and the local
+   server without displaying it. An unset or empty variable defaults to the fixed, non-secret
+   `ledger-wallet-local-test-only` value. If the local ledger was initialized with a different
+   key, set the original value before running. Deployments set their own key.
+
    It runs these steps and stops at the first failure:
    1. **Build**: `./mvnw -B -DskipTests package`
    2. **Test**: `./mvnw -B verify` (unit, integration and lint, with a throwaway PostgreSQL)
@@ -37,6 +42,7 @@ Context: [[engineering-process]].
    - `Connection refused :5432` → another PostgreSQL is using the port, or the container isn't up
    - Testcontainers `Could not find a valid Docker environment` → start Docker Desktop or Colima
    - Spotless failure → run `./mvnw spotless:apply`
+   - HMAC key mismatch → use the key that initialized the local database
    - Port 8080 busy → rerun with `PORT=8081`
 4. **Report** the table to the user exactly as printed, plus a one-line verdict.
 

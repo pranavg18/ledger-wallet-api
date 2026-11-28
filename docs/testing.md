@@ -122,6 +122,25 @@ fail. Claude Code ran the script, driven by rudra-shroff06. The real-API evaluat
 | 2026-11-28 | 2 | simulate-transfer | T2.7 script, unsafe stub (no locking) | FAIL (expected) | Both concurrent transfers returned 201 and A ended at -3000. The concurrency, final-balance and no-negative checks failed, exit code 1. Reconciliation still read `BALANCED` because the entries sum correctly, which is why SK-5 checks for negative balances separately. |
 | 2026-11-28 | 2 | simulate-transfer | T2.7 script, `ADMIN_TOKEN` unset | Stopped (expected) | Exit code 2 before any data was created. The token is never printed. |
 
+### Stage 2 `local-check` evaluation (T2.14)
+
+[Issue #39](https://github.com/pranavg18/ledger-wallet-api/issues/39) requires one complete run
+on each team laptop, with macOS and Windows represented. From the repository root with
+Docker running, run the skill in Bash (Git Bash on Windows):
+
+```bash
+bash .claude/skills/local-check/scripts/local_check.sh
+```
+
+Record the date, evaluator, OS and shell, commit, and the four step results below. On a
+successful run, confirm that the API started by the script has stopped afterwards. Keep HMAC
+values out of the report.
+
+| Date | Evaluator | OS and shell | Run | Result |
+|---|---|---|---|---|
+| 2026-11-28 | Codex on Tanuj's laptop | Windows, Git Bash | Docker preflight | Expected stop, exit 2 with the Docker diagnostic. Full run pending. |
+| 2026-11-28 | Codex on Tanuj's laptop | Windows, Git Bash | HMAC regression with stubbed Maven, Docker, Java, and curl | PASS. Both Maven steps and the server received the dev default for unset and empty values. A supplied value was preserved. The report omitted the key in all three cases. |
+
 ## 5. Defect log (TQ-8)
 
 Every significant defect gets an issue labelled `bug` and a regression test that fails before the
