@@ -21,13 +21,30 @@ public interface EntryHasher {
   int HASH_LENGTH = 32;
 
   /**
-   * Returns the HMAC for {@code entry}.
+   * Returns the HMAC for {@code entry}, chained to {@code previousHash}.
+   *
+   * <p>There are two callers, and they pass different previous hashes:
+   *
+   * <ul>
+   *   <li><b>Posting</b> (ADR-0006 §3 step 4): the stored {@code hmac} of the wallet's entry with
+   *       {@code seq - 1}, or {@link #genesis()} for {@code seq} 1.
+   *   <li><b>Verification</b> (ADR-0008 §4): the stored {@code hmac} of the previous
+   *       <em>surviving</em> row in {@code seq} order, or {@link #genesis()} for the first
+   *       surviving row. After an interior deletion that row's {@code seq} can be below {@code seq
+   *       - 1}, and after the first rows are deleted the first surviving {@code seq} can be above
+   *       1.
+   * </ul>
+   *
+   * <p>So this method never compares {@code entry.seq()} with {@code previousHash}. It only
+   * computes. Sequence continuity is {@code HashChainService}'s check, and a gap is reported there
+   * as {@code HASH_CHAIN_BROKEN} on the surviving entry, never thrown from here.
    *
    * @param entry the entry and transaction fields to cover
-   * @param previousHash the stored {@code hmac} of the same wallet's entry with {@code seq - 1}, or
-   *     {@link #genesis()} when {@code seq} is 1; exactly {@value #HASH_LENGTH} bytes
+   * @param previousHash the hash to chain to, as described above; exactly {@value #HASH_LENGTH}
+   *     bytes
    * @return a new array of {@value #HASH_LENGTH} bytes
-   * @throws IllegalArgumentException if {@code previousHash} has the wrong length
+   * @throws IllegalArgumentException only if {@code previousHash} is not {@value #HASH_LENGTH}
+   *     bytes long
    */
   byte[] hash(EntryHashInput entry, byte[] previousHash);
 

@@ -3,6 +3,9 @@ package com.ledgerwallet.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.util.Arrays;
+import java.util.HexFormat;
+import java.util.Locale;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -30,19 +33,42 @@ class DiscrepancyTest {
         .isEqualTo(-4);
   }
 
-  /** FR-5.5, ADR-0008 §4: a broken chain carries hashes, not amounts. */
+  /** FR-5.5, ADR-0008 §4: a broken chain carries two real-sized hashes, not amounts. */
   @Test
   void hashChainBrokenCarriesHashesOnly() {
-    Discrepancy d = Discrepancy.hashChainBroken(UUID.randomUUID(), "ab", "cd");
+    Discrepancy d = Discrepancy.hashChainBroken(UUID.randomUUID(), RECOMPUTED, STORED);
 
-    assertThat(d.expected()).isEqualTo("ab");
-    assertThat(d.actual()).isEqualTo("cd");
+    assertThat(d.expected()).isEqualTo(RECOMPUTED).hasSize(64);
+    assertThat(d.actual()).isEqualTo(STORED).hasSize(64);
     assertThat(d.expectedMinor()).isNull();
     assertThatThrownBy(
             () -> new Discrepancy(DiscrepancyType.HASH_CHAIN_BROKEN, "x", 0L, 0L, null, null))
         .isInstanceOf(IllegalArgumentException.class);
-    assertThatThrownBy(
-            () -> new Discrepancy(DiscrepancyType.BALANCE_MISMATCH, "x", null, null, "a", "b"))
+    assertThatThrownBy(() ->
+            new Discrepancy(DiscrepancyType.BALANCE_MISMATCH, "x", null, null, RECOMPUTED, STORED))
         .isInstanceOf(IllegalArgumentException.class);
+  }
+
+  /** ADR-0010 §5: hashes must be exactly 64 lowercase hex characters. */
+  @Test
+  void rejectsHashesThatAreNotSixtyFourLowercaseHexCharacters() {
+    UUID entry = UUID.randomUUID();
+
+    assertThatThrownBy(() -> Discrepancy.hashChainBroken(entry, "ab", STORED))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(
+            () -> Discrepancy.hashChainBroken(entry, RECOMPUTED.toUpperCase(Locale.ROOT), STORED))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> Discrepancy.hashChainBroken(entry, RECOMPUTED, STORED + "00"))
+        .isInstanceOf(IllegalArgumentException.class);
+  }
+
+  private static final String RECOMPUTED = HexFormat.of().formatHex(filled((byte) 0xab));
+  private static final String STORED = HexFormat.of().formatHex(filled((byte) 0x0c));
+
+  private static byte[] filled(byte value) {
+    byte[] hash = new byte[EntryHasher.HASH_LENGTH];
+    Arrays.fill(hash, value);
+    return hash;
   }
 }
