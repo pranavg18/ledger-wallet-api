@@ -68,7 +68,9 @@ Branch protection makes all three jobs required before merging to `main`.
 
 ### OpenAPI drift comparison (NFR-DOC-1)
 
-Compare the checked-in contract with a saved springdoc description:
+`./mvnw verify` saves the live springdoc description to `target/generated-openapi.json`
+through `ApiDocumentationE2EIT`. CI uploads it with the test reports. Compare the
+checked-in contract to that generated description:
 
 ```bash
 python scripts/check_openapi_drift.py docs/openapi.yaml target/generated-openapi.json

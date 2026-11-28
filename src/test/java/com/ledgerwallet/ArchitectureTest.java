@@ -67,7 +67,15 @@ class ArchitectureTest {
         .resideInAPackage(DOMAIN)
         .should()
         .onlyDependOnClassesThat()
-        .resideInAnyPackage(DOMAIN, "java..")
+        // JCA's javax.crypto classes are part of the JDK's java.base module.
+        .resideInAnyPackage(DOMAIN, "java..", "javax.crypto..")
+        .check(production);
+    noClasses()
+        .that()
+        .resideInAPackage(DOMAIN)
+        .should()
+        .dependOnClassesThat()
+        .resideInAnyPackage("java.sql..", "java.net.http..")
         .check(production);
   }
 }

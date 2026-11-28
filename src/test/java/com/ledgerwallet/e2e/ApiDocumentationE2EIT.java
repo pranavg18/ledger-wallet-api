@@ -38,16 +38,21 @@ class ApiDocumentationE2EIT extends E2eTestBase {
   }
 
   @Test
-  void generatedOpenApiIncludesThePublicHealthEndpoint() {
-    http.get()
-        .uri("/v3/api-docs")
-        .exchange()
-        .expectStatus()
-        .isOk()
-        .expectBody()
-        .jsonPath("$.openapi")
-        .value(String.class, version -> assertThat(version).startsWith("3.1."))
-        .jsonPath("$.paths['/actuator/health'].get")
-        .exists();
+  void generatedOpenApiIncludesThePublicHealthEndpoint() throws IOException {
+    byte[] document =
+        http.get()
+            .uri("/v3/api-docs")
+            .exchange()
+            .expectStatus()
+            .isOk()
+            .expectBody()
+            .jsonPath("$.openapi")
+            .value(String.class, version -> assertThat(version).startsWith("3.1."))
+            .jsonPath("$.paths['/actuator/health'].get")
+            .exists()
+            .returnResult()
+            .getResponseBodyContent();
+    assertThat(document).isNotEmpty();
+    Files.write(Path.of("target", "generated-openapi.json"), document);
   }
 }
