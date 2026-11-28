@@ -56,7 +56,8 @@ checks to Maven `verify` and run them in the existing `build-and-test` job:
 
 - Stage 3 implementers can work against the reviewed YAML before all endpoints exist.
 - Endpoint changes may need both YAML changes and runtime annotation updates in the same PR.
-- The drift gate and Swagger UI land in T3.5 with the runtime integration tests.
+- The drift gate and Swagger UI land in T3.5 with the runtime integration tests. Update SRS A-5
+  when the project adds the springdoc dependency.
 
 ## Brain notes cited
 

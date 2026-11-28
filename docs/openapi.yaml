@@ -597,14 +597,20 @@ components:
       required: [name, email]
       properties:
         name: { type: string, minLength: 1, maxLength: 100 }
-        email: { type: string, format: email, maxLength: 254, description: "Trimmed; unique ignoring case (FR-1.1)" }
+        email:
+          type: string
+          pattern: '^\s*(?=[^\s]{1,254}\s*$)[^@\s]+@[^@\s]+\s*$'
+          description: Leading and trailing whitespace is trimmed before validation. The trimmed address must be at most 254 characters, with exactly one @, text on each side, and no spaces. Uniqueness ignores case (FR-1.1).
     User:
       type: object
       required: [id, name, email, createdAt]
       properties:
         id: { type: string, format: uuid }
         name: { type: string }
-        email: { type: string, format: email }
+        email:
+          type: string
+          maxLength: 254
+          pattern: '^[^@\s]+@[^@\s]+$'
         createdAt: { type: string, format: date-time }
 
     CreateWalletRequest:

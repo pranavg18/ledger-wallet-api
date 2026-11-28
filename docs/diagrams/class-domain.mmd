@@ -1,0 +1,65 @@
+classDiagram
+    direction TB
+
+    class Money {
+        <<record>>
+        +long minorUnits
+        +Currency currency
+        +ofMinor(long, String)$ Money
+        +zero(Currency)$ Money
+        +plus(Money) Money
+        +minus(Money) Money
+        +negate() Money
+        +isPositive() boolean
+        +isNegative() boolean
+        +toDecimalString() String
+    }
+
+    class TransactionType {
+        <<enumeration>>
+        DEPOSIT
+        TRANSFER
+        REVERSAL
+    }
+
+    class LedgerTransaction {
+        <<record>>
+        +UUID id
+        +TransactionType type
+        +String description
+        +String idempotencyKey
+        +UUID reversesTransactionId
+        +Instant createdAt
+        +List~Entry~ entries
+    }
+
+    class Entry {
+        <<record>>
+        +UUID id
+        +UUID transactionId
+        +UUID walletId
+        +Money amount
+        +long seq
+        +byte[] hmac
+    }
+
+    class Wallet {
+        <<record>>
+        +UUID id
+        +UUID userId
+        +Money balance
+        +Instant createdAt
+        +isSystemAccount() boolean
+        +apply(Money) Wallet
+    }
+
+    LedgerTransaction "1" *-- "2..*" Entry : entries
+    LedgerTransaction --> TransactionType : type
+    LedgerTransaction "0..1" ..> "0..1" LedgerTransaction : reverses
+    Entry --> Money : amount
+    Wallet --> Money : balance
+    Entry ..> Wallet : posted to
+
+    note for LedgerTransaction "Entries sum to zero per currency (NFR-INT-1).<br>reversesTransactionId is set only on a REVERSAL.<br>createdAt is truncated to microseconds (ADR-0008)."
+    note for Entry "amount is signed and never zero (TBD-2).<br>seq and hmac are set by the posting engine<br>under the wallet lock (ADR-0006, ADR-0008)."
+    note for Wallet "apply rejects a negative balance<br>unless userId is null (NFR-INT-5, BR-2)."
