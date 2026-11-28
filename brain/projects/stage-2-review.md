@@ -19,12 +19,26 @@ The Stage 2 release checks are pending.
   verified the health endpoint through real HTTP in CI.
   [Traceability PR #70](https://github.com/pranavg18/ledger-wallet-api/pull/70) ·
   [E2E base PR #72](https://github.com/pranavg18/ledger-wallet-api/pull/72)
+- **Pranav’s workstream.** Reading the merged ADRs before writing mine. ADR-0008 fitted the
+  ADR-0005 schema, the ADR-0006 lock and the ADR-0007 grants without a single new column, and
+  Rudra's and Aprajita's reviews found nothing to change in the design. Checking the RFCs
+  themselves settled two points the brain notes left open: relative `type` URIs and
+  `WWW-Authenticate` on every 401.
+  [ADR-0008 PR #67](https://github.com/pranavg18/ledger-wallet-api/pull/67) ·
+  [ADR-0010/0011 PR #73](https://github.com/pranavg18/ledger-wallet-api/pull/73)
 
 ## What did not work
 
 - **Tanuj’s workstream.** The Windows preflight found Docker unavailable. The key-handling
   regression and CI passed, but those results did not cover the four required laptop runs.
   [Local-check PR #71](https://github.com/pranavg18/ledger-wallet-api/pull/71)
+- **Pranav’s workstream.** My ADRs drifted from things already agreed, and each case cost a
+  review round. ADR-0008 first invented its own discrepancy types instead of the contract's
+  `HASH_CHAIN_BROKEN`, then dropped FR-5.6's expected and actual values. ADR-0010 put an `api`
+  enum inside a `service` exception, which breaks NFR-MNT-1. Separately, four ADR PRs all edited
+  the ADR index, so each needed `main` merged in and a fresh approval in a fixed order.
+  [ADR-0008 PR #67](https://github.com/pranavg18/ledger-wallet-api/pull/67) ·
+  [ADR-0010/0011 PR #73](https://github.com/pranavg18/ledger-wallet-api/pull/73)
 
 ## What we will change next stage
 
@@ -32,6 +46,11 @@ The Stage 2 release checks are pending.
   before the release. For the OpenAPI gate, compare the runtime description with the reviewed
   YAML and add HTTP tests for behavior the schema cannot verify.
   [OpenAPI PR #74](https://github.com/pranavg18/ledger-wallet-api/pull/74)
+- **Pranav’s workstream.** Before asking for review on a design doc, check it against
+  `docs/openapi.yaml`, the exact SRS wording and the layer rules in `AGENTS.md`, and list in the
+  PR which existing contracts it touches. When several PRs edit a shared index, agree the merge
+  order when they open, not after the first conflict.
+  [Architecture PR #75](https://github.com/pranavg18/ledger-wallet-api/pull/75)
 
 ## Team input
 
@@ -39,7 +58,7 @@ Each teammate adds their own bullet under each of the three review headings.
 
 - [ ] Tanuj confirms or edits the draft bullets above.
 - [ ] Aprajita adds her bullets.
-- [ ] Pranav adds his bullets.
+- [x] Pranav adds his bullets.
 - [ ] Rudra adds his bullets.
 
 ## Skill evaluations
