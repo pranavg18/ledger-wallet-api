@@ -26,12 +26,7 @@ Rules:
 | [0009](0009-data-access-jdbcclient.md) | Data access with `JdbcClient` | Proposed | 2 |
 | [0010](0010-error-model-and-catalogue.md) | Error model: RFC 9457 problem details and the error-code catalogue | Proposed | 2 |
 | [0011](0011-admin-token-protection.md) | Admin endpoint protection with a static token filter | Proposed | 2 |
+| [0012](0012-openapi-contract-and-drift.md) | OpenAPI contract source and drift detection | Proposed | 2 |
 | [0013](0013-local-release-and-demo.md) | Local release and course demo | Proposed | 3 |
-
-## Planned for Stage 2 (design)
-
-| ADR | Decision to make |
-|---|---|
-| 0012 | OpenAPI: hand-written vs. generated contract, and how CI detects drift (TBD-4) |
 
 Who writes each ADR is in `IMPLEMENTATION_PLAN.md` (tasks T2.1, T2.5, T2.8, T2.9, T2.12, T3.18).

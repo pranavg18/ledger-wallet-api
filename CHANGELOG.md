@@ -6,6 +6,9 @@ Each stage submission is tagged (`v0.1.0` = Stage 1, `v0.2.0` = Stage 2, `v0.3.0
 
 ## [Unreleased]
 
+### Changed
+- OpenAPI 3.1 contract documents the error catalogue and the decisions for Stage 3 drift checks (T2.12).
+
 ### Added
 - Flyway `V1` migration: the six ledger tables, every NFR-DB-2 constraint, append-only triggers,
   and separate owner and runtime database roles, with integration tests for each (T2.3).
