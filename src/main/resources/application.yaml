@@ -12,6 +12,16 @@ spring:
   docker:
     compose:
       lifecycle-management: start-only
+  # Validation messages in error responses are always English, whatever the client's
+  # Accept-Language (ADR-0010 §3).
+  web:
+    locale: en
+    locale-resolver: fixed
+
+# Admin endpoints (reversals, reconciliation) need X-Admin-Token equal to ADMIN_TOKEN. If it is
+# unset, every admin request is rejected (NFR-SEC-4, ADR-0011). Never commit a real value.
+ledger:
+  admin-token: ${ADMIN_TOKEN:}
 
 server:
   port: ${PORT:8080}

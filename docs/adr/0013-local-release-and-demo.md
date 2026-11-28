@@ -34,7 +34,7 @@ Use one API instance on the developer or presenter laptop for release 1.0 and th
 Run the Java app with PostgreSQL 17 from [`compose.yaml`](../../compose.yaml) and use Bruno on
 the same machine. Use the existing Maven Wrapper and executable Spring Boot JAR. Start
 PostgreSQL with Compose before launching the packaged JAR, or use the development commands
-in the [user guide](../user-guide.md). This proposal resolves TBD-3 on acceptance.
+in the [user guide](../user-guide.md). This proposal records the deployment decision. TBD-3 remains open in SRS Appendix C pending an approved SRS revision.
 
 Use the project-provided development HMAC key for local runs and tests (NFR-PORT-1 and
 [ADR-0008](0008-ledger-immutability-and-hash-chain.md)). Configure the admin token locally
