@@ -11,14 +11,14 @@ Done:
 | [`deployment.mmd`](deployment.mmd) | Local development and CI deployment diagram | [Architecture §5](../architecture.md#5-deployment-view) |
 | [`er.mmd`](er.mmd) | Entity-relationship diagram of the six tables | [Architecture §6](../architecture.md#6-data-model) |
 | [`class-domain.mmd`](class-domain.mmd) | Domain class diagram (`Money`, `LedgerTransaction`, `Entry`, `Wallet`) | [Architecture §6](../architecture.md#domain-model) |
+| [`sequence-transfer.mmd`](sequence-transfer.mmd) | Transfer with idempotency, locking and retries | [Architecture §7.1](../architecture.md#71-transfer-fr-2-fr-3) |
+| [`sequence-reversal.mmd`](sequence-reversal.mmd) | Reversal | [Architecture §7.2](../architecture.md#72-reversal-fr-42-to-fr-44) |
+| [`sequence-reconciliation.mmd`](sequence-reconciliation.mmd) | Reconciliation | [Architecture §7.3](../architecture.md#73-reconciliation-fr-5) |
 
 Planned for Stage 2 (SE-2):
 
 | File | Diagram | Task |
 |---|---|---|
 | `component.mmd` | Component / layer diagram | T2.10 |
-| `sequence-transfer.mmd` | Transfer with locking and idempotency | T2.6 |
-| `sequence-reversal.mmd` | Reversal | T2.6 |
-| `sequence-reconciliation.mmd` | Reconciliation | T2.6 |
 
 Preview Mermaid in VS Code (Mermaid extension), Obsidian, GitHub, or https://mermaid.live.
