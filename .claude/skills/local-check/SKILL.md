@@ -35,8 +35,10 @@ Context: [[engineering-process]].
       then wait until it is up
    4. **Read-only fetch**: `GET http://localhost:${PORT:-8080}/actuator/health`, expecting
       `"status":"UP"`
-   5. **Report**: a PASS/FAIL table. The server is stopped afterwards (PostgreSQL keeps running;
-      `docker compose down` stops it)
+   5. **Report**: a PASS/FAIL table. The script stops the API process it started. It leaves the
+      Compose PostgreSQL service running for local development and to avoid stopping a database
+      that was already in use. Run `docker compose down` from the repo root when you're done
+      with the database.
 3. **If a step fails,** show the last ~30 lines of its log (the script prints the log path) and
    suggest the likely fix:
    - `Connection refused :5432` → another PostgreSQL is using the port, or the container isn't up

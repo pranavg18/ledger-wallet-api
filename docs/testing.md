@@ -140,6 +140,9 @@ values out of the report.
 |---|---|---|---|---|
 | 2026-11-28 | Codex on Tanuj's laptop | Windows, Git Bash | Docker preflight | Expected stop, exit 2 with the Docker diagnostic. Full run pending. |
 | 2026-11-28 | Codex on Tanuj's laptop | Windows, Git Bash | HMAC regression with stubbed Maven, Docker, Java, and curl | PASS. Both Maven steps and the server received the dev default for unset and empty values. A supplied value was preserved. The report omitted the key in all three cases. |
+| 2026-11-28 | Pranav Goyal (reported) | macOS 15.7.9, Apple Silicon, zsh with Bash 3.2.57 | Full `local-check` v1 run for PR #71 | PASS. Build 4 s, test suite 9 s, API startup 6 s on port 8080, health returned `{"status":"UP"}`. The API stopped afterwards and Compose PostgreSQL stayed up on port 5432. Docker 29.2.1, Compose 5.0.2, JDK 21. |
+
+Three full runs remain, including a Windows run.
 
 ## 5. Defect log (TQ-8)
 
