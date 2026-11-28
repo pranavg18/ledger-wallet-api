@@ -41,6 +41,7 @@ flowchart TB
         S4[LedgerPostingService]
         S5[ReconciliationService / HashChainService]
         S6[HmacKeyVerifier / SystemAccountInitializer]
+        S7[IdempotencyPurgeJob]
     end
     subgraph domain["domain: pure Java, no Spring, no SQL"]
         D1[Money]
@@ -85,6 +86,7 @@ What each part does:
 | `LedgerPostingService` | service | Locks every wallet in one ordered statement, checks under the lock, assigns `seq`, calls `EntryHasher`, writes entries and balances | ADR-0005, ADR-0006 §3, ADR-0008 §6 |
 | `UserService`, `WalletService` | service | Users, wallets, the statement and balance reads | FR-1 |
 | `ReconciliationService`, `HashChainService` | service | One REPEATABLE READ READ ONLY snapshot, the FR-5.2 to FR-5.5 checks, the report | FR-5, ADR-0008 §4 |
+| `IdempotencyPurgeJob` | service | Hourly `@Scheduled` job that deletes idempotency records older than 24 h, measured by `Clock` | ADR-0007 §5, FR-2.7 |
 | `HmacKeyVerifier`, `SystemAccountInitializer` | service | Startup only: the key check, and one system account per supported currency | ADR-0008 §5, FR-1.7 |
 | `ErrorCode`, `DomainException` | domain | What went wrong, without any HTTP detail. Services and repositories throw only these | ADR-0010 §6 |
 | `EntryHasher` | domain | Builds the ADR-0008 message and returns the HMAC. The key is injected, and it does no I/O | ADR-0008 §3 |
@@ -129,7 +131,7 @@ their T2.16 PR.
 | `WalletRepository` | repository | Aprajita | insert, find by ID, `lockForPosting(Set<UUID>)` (the only locking method, ADR-0006 §2), update balance | `WalletService`, `LedgerPostingService` |
 | `LedgerRepository` | repository | Aprajita | insert transaction and entries, chain head (`max(seq)` and its `hmac`), entries for a transaction, statement page | posting, reversal, `GET /transactions/{id}` |
 | `LedgerPostingService` | service | Aprajita | `post(PostingCommand)` inside the caller's transaction | deposit, transfer, reversal |
-| `IdempotencyRepository` | repository | Rudra | find by key, insert, delete older than | `IdempotencyService` |
+| `IdempotencyRepository` | repository | Rudra | try-lock key (`pg_try_advisory_xact_lock`), find by key, insert, delete older than | `IdempotencyService`, `IdempotencyPurgeJob` |
 | `IdempotencyService` | service | Rudra | `execute(key, fingerprint, action)` | money-moving controllers |
 | `RetryOnConcurrencyFailure` | service | Rudra | runs a unit of work with the FR-3.4 retries | money-moving controllers |
 | `EntryHasher` | domain | Pranav | `hash(entry, transaction, previousHash)` | `LedgerPostingService`, `HashChainService` |
@@ -154,8 +156,8 @@ in T2.6 draw these same steps. The order of the error checks is ADR-0010 §4.
    `VALIDATION_FAILED`).
 5. **Controller → `RetryOnConcurrencyFailure`**: everything below runs once per attempt, at most 4
    times (ADR-0006 §4).
-6. **`IdempotencyService`**: begins the READ COMMITTED transaction, calls
-   `pg_try_advisory_xact_lock` (409 if held), then looks up the key, which either replays the
+6. **`IdempotencyService`**: begins the READ COMMITTED transaction, tries the key lock through
+   `IdempotencyRepository` (`pg_try_advisory_xact_lock`, 409 if held), then looks up the key, which either replays the
    stored response or gives 422 on a different fingerprint, and sets a savepoint (ADR-0007 §3).
 7. **Use-case service** (`TransferService`, …): checks that need no rows (`SAME_WALLET`), then
    builds the `PostingCommand`.
@@ -168,7 +170,7 @@ in T2.6 draw these same steps. The order of the error checks is ADR-0010 §4.
 10. **Any 5xx**: the whole transaction rolls back, record included (NFR-REL-1).
     `GlobalExceptionHandler` writes the problem.
 
-Reads (`GET` wallet, statement, transaction) skip steps 1, 3, 5, 6 and 9. Reconciliation skips
+Reads (`GET` wallet, statement, transaction) skip steps 1, 3, 5, 6, 8 and 9. Reconciliation skips
 steps 3 to 9 and runs one REPEATABLE READ READ ONLY transaction instead (FR-5.1).
 
 The Stage 1 draft of this flow inserted the key first and updated it at the end. ADR-0007 replaced
