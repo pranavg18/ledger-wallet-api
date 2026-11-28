@@ -144,7 +144,19 @@ class ProblemResponsesIT extends E2eTestBase {
         .jsonPath("$.detail")
         .isEqualTo(GlobalExceptionHandler.NOT_JSON_DETAIL)
         .jsonPath("$.errors")
-        .doesNotExist();
+        .isArray()
+        .jsonPath("$.errors")
+        .isEmpty();
+  }
+
+  /** RFC 6901: an unknown field literally named "a.b" keeps one pointer segment. */
+  @Test
+  void keepsALiteralDottedFieldNameAsOneSegment() {
+    problem(post("{\"amountMinor\":5,\"currency\":\"INR\",\"a.b\":1}"), 400)
+        .jsonPath("$.errors[0].pointer")
+        .isEqualTo("#/a.b")
+        .jsonPath("$.errors[0].detail")
+        .isEqualTo("unknown field");
   }
 
   /** NFR-SEC-1, NFR-SEC-5: an unknown field is named by pointer, never by Jackson's message. */

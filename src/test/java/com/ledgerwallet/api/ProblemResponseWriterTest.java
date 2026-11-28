@@ -1,6 +1,7 @@
 package com.ledgerwallet.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.ledgerwallet.api.ProblemResponseWriter.ErrorItem;
 import com.ledgerwallet.api.ProblemResponseWriter.Problem;
@@ -52,12 +53,31 @@ class ProblemResponseWriterTest {
                 + "{\"parameter\":\"cursor\",\"detail\":\"has an invalid value\"}]}");
   }
 
-  /** RFC 6901: nested paths and indexes become pointer segments, with ~ and / escaped. */
+  /** RFC 6901: Spring paths split on dots and indexes, exact segments never do; ~ and / escaped. */
   @Test
   void convertsFieldPathsToJsonPointers() {
-    assertThat(ErrorItem.toJsonPointer("items[0].name")).isEqualTo("#/items/0/name");
-    assertThat(ErrorItem.toJsonPointer("a~b/c")).isEqualTo("#/a~0b~1c");
-    assertThat(ErrorItem.toJsonPointer("")).isEqualTo("#");
+    assertThat(ErrorItem.pointer("items[0].name", "x").pointer()).isEqualTo("#/items/0/name");
+    assertThat(ErrorItem.pointerToSegments(List.of("a.b"), "x").pointer()).isEqualTo("#/a.b");
+    assertThat(ErrorItem.pointerToSegments(List.of("a~b/c"), "x").pointer()).isEqualTo("#/a~0b~1c");
+    assertThat(ErrorItem.pointer("", "x").pointer()).isEqualTo("#");
+  }
+
+  /** OpenAPI Problem schema: VALIDATION_FAILED always has an errors array, even an empty one. */
+  @Test
+  void alwaysIncludesErrorsForValidationFailed() {
+    Problem problem = Problem.of(ProblemType.VALIDATION_FAILED, "Not JSON.", List.of());
+
+    assertThat(new String(writer.toBytes(problem), StandardCharsets.UTF_8))
+        .endsWith("\"code\":\"VALIDATION_FAILED\",\"errors\":[]}");
+  }
+
+  /** OpenAPI Problem schema: no other code may carry errors. */
+  @Test
+  void rejectsErrorsOnOtherCodes() {
+    List<ErrorItem> errors = List.of(ErrorItem.parameter("cursor", "x"));
+
+    assertThatThrownBy(() -> Problem.of(ProblemType.NOT_FOUND, "No.", errors))
+        .isInstanceOf(IllegalArgumentException.class);
   }
 
   /** RFC 9457 §3.1.2: the HTTP status equals the problem's status, and the type is problem+json. */

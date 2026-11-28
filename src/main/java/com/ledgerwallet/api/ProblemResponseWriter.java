@@ -44,26 +44,41 @@ public class ProblemResponseWriter {
       String type, String title, int status, String detail, String code, List<ErrorItem> errors) {
 
     /**
-     * Builds the problem for a catalogue entry. The errors are sorted by locator, so the same
-     * request always gives the same bytes (ADR-0010 §3).
+     * Builds the problem for a catalogue entry.
+     *
+     * <p>{@code errors} is always present for {@code VALIDATION_FAILED}, as an empty array when no
+     * field is to blame (e.g. malformed JSON), and always absent for every other code, as the
+     * OpenAPI {@code Problem} schema requires. The items are sorted by locator, so the same request
+     * always gives the same bytes (ADR-0010 §3).
      *
      * @param detail a client-safe English sentence, never containing stack traces, SQL or class
      *     names (NFR-SEC-5)
+     * @throws IllegalArgumentException if errors are given for any code but {@code
+     *     VALIDATION_FAILED}
      */
     public static Problem of(ProblemType problemType, String detail, List<ErrorItem> errors) {
       Objects.requireNonNull(problemType, "problemType");
       Objects.requireNonNull(detail, "detail");
-      List<ErrorItem> sorted =
-          errors == null || errors.isEmpty()
-              ? null
-              : errors.stream().sorted(Comparator.comparing(ErrorItem::locator)).toList();
+      List<ErrorItem> items = errors == null ? List.of() : errors;
+      if (problemType != ProblemType.VALIDATION_FAILED) {
+        if (!items.isEmpty()) {
+          throw new IllegalArgumentException("errors are only allowed for VALIDATION_FAILED");
+        }
+        return new Problem(
+            problemType.type(),
+            problemType.title(),
+            problemType.status().value(),
+            detail,
+            problemType.code(),
+            null);
+      }
       return new Problem(
           problemType.type(),
           problemType.title(),
           problemType.status().value(),
           detail,
           problemType.code(),
-          sorted);
+          items.stream().sorted(Comparator.comparing(ErrorItem::locator)).toList());
     }
   }
 
@@ -77,13 +92,21 @@ public class ProblemResponseWriter {
   public record ErrorItem(String pointer, String parameter, String detail) {
 
     /**
-     * An invalid body field.
-     *
-     * @param path the field's path as Spring or Jackson report it, e.g. {@code amountMinor} or
-     *     {@code items[0].name}; turned into a JSON Pointer such as {@code #/items/0/name}
+     * An invalid body field, from a Spring field path such as {@code amountMinor} or {@code
+     * items[0].name}, which becomes {@code #/items/0/name}. Use {@link #pointerToSegments} when the
+     * exact segments are known, because a dot here always means nesting.
      */
     public static ErrorItem pointer(String path, String detail) {
-      return new ErrorItem(toJsonPointer(path), null, detail);
+      return pointerToSegments(splitSpringPath(path), detail);
+    }
+
+    /**
+     * An invalid body field, from the exact property names and indexes leading to it, e.g. the
+     * segments Jackson reports. A segment is never split, so a property literally named {@code a.b}
+     * stays {@code #/a.b}.
+     */
+    public static ErrorItem pointerToSegments(List<String> segments, String detail) {
+      return new ErrorItem(toJsonPointer(segments), null, detail);
     }
 
     /** An invalid path or query parameter, e.g. {@code transactionId}. */
@@ -95,20 +118,23 @@ public class ProblemResponseWriter {
       return pointer != null ? pointer : parameter;
     }
 
-    /**
-     * Converts {@code a.b[2].c} to {@code #/a/b/2/c}, escaping {@code ~} and {@code /} (RFC 6901).
-     */
-    static String toJsonPointer(String path) {
+    /** Builds an RFC 6901 pointer from segments, escaping {@code ~} and {@code /} in each. */
+    static String toJsonPointer(List<String> segments) {
       StringBuilder pointer = new StringBuilder("#");
-      if (path == null || path.isEmpty()) {
-        return pointer.toString();
-      }
-      for (String segment : path.replace("[", ".").replace("]", "").split("\\.")) {
-        if (!segment.isEmpty()) {
-          pointer.append('/').append(segment.replace("~", "~0").replace("/", "~1"));
-        }
+      for (String segment : segments) {
+        pointer.append('/').append(segment.replace("~", "~0").replace("/", "~1"));
       }
       return pointer.toString();
+    }
+
+    /** Splits a Spring field path ({@code a.b[2].c}) into segments ({@code a, b, 2, c}). */
+    static List<String> splitSpringPath(String path) {
+      if (path == null || path.isEmpty()) {
+        return List.of();
+      }
+      return java.util.Arrays.stream(path.replace("[", ".").replace("]", "").split("\\."))
+          .filter(segment -> !segment.isEmpty())
+          .toList();
     }
   }
 

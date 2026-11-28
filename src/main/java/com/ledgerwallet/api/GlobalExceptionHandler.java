@@ -167,19 +167,22 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
   private static @Nullable ErrorItem bodyError(HttpMessageNotReadableException ex) {
     for (Throwable cause = ex.getCause(); cause != null; cause = cause.getCause()) {
       if (cause instanceof UnrecognizedPropertyException unknown) {
-        String parent = path(unknown);
-        String field =
-            parent.isEmpty() ? unknown.getPropertyName() : parent + "." + unknown.getPropertyName();
-        return ErrorItem.pointer(field, "unknown field");
+        List<String> segments = segments(unknown);
+        if (segments.isEmpty()
+            || !segments.get(segments.size() - 1).equals(unknown.getPropertyName())) {
+          segments.add(unknown.getPropertyName());
+        }
+        return ErrorItem.pointerToSegments(segments, "unknown field");
       }
       if (cause instanceof JacksonException jackson && !jackson.getPath().isEmpty()) {
-        return ErrorItem.pointer(path(jackson), "has an invalid value");
+        return ErrorItem.pointerToSegments(segments(jackson), "has an invalid value");
       }
     }
     return null;
   }
 
-  private static String path(JacksonException ex) {
+  /** Jackson's path as exact segments: property names, or array indexes. Never re-split. */
+  private static List<String> segments(JacksonException ex) {
     List<String> segments = new ArrayList<>();
     for (JacksonException.Reference reference : ex.getPath()) {
       if (reference.getPropertyName() != null) {
@@ -188,12 +191,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         segments.add(Integer.toString(reference.getIndex()));
       }
     }
-    if (ex instanceof UnrecognizedPropertyException unknown
-        && !segments.isEmpty()
-        && segments.get(segments.size() - 1).equals(unknown.getPropertyName())) {
-      segments.remove(segments.size() - 1);
-    }
-    return String.join(".", segments);
+    return segments;
   }
 
   private static String messageOf(@Nullable String message) {
