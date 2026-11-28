@@ -3,7 +3,7 @@ type: research
 created: 2026-11-08
 author: claude-code
 tags: [api, idempotency, reliability]
-requirements: [FR-2, FR-2.2, FR-2.3, FR-2.4, FR-2.5, FR-2.6, FR-2.7]
+requirements: [FR-2, FR-2.2, FR-2.3, FR-2.4, FR-2.5, FR-2.6, FR-2.7, FR-2.10]
 sources: [https://stripe.com/blog/idempotency, https://docs.stripe.com/api/idempotent_requests, https://brandur.org/idempotency-keys, https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/]
 ---
 
