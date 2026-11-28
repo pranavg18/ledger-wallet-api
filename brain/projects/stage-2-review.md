@@ -90,7 +90,7 @@ Link the final Stage 2 results from [the test plan](../../docs/testing.md#4-skil
 |---|---|---|
 | `brain-refine` | [PR #69](https://github.com/pranavg18/ledger-wallet-api/pull/69) | Link the merged evaluation result. |
 | `brain-query` | [Recorded Stage 2 results](../../docs/testing.md#brain-query-results-2026-11-28-t211) · [PR #79](https://github.com/pranavg18/ledger-wallet-api/pull/79) | Both prompts passed after the search fix. |
-| `local-check` | [Draft PR #71](https://github.com/pranavg18/ledger-wallet-api/pull/71) | Pranav's macOS run passed. Three full runs remain, including Windows. |
+| `local-check` | [Draft PR #71](https://github.com/pranavg18/ledger-wallet-api/pull/71) | Pranav's macOS run and Tanuj's Windows run passed. Aprajita's and Rudra's runs remain. |
 | `simulate-transfer` | [Recorded contract dry run](../../docs/testing.md#simulate-transfer-dry-run-against-the-contract-2026-11-28-t27) | The live API evaluation follows in [T3.16](https://github.com/pranavg18/ledger-wallet-api/issues/61). |
 
 ## Release checks
