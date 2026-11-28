@@ -22,6 +22,9 @@ spring:
 # unset, every admin request is rejected (NFR-SEC-4, ADR-0011). Never commit a real value.
 ledger:
   admin-token: ${ADMIN_TOKEN:}
+  # The FR-4.6 hash chain key. Required: the application refuses to start without it. Local runs
+  # and tests get a fixed development key from application-local.yaml (NFR-PORT-1).
+  hmac-key: ${LEDGER_HMAC_KEY:}
 
 server:
   port: ${PORT:8080}
