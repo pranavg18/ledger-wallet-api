@@ -24,6 +24,11 @@ This is an ongoing area: how the team builds, tests, documents and uses AI.
 - [[ai-session-2026-11-08-stage-1-skeleton]]
 - [[ai-session-2026-11-09-srs-review]]
 
+## Stage 2 research
+
+- [[openapi-problem-examples-and-validation]]
+- [[local-check-compose-lifecycle]]
+
 ## Still to research
 
 - GitHub Actions for Maven + Testcontainers, and gitleaks secret scanning
