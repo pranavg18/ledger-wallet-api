@@ -20,6 +20,11 @@ never connect to a developer's database. Concurrency and rollback tests must **n
 `@Transactional`, because a test transaction would hide commit behaviour (see
 [[spring-transaction-management]]).
 
+**End-to-end base (T2.16):** extend `E2eTestBase` for a real HTTP client on a random port
+and the same isolated PostgreSQL configuration. The existing health smoke test exercises this
+setup. When the user, wallet and deposit endpoints land, use `fundedWallet(amountMinor)`
+to create a fresh INR wallet and fund it through the API. The helper returns the wallet UUID.
+
 **Traceability:** each test's Javadoc names the requirement IDs it verifies, e.g.
 `/** FR-2.3, TQ-4: replay with same key returns stored response. */`
 
@@ -121,6 +126,47 @@ fail. Claude Code ran the script, driven by rudra-shroff06. The real-API evaluat
 | 2026-11-28 | 2 | simulate-transfer | T2.7 script, safe stub | PASS | All 13 checks passed: new wallets at 0, deposit 201, replay identical with `Idempotent-Replayed: true`, money moved once, exactly one 201 and one 422 `INSUFFICIENT_FUNDS`, final A = 3000 and B = 7000, neither negative, reconciliation `BALANCED`. Exit code 0, JSON summary parses. |
 | 2026-11-28 | 2 | simulate-transfer | T2.7 script, unsafe stub (no locking) | FAIL (expected) | Both concurrent transfers returned 201 and A ended at -3000. The concurrency, final-balance and no-negative checks failed, exit code 1. Reconciliation still read `BALANCED` because the entries sum correctly, which is why SK-5 checks for negative balances separately. |
 | 2026-11-28 | 2 | simulate-transfer | T2.7 script, `ADMIN_TOKEN` unset | Stopped (expected) | Exit code 2 before any data was created. The token is never printed. |
+
+### `brain-query` results (2026-11-28, T2.11)
+
+**Evaluator.** Claude Code (Claude Opus 5.5) ran both prompts from the repo root on `main` at
+`ddc767a`, following `.claude/skills/brain-query/SKILL.md` step by step, in zsh on macOS.
+pranavg18 drove the run and judged the results against the expected outcomes. `brain-query`
+writes only a log line, so no disposable vault was needed. The skill was loaded explicitly, so
+automatic skill selection is still untested. [Issue #36](https://github.com/pranavg18/ledger-wallet-api/issues/36)
+tracks this evidence.
+
+| Date | Stage | Skill | Prompt # | Result | Notes / evaluator |
+|---|---|---|---|---|---|
+| 2026-11-28 | 2 | brain-query | 1, skill before T2.11 | FAIL (defect found) | Step 2's `grep -ril … --include=*.md` fails in zsh with `no matches found: --include=*.md`, so the vault search returns nothing. zsh is the macOS default shell. Fixed in T2.11 by quoting the glob. |
+| 2026-11-28 | 2 | brain-query | 1, T2.11 skill | PASS | The answer cites [[postgresql-concurrency-control]] and ADR-0003, and every claim has a source (below). It flagged one gap: ADR-0003's "type affinity is also loose" claim has no brain note behind it. |
+| 2026-11-28 | 2 | brain-query | 2, T2.11 skill | PASS | It produced the FR-2 → [[idempotency-keys]] → ADR-0007 → code → tests table (below), with 5 gaps marked, including 2 places where the note disagrees with the ADR or the matrix. |
+
+Also run this stage in ADR-draft mode, with no evaluation prompt for it: ADR-0008 (#67), and
+ADR-0010 and ADR-0011 (#73). Each cites brain notes and passed the CI ADR citation check
+(`brain/log.md`, 2026-11-28).
+
+**Prompt 1 answer (abridged).** We use PostgreSQL because FR-3 needs real concurrent writes. It
+locks individual rows, so transfers between unrelated wallets run in parallel, while SQLite has
+one writer for the whole database file ([[postgresql-concurrency-control]]). ADR-0003 also cites
+true SERIALIZABLE isolation, CHECK constraints and triggers (FR-4.1), and tests on the same engine
+through Testcontainers (TQ-5). SRS C-2 records this as a deliberate deviation from the brief.
+*Gap:* SQLite's loose type affinity (ADR-0003) isn't in the brain. Suggested source for
+`brain-ingest`: https://www.sqlite.org/datatype3.html.
+
+**Prompt 2 answer: trace of FR-2.**
+
+| Link | Found | Gap |
+|---|---|---|
+| Requirement | FR-2, FR-2.1 to FR-2.10 (`docs/srs.md` 4.2) | — |
+| Brain notes | [[idempotency-keys]] (FR-2.2 to FR-2.6), [[jakarta-bean-validation-request-input]] (FR-2.2 header codes), [[testing-concurrency-in-java]] (FR-2.5 test) | 1. [[idempotency-keys]] on `main` still says `response_body JSONB` and names the reversal path `/transfers/{id}/reversals`, which contradicts ADR-0007 and SRS 3.3. Fixed in #69, not merged yet. 2. Its frontmatter omits FR-2.7 and FR-2.10, which the matrix cites it for. #69 adds FR-2.7. 3. The FR-2.5 matrix row doesn't cite [[testing-concurrency-in-java]] |
+| ADRs | ADR-0007 (FR-2.2 to FR-2.7, FR-2.10), ADR-0005 (FR-2.8), ADR-0006 and ADR-0010 (FR-2.9 check order, FR-2.2 codes) | 4. The matrix's FR-2.9 row lists only ADR-0005, and FR-2.2 doesn't list ADR-0010 |
+| Code | none yet. `IdempotencyService` is T3.2 (#47), transfers T3.8 (#53) | Expected in Stage 3 |
+| Tests | `E2eTestBase` sends an `Idempotency-Key` on its funding deposit (FR-2.2 in its Javadoc). The FR-2 tests are planned in the matrix | 5. No FR-2 test exists yet (Stage 3, T3.2 and T3.12) |
+| Skill | `simulate-transfer` step 3: replay and `Idempotent-Replayed` (FR-2.3), passed against the contract stub above | The real-API run is T3.16 (#61) |
+| Issues / PRs | #30, #47, #53. PRs #43 (ADR-0007) and #66 (simulate-transfer) | — |
+
+Gaps 3 and 4 are fixed in the T2.11 PR. Gaps 1 and 2 belong to the `idempotency-keys` note, which #69 already edits: it fixes the `JSONB` and path claims and adds FR-2.7, but not FR-2.10. Gap 5 closes in Stage 3.
 
 ### Stage 2 `local-check` evaluation (T2.14)
 

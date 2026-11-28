@@ -2,26 +2,18 @@ package com.ledgerwallet;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.ledgerwallet.e2e.E2eTestBase;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.test.web.servlet.assertj.MockMvcTester;
 
 /**
  * Boots the whole application against an isolated PostgreSQL container and checks that the database
  * and the read-only health endpoint (used by the local-check skill) are working.
  */
-@SpringBootTest
-@AutoConfigureMockMvc
-@Import(TestcontainersConfiguration.class)
-class ApplicationSmokeIT {
+class ApplicationSmokeIT extends E2eTestBase {
 
   @Autowired JdbcClient jdbc;
-
-  @Autowired MockMvcTester mvc;
 
   @Test
   void connectsToPostgres() {
@@ -32,10 +24,13 @@ class ApplicationSmokeIT {
 
   @Test
   void healthEndpointReportsUp() {
-    assertThat(mvc.get().uri("/actuator/health"))
-        .hasStatusOk()
-        .bodyJson()
-        .extractingPath("$.status")
+    http.get()
+        .uri("/actuator/health")
+        .exchange()
+        .expectStatus()
+        .isOk()
+        .expectBody()
+        .jsonPath("$.status")
         .isEqualTo("UP");
   }
 }
