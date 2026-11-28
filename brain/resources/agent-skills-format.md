@@ -3,7 +3,7 @@ type: research
 created: 2026-11-08
 author: claude-code
 tags: [agent-skills, tooling, ai]
-requirements: [SK-1, SK-2, SK-3, SK-4, SK-5, SK-6]
+requirements: [SK-1, SK-2, SK-3, SK-4, SK-5, SK-6, SK-7, SK-8]
 sources: [https://agentskills.io/specification, https://code.claude.com/docs/en/skills]
 ---
 

@@ -3,8 +3,8 @@ type: research
 created: 2026-11-08
 author: claude-code
 tags: [api, idempotency, reliability]
-requirements: [FR-2, FR-2.2, FR-2.3, FR-2.4, FR-2.5, FR-2.6]
-sources: [https://stripe.com/blog/idempotency, https://brandur.org/idempotency-keys, https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/]
+requirements: [FR-2, FR-2.2, FR-2.3, FR-2.4, FR-2.5, FR-2.6, FR-2.7]
+sources: [https://stripe.com/blog/idempotency, https://docs.stripe.com/api/idempotent_requests, https://brandur.org/idempotency-keys, https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/]
 ---
 
 # Idempotency keys
@@ -33,18 +33,23 @@ retry with the same key gets the saved response back instead of moving money a s
 - A **unique constraint** on the key column turns concurrent duplicates into a DB conflict, and
   only one of them can win. The loser should then read and replay the stored response, or return
   409.
-- Keys expire after a retention window (Stripe uses 24 h). After that, the same key is treated as
-  new.
-- Only cache **completed** outcomes. Business rejections (e.g. insufficient funds) are completed
-  outcomes and may be replayed. Transient server errors (5xx) should not be stored, so a retry can
-  succeed.
+- Keys expire after a retention window. Stripe's API docs say keys can be removed once they are at
+  least 24 hours old. After that, the same key is treated as new.
+- **What to store differs between systems.** Stripe saves and replays the first response,
+  including `500` errors. Our SRS chooses differently (FR-2.6): only completed outcomes are stored,
+  so business rejections (404, 409, 422) are replayed, while 400, 401 and 5xx leave no record and
+  the client can retry with the same key.
 
 ## Implications for our project
 
-- `POST /transfers`, `POST /deposits` and `POST /transfers/{id}/reversals` require the header
-  (FR-2.2).
-- `idempotency_keys` table with `key` as PRIMARY KEY (or unique per client), `request_hash`,
-  `response_status`, `response_body JSONB`, `created_at`.
+- `POST /transfers`, `POST /deposits` and `POST /transactions/{id}/reversals` require the header
+  (FR-2.2, FR-1.6, FR-4.2).
+- Keys are global, not per client (FR-2.2). The `idempotency_keys` table is decided in ADR-0007:
+  `idempotency_key` as the primary key, a 32-byte request fingerprint, the response status, content
+  type and body stored as exact `text` (not `JSONB`, so the replay is byte-for-byte), and
+  `created_at` for the 24 h purge (FR-2.7).
+- In-flight duplicates (FR-2.5) are detected with a non-blocking advisory lock on the key, not by
+  waiting on the unique constraint (ADR-0007).
 - Test matrix for TQ-1 and TQ-4: same key + same body; same key + different body; missing key;
   malformed key; two concurrent requests with the same key resulting in exactly one transaction.
 - Unit test for the fingerprint: the same JSON with a different field order must hash the same
