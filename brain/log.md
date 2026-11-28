@@ -36,3 +36,5 @@ Format: `- YYYY-MM-DD | skill/activity | who (driver) | what changed`
 - 2026-11-28 | ai-session | claude-code (Pranav Goyal) | [[ai-session-2026-11-28-adr-0008]]
 - 2026-11-28 | brain-query | claude-code (pranavg18) | Drafted ADR-0010 (error model and catalogue) and ADR-0011 (admin token); cited [[rfc-9457-problem-details]], [[jakarta-bean-validation-request-input]], [[idempotency-keys]], [[admin-endpoint-protection]], [[reversals-refunds-adjustments]], [[spring-transaction-management]]
 - 2026-11-28 | ai-session | claude-code (Pranav Goyal) | [[ai-session-2026-11-28-adr-0010-0011]]
+- 2026-11-28 | brain-query | claude-code (pranavg18) | Evaluation prompt 1: why PostgreSQL instead of SQLite; cited [[postgresql-concurrency-control]]
+- 2026-11-28 | brain-query | claude-code (pranavg18) | Evaluation prompt 2: trace FR-2 from brain note to test; cited [[idempotency-keys]], [[jakarta-bean-validation-request-input]], [[testing-concurrency-in-java]]
