@@ -30,7 +30,7 @@ in Stage 3. [Issue #41](https://github.com/pranavg18/ledger-wallet-api/issues/41
   The hash format is frozen by ADR-0008, so it shouldn't follow the model's changes.
 - Putting the ADR rules into constructors. For example, `EntryHashInput` rejects a timestamp that
   still has nanoseconds, which turns ADR-0008's truncation rule into an immediate error instead of
-  a later chain mismatch (see the HMAC note in #86).
+  a later chain mismatch ([[hmac-sha256-in-java-jca]]).
 
 ## What failed / needed correction
 
