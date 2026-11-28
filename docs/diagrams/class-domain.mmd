@@ -53,7 +53,31 @@ classDiagram
         +apply(Money) Wallet
     }
 
+    class PostingCommand {
+        <<record>>
+        +TransactionType type
+        +List~Leg~ legs
+        +String description
+        +String idempotencyKey
+        +UUID reversesTransactionId
+        +deposit(UUID, UUID, Money, String, String)$ PostingCommand
+        +transfer(UUID, UUID, Money, String, String)$ PostingCommand
+        +reversal(LedgerTransaction, String, String)$ PostingCommand
+        +walletIds() Set~UUID~
+    }
+
+    class Leg {
+        <<record>>
+        +UUID walletId
+        +Money amount
+        +boolean namedByClient
+    }
+
     LedgerTransaction "1" *-- "2..*" Entry : entries
+    PostingCommand "1" *-- "2..*" Leg : legs
+    PostingCommand --> TransactionType : type
+    Leg --> Money : amount
+    PostingCommand ..> LedgerTransaction : posted as
     LedgerTransaction --> TransactionType : type
     LedgerTransaction "0..1" ..> "0..1" LedgerTransaction : reverses
     Entry --> Money : amount
@@ -63,3 +87,4 @@ classDiagram
     note for LedgerTransaction "Entries sum to zero per currency (NFR-INT-1).<br>reversesTransactionId is set only on a REVERSAL.<br>createdAt is truncated to microseconds (ADR-0008)."
     note for Entry "amount is signed and never zero (TBD-2).<br>seq and hmac are set by the posting engine<br>under the wallet lock (ADR-0006, ADR-0008)."
     note for Wallet "apply rejects a negative balance<br>unless userId is null (NFR-INT-5, BR-2)."
+    note for PostingCommand "Legs balance per currency (NFR-INT-1).<br>transfer() rejects SAME_WALLET and reversal()<br>CANNOT_REVERSE_REVERSAL, before any lock."
