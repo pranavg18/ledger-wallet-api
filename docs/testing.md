@@ -20,6 +20,11 @@ never connect to a developer's database. Concurrency and rollback tests must **n
 `@Transactional`, because a test transaction would hide commit behaviour (see
 [[spring-transaction-management]]).
 
+**End-to-end base (T2.16):** extend `E2eTestBase` for a real HTTP client on a random port
+and the same isolated PostgreSQL configuration. The existing health smoke test exercises this
+setup. When the user, wallet and deposit endpoints land, use `fundedWallet(amountMinor)`
+to create a fresh INR wallet and fund it through the API. The helper returns the wallet UUID.
+
 **Traceability:** each test's Javadoc names the requirement IDs it verifies, e.g.
 `/** FR-2.3, TQ-4: replay with same key returns stored response. */`
 
