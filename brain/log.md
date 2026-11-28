@@ -34,3 +34,4 @@ Format: `- YYYY-MM-DD | skill/activity | who (driver) | what changed`
 - 2026-11-28 | ai-session | claude-code (rudra-shroff06) | [[ai-session-2026-11-28-rudra-stage-1-research]]
 - 2026-11-28 | brain-query | claude-code (pranavg18) | Drafted ADR-0008 (ledger immutability, role boundary, hash chain format); cited [[flyway-migrations-append-only-triggers]], [[tamper-evident-logs-hash-chains]], [[ledger-reconciliation-strategies]], [[uuid-v4-v7-sequential-ids]], [[double-entry-bookkeeping]]
 - 2026-11-28 | ai-session | claude-code (Pranav Goyal) | [[ai-session-2026-11-28-adr-0008]]
+- 2026-11-28 | ai-session | claude-code (Pranav Goyal) | [[ai-session-2026-11-28-architecture-components]]
