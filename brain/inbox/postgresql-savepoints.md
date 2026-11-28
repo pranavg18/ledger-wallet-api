@@ -4,7 +4,7 @@ created: 2026-11-28
 author: rudra-shroff06
 tags: [postgresql, transactions, spring, idempotency]
 requirements: [FR-2.6, FR-4.3, NFR-DB-2, NFR-REL-1]
-sources: [https://www.postgresql.org/docs/17/tutorial-transactions.html, https://www.postgresql.org/docs/17/sql-savepoint.html, https://www.postgresql.org/docs/17/sql-rollback-to.html, https://www.postgresql.org/docs/17/sql-release-savepoint.html, https://www.postgresql.org/docs/17/explicit-locking.html, https://www.postgresql.org/docs/17/errcodes-appendix.html, https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/transaction/SavepointManager.html]
+sources: [https://www.postgresql.org/docs/17/tutorial-transactions.html, https://www.postgresql.org/docs/17/sql-savepoint.html, https://www.postgresql.org/docs/17/sql-rollback-to.html, https://www.postgresql.org/docs/17/sql-release-savepoint.html, https://www.postgresql.org/docs/17/explicit-locking.html, https://www.postgresql.org/docs/17/errcodes-appendix.html, https://docs.spring.io/spring-framework/docs/7.0.10/javadoc-api/org/springframework/transaction/SavepointManager.html]
 ---
 
 # PostgreSQL savepoints (and recovering from an error mid-transaction)
