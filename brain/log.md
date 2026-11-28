@@ -36,3 +36,6 @@ Format: `- YYYY-MM-DD | skill/activity | who (driver) | what changed`
 - 2026-11-28 | ai-session | claude-code (Pranav Goyal) | [[ai-session-2026-11-28-adr-0008]]
 - 2026-11-28 | brain-query | claude-code (pranavg18) | Drafted ADR-0010 (error model and catalogue) and ADR-0011 (admin token); cited [[rfc-9457-problem-details]], [[jakarta-bean-validation-request-input]], [[idempotency-keys]], [[admin-endpoint-protection]], [[reversals-refunds-adjustments]], [[spring-transaction-management]]
 - 2026-11-28 | ai-session | claude-code (Pranav Goyal) | [[ai-session-2026-11-28-adr-0010-0011]]
+- 2026-11-28 | brain-ingest | claude-code (rudra-shroff06) | Added [[postgresql-advisory-locks]] from the PostgreSQL 17 docs (explicit locking, advisory lock functions)
+- 2026-11-28 | brain-ingest | claude-code (rudra-shroff06) | Added [[postgresql-savepoints]] from the PostgreSQL 17 docs (SAVEPOINT, ROLLBACK TO, RELEASE) and the Spring SavepointManager Javadoc
+- 2026-11-28 | ai-session | claude-code (rudra-shroff06) | [[ai-session-2026-11-28-rudra-stage-2-design]]
