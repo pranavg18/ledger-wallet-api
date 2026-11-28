@@ -27,7 +27,11 @@ This is an ongoing area: how the team builds, tests, documents and uses AI.
 - Stage 2 (design) is current; its tasks are T2.1 to T2.17 in `IMPLEMENTATION_PLAN.md`.
 - Stage 1 (archived): [[stage-1-requirements]] and [[stage-1-review]]
 
-## AI sessions (archived with Stage 1)
+## AI sessions
+
+- [[ai-session-2026-11-28-adr-0008]] (Stage 2)
+
+Archived with Stage 1:
 
 - [[ai-session-2026-11-08-stage-1-skeleton]]
 - [[ai-session-2026-11-09-srs-review]]
