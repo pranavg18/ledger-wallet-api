@@ -51,6 +51,12 @@ Workflow: `.github/workflows/ci.yml`, triggered on every push and every pull req
 | `secret-scan` | gitleaks over the full git history | a secret pattern is found |
 | `validate-docs` | `scripts/validate_skills.py`, `scripts/validate_brain.py` | a SKILL.md breaks the spec or doesn't cite a note; brain frontmatter is invalid; a wikilink is broken; an ADR has no citation |
 
+Maven `verify` runs [`ArchitectureTest`](../src/test/java/com/ledgerwallet/ArchitectureTest.java)
+and checks JaCoCo line coverage from unit and integration tests. Each package in
+`com.ledgerwallet.domain` and `com.ledgerwallet.service`, including their subpackages, must have
+at least 80% line coverage when it contains executable code (NFR-MNT-1, NFR-MNT-3).
+CI archives the coverage report from `target/site/jacoco/` with the other test reports.
+
 Branch protection makes all three jobs required before merging to `main`.
 
 ### CI results log
