@@ -8,13 +8,26 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.core.env.MutablePropertySources;
+import org.springframework.core.env.StandardEnvironment;
 
 /** The hash chain key is required, and the dev key is flagged (FR-4.6, NFR-PORT-1, NFR-SEC-3). */
 @ExtendWith(OutputCaptureExtension.class)
 class HashChainConfigurationTest {
 
+  /**
+   * Runs without the system environment and system properties, so an exported {@code
+   * LEDGER_HMAC_KEY} (for example local-check's dev key) can't leak into these tests. Each test
+   * sets exactly the key it is about.
+   */
   private final ApplicationContextRunner runner =
-      new ApplicationContextRunner().withUserConfiguration(HashChainConfiguration.class);
+      new ApplicationContextRunner()
+          .withInitializer(context -> {
+            MutablePropertySources sources = context.getEnvironment().getPropertySources();
+            sources.remove(StandardEnvironment.SYSTEM_ENVIRONMENT_PROPERTY_SOURCE_NAME);
+            sources.remove(StandardEnvironment.SYSTEM_PROPERTIES_PROPERTY_SOURCE_NAME);
+          })
+          .withUserConfiguration(HashChainConfiguration.class);
 
   /** FR-4.6: with no key the application refuses to start, and says which setting is missing. */
   @Test
