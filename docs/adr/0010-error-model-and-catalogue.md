@@ -136,8 +136,8 @@ three money-moving endpoints.
 
 The four HTTP-level codes (`NOT_FOUND`, `METHOD_NOT_ALLOWED`, `NOT_ACCEPTABLE`,
 `UNSUPPORTED_MEDIA_TYPE`) are the only ones the SRS doesn't name. Every other code is copied from
-the SRS. A new code needs this ADR superseded or amended, plus the `ErrorCode` enum and
-`docs/openapi.yaml` changed in the same PR.
+the SRS. A new code needs this ADR superseded or amended, plus `ProblemType` (and `ErrorCode`, if
+services raise it) and `docs/openapi.yaml` changed in the same PR (§6).
 
 Currency checks, made precise: every request body checks the shape (`^[A-Z]{3}$`) and that the
 code is a real ISO 4217 currency, otherwise 400 `VALIDATION_FAILED`. Only `POST
@@ -205,15 +205,38 @@ same contract:
 
 ### 6. Where the code lives (T2.16, T3.3)
 
-- **`ErrorCode` enum** in `api`. One constant per catalogue row, holding the status, title and
-  type slug. The enum *is* the catalogue, and a unit test checks that `docs/openapi.yaml` lists
-  exactly the same codes.
-- **`ApiException`** (in `service`): carries an `ErrorCode`, a safe `detail` and, for validation,
-  the `errors` items. Services throw it for every business and service-level rule.
+The dependencies point inwards (NFR-MNT-1). Services and repositories name *what* went wrong,
+and only `api` decides how that looks over HTTP:
+
+- **`ErrorCode` enum in `domain`.** These are the service-facing identifiers, plain names with no
+  HTTP status, title or URI. There are 14: `VALIDATION_FAILED`, `USER_NOT_FOUND`,
+  `WALLET_NOT_FOUND`, `TRANSACTION_NOT_FOUND`, `EMAIL_ALREADY_EXISTS`, `WALLET_ALREADY_EXISTS`,
+  `ALREADY_REVERSED`, `IDEMPOTENCY_REQUEST_IN_PROGRESS`, `SAME_WALLET`, `CURRENCY_MISMATCH`,
+  `INSUFFICIENT_FUNDS`, `CANNOT_REVERSE_REVERSAL`, `IDEMPOTENCY_KEY_REUSED` and
+  `CONCURRENCY_RETRY_EXHAUSTED`. `domain` is the one layer both `service` and `repository` may
+  depend on, and repositories need it for the constraint mapping below.
+- **`DomainException` in `domain`.** It carries an `ErrorCode`, a safe `detail` and, for
+  `VALIDATION_FAILED`, a list of `FieldViolation(field, detail)`, where `field` is the request
+  field's name. Services and repositories throw it for every business and service-level rule,
+  and never anything HTTP-specific.
+- **`ProblemType` enum in `api`.** This *is* the §2 catalogue: one constant per row, all 22,
+  holding the published code string, the status, the title and the type slug. It is made of two
+  parts:
+  - the 14 domain codes, mapped by `ProblemType.of(ErrorCode)`. This is an exhaustive Java 21
+    `switch` with no `default`, so a new `ErrorCode` without a mapping doesn't compile;
+  - the 8 codes only `api` raises: `IDEMPOTENCY_KEY_MISSING`, `IDEMPOTENCY_KEY_INVALID`,
+    `ADMIN_TOKEN_INVALID`, `NOT_FOUND`, `METHOD_NOT_ALLOWED`, `NOT_ACCEPTABLE`,
+    `UNSUPPORTED_MEDIA_TYPE` and `INTERNAL_ERROR`. They are raised by the interceptor, the filter
+    and the handler.
+
+  `api` also turns each `FieldViolation` into an `errors` item with the pointer `#/<field>`. A
+  unit test checks that the published code strings in `ProblemType` match the `code` values in
+  `docs/openapi.yaml` exactly.
 - **`GlobalExceptionHandler`**, a `@RestControllerAdvice` extending
   `ResponseEntityExceptionHandler`, so every Spring MVC exception (unreadable body, missing
   parameter, type mismatch, 404/405/406/415) passes through one `handleExceptionInternal` override
-  that sets `code`. It also handles `ApiException` and, last, `Exception` as `INTERNAL_ERROR`,
+  that sets `code`. It also handles `DomainException`, through `ProblemType.of`, and, last,
+  `Exception` as `INTERNAL_ERROR`,
   logging the stack trace on the server only. `spring.mvc.problemdetails.enabled` stays off, so
   Spring Boot doesn't register a second handler.
 - **`ProblemResponseWriter`**: one class that serialises a problem, used by the handler,
@@ -221,7 +244,7 @@ same contract:
   last one covers failures the servlet container reports before or after Spring MVC, such as an
   exception in a filter, so they also get a catalogued problem instead of Spring Boot's default
   error JSON.
-- **Database errors:** repositories translate the named constraints into business codes:
+- **Database errors:** repositories throw a `DomainException` for the named constraints:
   `lower(email)` → `EMAIL_ALREADY_EXISTS`, `(user_id, currency)` → `WALLET_ALREADY_EXISTS`,
   `reverses_transaction_id` → `ALREADY_REVERSED`. Any other `DataAccessException` becomes
   `INTERNAL_ERROR`, except `40001`/`40P01`, which go to ADR-0006's retry wrapper.
@@ -232,8 +255,10 @@ same contract:
 ## Consequences
 
 - **Positive:**
-  - One table defines every error. The enum, OpenAPI and tests follow it, and the unit test fails
-    if they drift.
+  - One table defines every error. `ProblemType`, OpenAPI and tests follow it, and the unit test
+    fails if they drift.
+  - `service` and `repository` never depend on `api` or carry HTTP details (NFR-MNT-1). The
+    ArchUnit test (T3.5) can check that.
   - Clients branch on `code`, and each code has one `type`, so the two can't disagree.
   - A fixed check order means every negative test expects exactly one code (FR-2.9).
   - Errors from filters, the servlet container and Spring MVC itself all come out in the same
@@ -249,7 +274,8 @@ same contract:
   - **T2.12 (Tanuj):** list every code of §2 in `docs/openapi.yaml` (a `code` enum on `Problem`,
     and per-endpoint examples), add the `errors` item schema (`detail`, `pointer` or
     `parameter`), and add `expected`/`actual` strings to discrepancy items (ADR-0008).
-  - **T2.16 and T3.3 (Pranav):** `ErrorCode`, `ApiException`, `GlobalExceptionHandler`,
+  - **T2.16 and T3.3 (Pranav):** `ErrorCode`, `DomainException` and `FieldViolation` (domain),
+    `ProblemType`, `GlobalExceptionHandler`,
     `ProblemResponseWriter`, the `/error` controller and the Jackson settings, with one test per
     code. Add a test that forces a 500 and checks the body has no stack trace, SQL or class name
     (NFR-SEC-5).
@@ -257,7 +283,7 @@ same contract:
     repository mapping can match on the name instead of on message text.
   - **T3.2 (Rudra):** the `Idempotency-Key` interceptor in step 3 of §4, so the header is checked
     before the body.
-  - **T3.8, T3.9 (Rudra), T3.6, T3.7 (Aprajita):** throw `ApiException` with the codes above, in
+  - **T3.8, T3.9 (Rudra), T3.6, T3.7 (Aprajita):** throw `DomainException` with the codes above, in
     the §4 order, and assert the exact `code` in each E2E test.
 
 ## Brain notes cited
