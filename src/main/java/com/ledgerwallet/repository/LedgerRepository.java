@@ -1,6 +1,7 @@
 package com.ledgerwallet.repository;
 
 import com.ledgerwallet.domain.Entry;
+import com.ledgerwallet.domain.EntryHasher;
 import com.ledgerwallet.domain.LedgerTransaction;
 import java.time.Instant;
 import java.util.Arrays;
@@ -21,12 +22,18 @@ public interface LedgerRepository {
    * The newest entry of a wallet's chain: where the next entry continues from (ADR-0005 §3).
    *
    * @param seq the highest {@code seq} of the wallet
-   * @param hmac that entry's stored HMAC, 32 bytes
+   * @param hmac that entry's stored HMAC, {@value EntryHasher#HASH_LENGTH} bytes; copied in and out
    */
   record ChainHead(long seq, byte[] hmac) {
 
     public ChainHead {
       Objects.requireNonNull(hmac, "hmac");
+      if (seq < 1) {
+        throw new IllegalArgumentException("seq must be at least 1");
+      }
+      if (hmac.length != EntryHasher.HASH_LENGTH) {
+        throw new IllegalArgumentException("hmac must be " + EntryHasher.HASH_LENGTH + " bytes");
+      }
       hmac = hmac.clone();
     }
 
