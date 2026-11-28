@@ -26,6 +26,13 @@ The Stage 2 release checks are pending.
   `WWW-Authenticate` on every 401.
   [ADR-0008 PR #67](https://github.com/pranavg18/ledger-wallet-api/pull/67) ·
   [ADR-0010/0011 PR #73](https://github.com/pranavg18/ledger-wallet-api/pull/73)
+- **Rudra’s workstream.** Testing a skill before the API exists. The `simulate-transfer` dry run
+  against a throwaway stub of `docs/openapi.yaml` found that the deposit sent a field the schema
+  rejects, so the skill could never have passed against the real API. A deliberately unsafe stub
+  mode then proved the race checks really fail without locking. Checking ADR-0006 and ADR-0007
+  against the PostgreSQL 17 docs settled the key-lock and savepoint order before any code exists.
+  [simulate-transfer PR #66](https://github.com/pranavg18/ledger-wallet-api/pull/66) ·
+  [ADR-0007 PR #43](https://github.com/pranavg18/ledger-wallet-api/pull/43)
 
 ## What did not work
 
@@ -39,6 +46,13 @@ The Stage 2 release checks are pending.
   the ADR index, so each needed `main` merged in and a fresh approval in a fixed order.
   [ADR-0008 PR #67](https://github.com/pranavg18/ledger-wallet-api/pull/67) ·
   [ADR-0010/0011 PR #73](https://github.com/pranavg18/ledger-wallet-api/pull/73)
+- **Rudra’s workstream.** Two review rounds went on things I could have caught myself. ADR-0007
+  first proposed a `UNIQUE` on `ledger_transactions.idempotency_key`, which contradicts FR-2.7:
+  after the 24 h purge a key may legitimately post again. And two checks only ran after pushing:
+  `validate_skills.py` needs PyYAML, which wasn't installed, and the Mermaid diagrams could only
+  be checked in GitHub's rendering.
+  [ADR-0007 PR #43](https://github.com/pranavg18/ledger-wallet-api/pull/43) ·
+  [ADR-0006 PR #65](https://github.com/pranavg18/ledger-wallet-api/pull/65)
 
 ## What we will change next stage
 
@@ -51,6 +65,13 @@ The Stage 2 release checks are pending.
   PR which existing contracts it touches. When several PRs edit a shared index, agree the merge
   order when they open, not after the first conflict.
   [Architecture PR #75](https://github.com/pranavg18/ledger-wallet-api/pull/75)
+- **Rudra’s workstream.** Before proposing a constraint or rule, check it against every SRS
+  requirement that touches the same column or flow, not just the one I'm designing for. In
+  Stage 3, write the hardest tests first from the ADRs (the FR-2.5 row-lock test, the FR-2.7
+  fake-clock purge test and the FR-3.4 injected retries), and run both validators locally before
+  every PR.
+  [Sequence diagrams PR #78](https://github.com/pranavg18/ledger-wallet-api/pull/78) ·
+  [Brain notes PR #80](https://github.com/pranavg18/ledger-wallet-api/pull/80)
 
 ## Team input
 
@@ -59,7 +80,7 @@ Each teammate adds their own bullet under each of the three review headings.
 - [ ] Tanuj confirms or edits the draft bullets above.
 - [ ] Aprajita adds her bullets.
 - [x] Pranav adds his bullets.
-- [ ] Rudra adds his bullets.
+- [x] Rudra adds his bullets.
 
 ## Skill evaluations
 
