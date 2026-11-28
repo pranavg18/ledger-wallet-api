@@ -42,3 +42,4 @@ Format: `- YYYY-MM-DD | skill/activity | who (driver) | what changed`
 - 2026-11-29 | brain-ingest | claude-code (pranavg18) | Added [[jackson-3-strict-request-parsing]] from Jackson JSTEP-2, the Jackson 3.0 release notes, the Spring Boot 4 how-to and Boot 4.1.2's JacksonAutoConfiguration
 - 2026-11-29 | brain-ingest | claude-code (pranavg18) | Added [[hmac-sha256-in-java-jca]] from the JDK 21 Mac, SecretKeySpec, ByteBuffer and HexFormat Javadoc and the JCA reference guide
 - 2026-11-29 | ai-session | claude-code (Pranav Goyal) | [[ai-session-2026-11-29-pranav-stage-2-notes]]
+- 2026-11-29 | ai-session | claude-code (Pranav Goyal) | [[ai-session-2026-11-29-pranav-interface-freeze]]
