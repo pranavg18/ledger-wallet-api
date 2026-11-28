@@ -32,3 +32,4 @@ Format: `- YYYY-MM-DD | skill/activity | who (driver) | what changed`
 - 2026-11-28 | brain-ingest | claude-code (rudra-shroff06) | Added [[testing-concurrency-in-java]] from the Java 21 `CountDownLatch`, `CyclicBarrier` and `ExecutorService` Javadoc and the Spring test-transaction docs
 - 2026-11-28 | brain-ingest | claude-code (rudra-shroff06) | Added [[admin-endpoint-protection]] from the Spring Boot and Spring Security reference, the Java 21 `MessageDigest` Javadoc and OWASP API Security Top 10 2023 (API2, API5)
 - 2026-11-28 | ai-session | claude-code (rudra-shroff06) | [[ai-session-2026-11-28-rudra-stage-1-research]]
+- 2026-11-28 | brain-refine | apps05 (Aprajita Agarwal) | moved 12, merged 0, fixed 0 links; archived the 7 Stage 1 project notes; checked all 7 AI-written seed notes against their sources, the SRS and ADR-0005 to ADR-0009, and corrected 9 claims (details in #29); every note now reachable from [[index]]

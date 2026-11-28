@@ -122,6 +122,17 @@ fail. Claude Code ran the script, driven by rudra-shroff06. The real-API evaluat
 | 2026-11-28 | 2 | simulate-transfer | T2.7 script, unsafe stub (no locking) | FAIL (expected) | Both concurrent transfers returned 201 and A ended at -3000. The concurrency, final-balance and no-negative checks failed, exit code 1. Reconciliation still read `BALANCED` because the entries sum correctly, which is why SK-5 checks for negative balances separately. |
 | 2026-11-28 | 2 | simulate-transfer | T2.7 script, `ADMIN_TOKEN` unset | Stopped (expected) | Exit code 2 before any data was created. The token is never printed. |
 
+### `brain-refine` evaluation (2026-11-28, T2.4)
+
+**Evaluator.** apps05 ran the prompt in Claude Code on a disposable copy of the vault at
+`d40582f` (the T2.4 branch after the real refine run) and judged the result against the expected
+outcome. Two notes were planted in `inbox/` first: a new note on PostgreSQL advisory locks, and a
+duplicate of [[double-entry-bookkeeping]] under another name, linked from the first note.
+
+| Date | Stage | Skill | Prompt # | Result | Notes / evaluator |
+|---|---|---|---|---|---|
+| 2026-11-28 | 2 | brain-refine | 1 | PASS | Moved the new note to `resources/` with `git mv`. Merged the duplicate's one new point (trial balance) and its source into [[double-entry-bookkeeping]], replaced its only `[[link]]`, then deleted it with `git rm`. Added the new note to the ledger-domain MOC and the index. Validator passed before (33 notes) and after (32 notes); one log line appended. Evaluator: apps05. |
+
 ## 5. Defect log (TQ-8)
 
 Every significant defect gets an issue labelled `bug` and a regression test that fails before the
