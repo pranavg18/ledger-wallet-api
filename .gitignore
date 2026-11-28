@@ -39,6 +39,8 @@ brain/.trash/
 # Python bytecode from scripts/
 __pycache__/
 api-client/environments/*.bru
+!api-client/environments/local.bru
+!api-client/environments/local-alt-port.bru
 
 # LaTeX build files (docs/srs.tex, docs/diagrams/*.tex)
 *.aux
