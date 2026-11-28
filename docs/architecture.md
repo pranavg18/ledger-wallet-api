@@ -196,7 +196,8 @@ flowchart LR
             localDb --> localVolume
         end
         client -->|"HTTP to localhost:8080"| api
-        api -->|"JDBC to localhost:5432"| localDb
+        api -->|"JDBC as ledger_app (runtime)"| localDb
+        api -->|"Flyway at startup as ledger_owner"| localDb
         localTests["Local integration tests (Maven verify)"]
         localTestDb[("Disposable PostgreSQL 17")]
         localTests -->|"Testcontainers"| localTestDb
@@ -212,6 +213,10 @@ flowchart LR
 
 - **Local.** `./mvnw spring-boot:run` starts the PostgreSQL service defined in
   [`compose.yaml`](../compose.yaml). The API accepts HTTP requests on port 8080 by default.
+  On startup Flyway migrates as `ledger_owner`, which owns the tables, and the application then
+  connects as `ledger_app`, which owns nothing (FR-4.1, ADR-0008 §2). Both roles come from
+  [`docker/postgres-init`](../docker/postgres-init/01-create-roles.sql); an older volume needs
+  `docker compose down -v` once.
   Running `./mvnw verify` locally starts a separate PostgreSQL container for integration tests.
 - **CI.** The [workflow](../.github/workflows/ci.yml) runs on pushes and pull requests. The
   `build-and-test` job runs lint and Maven verification. `secret-scan` and `validate-docs` run as
