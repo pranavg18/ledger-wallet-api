@@ -55,12 +55,14 @@ Branch protection makes all three jobs required before merging to `main`.
 
 ### CI results log
 
-Record one row per stage submission (link to the Actions run).
+Record one row per stage submission and link the Actions run for its release candidate.
+Label any interim run as a checkpoint.
 
 | Date | Stage | Commit | Run | build-and-test | secret-scan | validate-docs | Notes |
 |---|---|---|---|---|---|---|---|
 | 2026-11-08 | 1 (local, pre-GitHub) | uncommitted | local `./mvnw verify` | PASS (7 unit, 2 IT) | n/a | PASS | First CI run pending repo creation |
 | 2026-11-28 | 1 (release candidate) | `7f9be33` | [Actions run 46151405957](https://github.com/pranavg18/ledger-wallet-api/actions/runs/46151405957) | PASS | PASS | PASS | Stage 1 review and `v0.1.0` changelog in PR #17. |
+| 2026-11-29 | 2 (design checkpoint) | `d168f1a` | [Actions run 46176741519](https://github.com/pranavg18/ledger-wallet-api/actions/runs/46176741519) | PASS | PASS | PASS | Main after architecture PR #75 merged. Includes the shared E2E base and isolated PostgreSQL smoke tests. |
 
 ## 4. Skill evaluations (TQ-7)
 

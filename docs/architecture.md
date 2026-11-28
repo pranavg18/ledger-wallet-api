@@ -217,5 +217,5 @@ flowchart LR
   `build-and-test` job runs lint and Maven verification. `secret-scan` and `validate-docs` run as
   separate jobs. The CI test database is created for the test run (TQ-5, NFR-DB-3).
 
-The release 1.0 deployment target is local. Deployment beyond the developer machine remains
-open under TBD-3.
+[ADR-0013](adr/0013-local-release-and-demo.md) proposes the same single-machine setup
+for release 1.0 and the course demo (TBD-3).
