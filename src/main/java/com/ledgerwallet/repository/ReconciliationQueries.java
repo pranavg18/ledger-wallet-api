@@ -38,7 +38,11 @@ public interface ReconciliationQueries {
   /** Returns the totals of every currency that has entries. */
   List<CurrencyTotal> currencyTotals();
 
-  /** Returns an {@code UNBALANCED_TRANSACTION} discrepancy per transaction not summing to zero. */
+  /**
+   * Returns one {@code UNBALANCED_TRANSACTION} discrepancy per transaction whose entries don't sum
+   * to zero in some currency. A transaction unbalanced in several currencies appears once, with the
+   * signed sum of its first unbalanced currency in code order (NFR-INT-1, FR-5.3).
+   */
   List<Discrepancy> unbalancedTransactions();
 
   /** Returns a {@code BALANCE_MISMATCH} discrepancy per wallet whose cached balance is wrong. */
