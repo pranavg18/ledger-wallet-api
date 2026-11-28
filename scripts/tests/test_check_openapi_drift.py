@@ -1,0 +1,94 @@
+"""Verify the client-visible comparisons requested by ADR-0012 (NFR-DOC-1)."""
+
+from copy import deepcopy
+from pathlib import Path
+import sys
+import unittest
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from check_openapi_drift import compare, load_contract  # noqa: E402
+
+
+class OpenApiDriftTest(unittest.TestCase):
+    def setUp(self):
+        self.expected = load_contract(ROOT / "docs" / "openapi.yaml")
+        self.generated = deepcopy(self.expected)
+
+    def test_ignores_reference_names_documentation_and_order(self):
+        transfer = self.generated["paths"]["/api/v1/transfers"]["post"]
+        transfer["summary"] = "Generated documentation"
+        self.generated["paths"]["/actuator/info"] = {
+            "get": {"responses": {"200": {"description": "Internal"}}}
+        }
+        components = self.generated["components"]
+        key = components["parameters"].pop("IdempotencyKey")
+        key["name"] = "IDEMPOTENCY-KEY"
+        for path_item in self.generated["paths"].values():
+            for item in path_item.values():
+                if not isinstance(item, dict):
+                    continue
+                for index, value in enumerate(item.get("parameters", [])):
+                    if value.get("$ref") == "#/components/parameters/IdempotencyKey":
+                        item["parameters"][index] = deepcopy(key)
+        schemas = components["schemas"]
+        schemas["TransferRequest"]["required"].reverse()
+        schemas["TransferRequest"]["properties"]["description"]["description"] = "A note"
+        self.assertEqual(compare(self.expected, self.generated), [])
+
+    def test_detects_optional_transfer_key_and_lower_amount_limit(self):
+        components = self.generated["components"]
+        components["parameters"]["IdempotencyKey"]["required"] = False
+        components["schemas"]["AmountMinor"]["maximum"] = 100_000
+
+        drift = "\n".join(compare(self.expected, self.generated))
+        self.assertIn("POST /api/v1/transfers / parameters / header:idempotency-key / required", drift)
+        self.assertIn("POST /api/v1/transfers / request / content / application/json", drift)
+        self.assertIn("amountMinor / maximum", drift)
+
+    def test_detects_security_response_media_type_and_replay_header_drift(self):
+        paths = self.generated["paths"]
+        paths["/api/v1/admin/reconciliation"]["get"]["security"] = []
+        paths["/api/v1/transfers"]["post"]["responses"]["201"] = {
+            "headers": {},
+            "content": {"text/plain": {"schema": {"type": "string"}}},
+        }
+
+        drift = "\n".join(compare(self.expected, self.generated))
+        self.assertIn("GET /api/v1/admin/reconciliation / security", drift)
+        self.assertIn("POST /api/v1/transfers / responses / 201 / headers / idempotent-replayed", drift)
+        self.assertIn("POST /api/v1/transfers / responses / 201 / content / text/plain", drift)
+
+    def test_detects_missing_and_undocumented_public_operations(self):
+        paths = self.generated["paths"]
+        del paths["/actuator/health"]
+        paths["/api/v1/transfers"]["get"] = {"responses": {"200": {"description": "OK"}}}
+
+        self.assertEqual(
+            compare(self.expected, self.generated),
+            [
+                "GET /actuator/health: missing from generated contract",
+                "GET /api/v1/transfers: only in generated contract",
+            ],
+        )
+
+    def test_detects_changes_to_a_field_named_description(self):
+        description = self.generated["components"]["schemas"]["TransferRequest"]["properties"][
+            "description"
+        ]
+        description["maxLength"] = 10
+        self.assertIn(
+            "properties / description / maxLength",
+            "\n".join(compare(self.expected, self.generated)),
+        )
+
+    def test_unresolved_reference_fails_instead_of_skipping_the_operation(self):
+        transfer = self.generated["paths"]["/api/v1/transfers"]["post"]
+        transfer["requestBody"] = {"$ref": "#/components/requestBodies/NotFound"}
+        with self.assertRaisesRegex(ValueError, "unresolved OpenAPI reference"):
+            compare(self.expected, self.generated)
+
+
+if __name__ == "__main__":
+    unittest.main()

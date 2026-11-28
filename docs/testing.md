@@ -66,6 +66,20 @@ CI archives the coverage report from `target/site/jacoco/` with the other test r
 
 Branch protection makes all three jobs required before merging to `main`.
 
+### OpenAPI drift comparison (NFR-DOC-1)
+
+Compare the checked-in contract with a saved springdoc description:
+
+```bash
+python scripts/check_openapi_drift.py docs/openapi.yaml target/generated-openapi.json
+```
+
+The comparator expands local references and checks public operations, parameters, request
+and response schemas, headers, media types and security. It reports missing and undocumented
+public operations and identifies the changed field. The docs CI job exercises the comparator
+against matching and intentionally changed fixtures. The runtime gate will use the reviewed
+contract and a live description after the Stage 3 controllers are available.
+
 ### CI results log
 
 Record one row per stage submission (link to the Actions run).
