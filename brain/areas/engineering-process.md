@@ -18,6 +18,7 @@ This is an ongoing area: how the team builds, tests, documents and uses AI.
 ## Stages
 
 - [[stage-1-requirements]]: current stage hub
+- [[stage-3-review]]: Stage 3 review and release evidence
 
 ## AI sessions
 
