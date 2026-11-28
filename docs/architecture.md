@@ -213,3 +213,89 @@ Constraints the diagram can't show:
 | `ledger_entries` | `CHECK (octet_length(hmac) = 32)` | FR-4.6, ADR-0008 |
 | `idempotency_keys` | `CHECK (octet_length(request_fingerprint) = 32)`, `CHECK (response_status IN (201, 404, 409, 422))` | FR-2.6, FR-2.10 |
 | `ledger_metadata` | `CHECK (name <> 'hmac_key_check' OR octet_length(value) = 32)` | FR-4.6, ADR-0008 |
+
+### Domain model
+
+The `domain` package holds the ledger's rules as plain Java records, with no SQL or HTTP
+(NFR-MNT-1). `Money` already exists ([ADR-0004](adr/0004-integer-minor-units-for-money.md));
+`LedgerTransaction`, `Entry`, `TransactionType` and `Wallet` are the shapes T3.1 implements, and
+T2.16 freezes the interfaces that use them. [Mermaid source](diagrams/class-domain.mmd)
+
+```mermaid
+classDiagram
+    direction LR
+
+    class Money {
+        <<record>>
+        +long minorUnits
+        +Currency currency
+        +ofMinor(long, String)$ Money
+        +zero(Currency)$ Money
+        +plus(Money) Money
+        +minus(Money) Money
+        +negate() Money
+        +isPositive() boolean
+        +isNegative() boolean
+        +toDecimalString() String
+    }
+
+    class TransactionType {
+        <<enumeration>>
+        DEPOSIT
+        TRANSFER
+        REVERSAL
+    }
+
+    class LedgerTransaction {
+        <<record>>
+        +UUID id
+        +TransactionType type
+        +String description
+        +String idempotencyKey
+        +UUID reversesTransactionId
+        +Instant createdAt
+        +List~Entry~ entries
+    }
+
+    class Entry {
+        <<record>>
+        +UUID id
+        +UUID transactionId
+        +UUID walletId
+        +Money amount
+        +long seq
+        +byte[] hmac
+    }
+
+    class Wallet {
+        <<record>>
+        +UUID id
+        +UUID userId
+        +Money balance
+        +Instant createdAt
+        +isSystemAccount() boolean
+        +apply(Money) Wallet
+    }
+
+    LedgerTransaction "1" *-- "2..*" Entry : entries
+    LedgerTransaction --> TransactionType : type
+    LedgerTransaction "0..1" ..> "0..1" LedgerTransaction : reverses
+    Entry --> Money : amount
+    Wallet --> Money : balance
+    Entry ..> Wallet : posted to
+
+    note for LedgerTransaction "Entries sum to zero per currency (NFR-INT-1).\nreversesTransactionId is set only on a REVERSAL.\ncreatedAt is truncated to microseconds (ADR-0008)."
+    note for Entry "amount is signed and never zero (TBD-2).\nseq and hmac are set by the posting engine\nunder the wallet lock (ADR-0006, ADR-0008)."
+    note for Wallet "apply rejects a negative balance\nunless userId is null (NFR-INT-5, BR-2)."
+```
+
+- **`Money`** is the only type that carries an amount. Arithmetic is overflow-checked and never
+  mixes currencies (NFR-INT-2, NFR-SEC-2).
+- **`LedgerTransaction`** is built only from its full list of entries and rejects itself if they
+  don't sum to zero in every currency, so an unbalanced transaction can't reach the database
+  (NFR-INT-1). FR-4.5's fields map one to one onto `ledger_transactions`.
+- **`Entry`** maps onto `ledger_entries`; its `Money` holds `amount_minor` and `currency`. `seq` and
+  `hmac` are known only once the posting engine holds the wallet lock (ADR-0006 §3, ADR-0008).
+- **`Wallet`** carries the cached balance. `apply` returns the wallet with an amount added, and
+  rejects a negative result for user wallets while letting system funding accounts go negative
+  (NFR-INT-5, BR-2). The database `CHECK` is the backstop.
