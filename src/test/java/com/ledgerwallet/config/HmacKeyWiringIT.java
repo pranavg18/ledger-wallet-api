@@ -28,9 +28,15 @@ class HmacKeyWiringIT extends E2eTestBase {
   @Test
   void fallsBackToTheDevelopmentKeyOnlyWhenNoneIsExported() {
     String exported = System.getenv("LEDGER_HMAC_KEY");
+    String expected = exported != null ? exported : HashChainConfiguration.DEV_KEY;
 
-    assertThat(configuredKey)
-        .isEqualTo(exported != null ? exported : HashChainConfiguration.DEV_KEY);
+    // Compared as a boolean, so a failure never prints either key to the build log (NFR-SEC-3).
+    assertThat(configuredKey.equals(expected))
+        .withFailMessage(
+            exported != null
+                ? "ledger.hmac-key should be the exported LEDGER_HMAC_KEY (values not shown)"
+                : "ledger.hmac-key should be the local profile's development key (values not shown)")
+        .isTrue();
   }
 
   /** FR-4.6: the hasher bean uses exactly the configured key. */
