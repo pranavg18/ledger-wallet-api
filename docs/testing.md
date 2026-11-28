@@ -25,6 +25,13 @@ and the same isolated PostgreSQL configuration. The existing health smoke test e
 setup. When the user, wallet and deposit endpoints land, use `fundedWallet(amountMinor)`
 to create a fresh INR wallet and fund it through the API. The helper returns the wallet UUID.
 
+- [DatabaseHealthE2EIT](../src/test/java/com/ledgerwallet/e2e/DatabaseHealthE2EIT.java) stops
+  its disposable PostgreSQL instance and checks that health changes from HTTP 200 to HTTP 503
+  with status `DOWN` (NFR-OBS-1).
+- [ApiDocumentationE2EIT](../src/test/java/com/ledgerwallet/e2e/ApiDocumentationE2EIT.java)
+  checks that Swagger UI serves the checked-in YAML and that the generated OpenAPI description
+  includes the health endpoint (NFR-DOC-1).
+
 **Traceability:** each test's Javadoc names the requirement IDs it verifies, e.g.
 `/** FR-2.3, TQ-4: replay with same key returns stored response. */`
 

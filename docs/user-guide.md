@@ -48,6 +48,10 @@ its data).
 
 Or ask Claude Code to "run local check" (the `local-check` skill).
 
+Open `http://localhost:8080/swagger-ui/index.html` with the app running to browse the API
+contract. The UI loads the checked-in contract from `/openapi.yaml`. The separate
+`/v3/api-docs` endpoint describes the running implementation.
+
 ## 4. Using the API (Stage 3)
 
 Full contract: [`openapi.yaml`](openapi.yaml). Amounts are **integers in minor units** (paise for
