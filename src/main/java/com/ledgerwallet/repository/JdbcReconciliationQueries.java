@@ -45,15 +45,26 @@ public class JdbcReconciliationQueries implements ReconciliationQueries {
         .list();
   }
 
-  /** FR-5.3, NFR-INT-1: every transaction whose entries don't sum to zero in some currency. */
+  /**
+   * FR-5.3, NFR-INT-1: one finding per transaction whose entries don't sum to zero in some
+   * currency.
+   *
+   * <p>The check stays per currency, so imbalances that offset across currencies (INR +500 with USD
+   * -500) are still found. The contract carries no currency, so a transaction unbalanced in several
+   * currencies is reported once, with the signed sum of its first unbalanced currency in code order
+   * as {@code actualMinor}.
+   */
   @Override
   public List<Discrepancy> unbalancedTransactions() {
     return jdbc.sql(
             """
-            SELECT transaction_id, SUM(amount_minor) AS total
-            FROM ledger_entries
-            GROUP BY transaction_id, currency
-            HAVING SUM(amount_minor) <> 0
+            SELECT DISTINCT ON (transaction_id) transaction_id, total
+            FROM (
+                SELECT transaction_id, currency, SUM(amount_minor) AS total
+                FROM ledger_entries
+                GROUP BY transaction_id, currency
+                HAVING SUM(amount_minor) <> 0
+            ) unbalanced
             ORDER BY transaction_id, currency
             """)
         .query((rs, row) ->

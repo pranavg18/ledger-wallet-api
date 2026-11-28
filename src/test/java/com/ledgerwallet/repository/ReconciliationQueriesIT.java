@@ -92,6 +92,37 @@ class ReconciliationQueriesIT {
     assertThat(found).extracting(Discrepancy::id).doesNotContain(balanced.toString());
   }
 
+  /**
+   * FR-5.3, NFR-INT-1: a transaction unbalanced in two currencies is one finding, carrying the
+   * first currency's signed sum, so findings never duplicate.
+   */
+  @Test
+  void reportsATransactionUnbalancedInTwoCurrenciesOnce() {
+    String first = uniqueCurrency();
+    String second = uniqueCurrency();
+    UUID tx = transaction("TRANSFER", null, null);
+    entryIn(tx, wallet(user(), first, 0), first, 500);
+    entryIn(tx, wallet(user(), second, 0), second, 500);
+
+    assertThat(queries.unbalancedTransactions())
+        .filteredOn(d -> d.id().equals(tx.toString()))
+        .containsExactly(Discrepancy.unbalancedTransaction(tx, 500));
+  }
+
+  /** NFR-INT-1: imbalances that cancel out across currencies are still reported. */
+  @Test
+  void stillReportsImbalancesThatOffsetAcrossCurrencies() {
+    String first = uniqueCurrency();
+    String second = uniqueCurrency();
+    UUID tx = transaction("TRANSFER", null, null);
+    entryIn(tx, wallet(user(), first, 0), first, 500);
+    entryIn(tx, wallet(user(), second, 0), second, -500);
+
+    assertThat(queries.unbalancedTransactions())
+        .filteredOn(d -> d.id().equals(tx.toString()))
+        .containsExactly(Discrepancy.unbalancedTransaction(tx, 500));
+  }
+
   /** FR-5.4, NFR-INT-4: a stale cached balance is reported; correct and empty wallets are not. */
   @Test
   void findsAStaleCachedBalance() {
@@ -255,6 +286,10 @@ class ReconciliationQueriesIT {
       insertEntry(UUID.randomUUID(), tx, wallet, currency, entry[1], seq, new byte[32]);
     }
     return tx;
+  }
+
+  private void entryIn(UUID tx, UUID wallet, String currency, long amount) {
+    insertEntry(UUID.randomUUID(), tx, wallet, currency, amount, nextSeq(wallet), new byte[32]);
   }
 
   private long nextSeq(UUID walletId) {
