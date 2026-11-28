@@ -36,3 +36,6 @@ and the developer decides when to stop the database.
 - Keep the test suite on disposable Testcontainers PostgreSQL (TQ-5) and the API health
   run on the local Compose service. Document `docker compose down` as an explicit developer
   action so a repeated check leaves a database already in use available.
+- **Takeaway selected by TanujShah18.** After `local-check` exits, I’d verify that the API it
+  started has stopped and PostgreSQL is still running. That tells me the script cleaned up its
+  own process without interrupting anyone already using the local database.

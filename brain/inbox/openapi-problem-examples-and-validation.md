@@ -39,3 +39,8 @@ operation's response status catches errors that a document-structure check may m
   the operation and [ADR-0010 catalogue](../../docs/adr/0010-error-model-and-catalogue.md).
   Also exercise actual responses with HTTP tests. This covers the documented contract and
   the server behavior tracked by [#50](https://github.com/pranavg18/ledger-wallet-api/issues/50).
+- **Takeaway selected by TanujShah18.** I’d test two requests that both return HTTP 400: a
+  transfer with no `Idempotency-Key` and a transfer with a valid key but an invalid
+  `amountMinor`. I’d check that the first returns `IDEMPOTENCY_KEY_MISSING` without an
+  `errors` array and the second returns `VALIDATION_FAILED` with an error pointing to
+  `#/amountMinor`.
