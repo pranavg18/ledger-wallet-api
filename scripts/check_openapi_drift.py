@@ -6,6 +6,8 @@ import sys
 from pathlib import Path
 
 import yaml
+from openapi_spec_validator import OpenAPIV31SpecValidator, validate
+from openapi_spec_validator.validation.exceptions import OpenAPIValidationError
 
 
 HTTP_METHODS = {"get", "put", "post", "delete", "options", "head", "patch", "trace"}
@@ -167,10 +169,28 @@ def compare(expected, generated):
     return list(differences(public_operations(expected, paths), public_operations(generated, paths)))
 
 
+def check_local_references(value):
+    if isinstance(value, dict):
+        ref = value.get("$ref")
+        if isinstance(ref, str) and not ref.startswith("#/"):
+            raise ValueError(f"expected a local OpenAPI reference: {ref}")
+        for child in value.values():
+            check_local_references(child)
+    elif isinstance(value, list):
+        for child in value:
+            check_local_references(child)
+
+
 def load_contract(path):
     document = yaml.safe_load(path.read_text(encoding="utf-8"))
     if not isinstance(document, dict) or not str(document.get("openapi", "")).startswith("3.1."):
         raise ValueError(f"{path}: expected an OpenAPI 3.1 document")
+    check_local_references(document)
+    try:
+        validate(document, cls=OpenAPIV31SpecValidator)
+    except OpenAPIValidationError as error:
+        location = "/".join(map(str, error.path)) or "document root"
+        raise ValueError(f"{path}: invalid OpenAPI at {location}: {error.message}") from error
     return document
 
 

@@ -76,7 +76,8 @@ checked-in contract to that generated description:
 python scripts/check_openapi_drift.py docs/openapi.yaml target/generated-openapi.json
 ```
 
-The comparator expands local references and checks public operations, parameters, request
+The comparator validates both documents as OpenAPI 3.1 before comparing them. It expands local
+references and checks public operations, parameters, request
 and response schemas, headers, media types and security. It reports missing and undocumented
 public operations and identifies the changed field. The docs CI job exercises the comparator
 against matching and intentionally changed fixtures. The runtime gate will use the reviewed

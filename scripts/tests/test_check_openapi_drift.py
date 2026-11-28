@@ -3,6 +3,7 @@
 from copy import deepcopy
 from pathlib import Path
 import sys
+from tempfile import TemporaryDirectory
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -88,6 +89,24 @@ class OpenApiDriftTest(unittest.TestCase):
         transfer["requestBody"] = {"$ref": "#/components/requestBodies/NotFound"}
         with self.assertRaisesRegex(ValueError, "unresolved OpenAPI reference"):
             compare(self.expected, self.generated)
+
+    def test_rejects_document_without_required_openapi_info(self):
+        with TemporaryDirectory() as folder:
+            contract = Path(folder) / "invalid.yaml"
+            contract.write_text("openapi: 3.1.0\npaths: {}\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "invalid OpenAPI.*info"):
+                load_contract(contract)
+
+    def test_rejects_external_references_before_validation(self):
+        with TemporaryDirectory() as folder:
+            contract = Path(folder) / "external-ref.yaml"
+            contract.write_text(
+                "openapi: 3.1.0\npaths:\n  /api/v1/items:\n"
+                "    $ref: https://example.test/schema.yaml\n",
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(ValueError, "expected a local OpenAPI reference"):
+                load_contract(contract)
 
 
 if __name__ == "__main__":

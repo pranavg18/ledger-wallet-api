@@ -1,2 +1,3 @@
-# Python packages the repository validators need (pip install -r scripts/requirements.txt)
+# Python packages for the validators and OpenAPI drift check (pip install -r scripts/requirements.txt)
 PyYAML==6.0.2
+openapi-spec-validator==0.7.2
