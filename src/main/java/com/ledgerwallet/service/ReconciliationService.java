@@ -6,7 +6,6 @@ import com.ledgerwallet.repository.ReconciliationQueries.CurrencyTotal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 import java.util.function.Supplier;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
@@ -25,7 +24,8 @@ import org.springframework.transaction.support.TransactionTemplate;
  *   <li>FR-5.2: every currency's entries sum to zero, i.e. debits equal credits;
  *   <li>FR-5.3: every transaction sums to zero, per currency;
  *   <li>FR-5.4: every wallet's cached balance equals the sum of its entries;
- *   <li>FR-5.5: every wallet's hash chain, system accounts included.
+ *   <li>FR-5.5: every wallet's hash chain, system accounts included, in one streamed pass, so the
+ *       cost doesn't grow with the number of wallets (NFR-PERF-2).
  * </ol>
  *
  * <p>Not a Spring bean yet: the wiring, with {@code Clock} (#98) and the hasher bean (#95), comes
@@ -72,9 +72,7 @@ public class ReconciliationService {
       }
       found.addAll(queries.unbalancedTransactions());
       found.addAll(queries.balanceMismatches());
-      for (UUID walletId : queries.walletIds()) {
-        found.addAll(chains.verify(walletId));
-      }
+      found.addAll(chains.verifyAll());
       return ReconciliationReport.of(checkedAt, queries.counts(), totals, found);
     });
   }

@@ -250,5 +250,10 @@ class ReconciliationServiceIT {
     public List<StoredChainEntry> chainEntries(UUID walletId) {
       return delegate.chainEntries(walletId);
     }
+
+    @Override
+    public void forEachChainEntry(java.util.function.Consumer<StoredChainEntry> action) {
+      delegate.forEachChainEntry(action);
+    }
   }
 }

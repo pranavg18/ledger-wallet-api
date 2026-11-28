@@ -70,9 +70,9 @@ class ReconciliationServiceTest {
     assertThat(report.discrepancies().get(0)).isEqualTo(Discrepancy.currencyNotZero("INR", 5));
   }
 
-  /** FR-5.5: every wallet's chain is walked, system accounts included. */
+  /** FR-5.5, NFR-PERF-2: all chains are verified in one pass, never wallet by wallet. */
   @Test
-  void walksEveryWalletsChain() {
+  void verifiesEveryChainInOnePass() {
     FakeQueries queries = new FakeQueries();
     queries.wallets = List.of(SYSTEM, USER);
     RecordingChains chains = new RecordingChains(Map.of());
@@ -80,7 +80,8 @@ class ReconciliationServiceTest {
     new ReconciliationService(queries, chains, new RecordingTransactions(queries), () -> NOW)
         .reconcile();
 
-    assertThat(chains.walked).containsExactly(SYSTEM, USER);
+    assertThat(chains.verifyAllCalls).isEqualTo(1);
+    assertThat(chains.walked).isEmpty();
   }
 
   /** FR-5.1: everything runs in one new, read-only REPEATABLE READ transaction. */
@@ -175,6 +176,11 @@ class ReconciliationServiceTest {
       call();
       return List.of();
     }
+
+    @Override
+    public void forEachChainEntry(java.util.function.Consumer<StoredChainEntry> action) {
+      call();
+    }
   }
 
   /** Returns canned chain findings and records which wallets were walked. */
@@ -186,10 +192,18 @@ class ReconciliationServiceTest {
       this.findings = findings;
     }
 
+    int verifyAllCalls;
+
     @Override
     public List<Discrepancy> verify(UUID walletId) {
       walked.add(walletId);
       return findings.getOrDefault(walletId, List.of());
+    }
+
+    @Override
+    public List<Discrepancy> verifyAll() {
+      verifyAllCalls++;
+      return findings.values().stream().flatMap(List::stream).toList();
     }
   }
 
