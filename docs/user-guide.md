@@ -53,25 +53,76 @@ Or ask Claude Code to "run local check" (the `local-check` skill).
 Full contract: [`openapi.yaml`](openapi.yaml). Amounts are **integers in minor units** (paise for
 INR): `10000` = ₹100.00.
 
+### Client duties for money-moving requests
+
+- Generate one fresh, globally unique `Idempotency-Key` for each deposit, transfer or reversal.
+  A UUID v4 is recommended. Keep the original key, endpoint and request body together.
+- When retrying the same operation within 24 hours of the first send, reuse the same key and
+  request. A stored response is replayed with `Idempotent-Replayed: true`. Using a stored key
+  with a different request returns HTTP 422 `IDEMPOTENCY_KEY_REUSED`.
+- Do not retry an operation more than 24 hours after first sending it. Once its record is purged,
+  the same key can move money again. If the outcome is uncertain, check the ledger before
+  deciding whether to initiate a new operation.
+
+See [ADR-0007](adr/0007-idempotency-keys.md) and [SRS v1.3](srs.md) (A-4, FR-2.2–FR-2.7).
+
+### Users and wallets
+
+Replace `<userId>` with the returned user ID to create a wallet. Use the returned wallet ID to
+read its balance or list its entries (FR-1.1–FR-1.5).
+
 ```bash
 # Create a user and an INR wallet
 curl -s -X POST localhost:8080/api/v1/users -H 'Content-Type: application/json' \
   -d '{"name":"Asha","email":"asha@example.test"}'
-curl -s -X POST localhost:8080/api/v1/users/<userId>/wallets -H 'Content-Type: application/json' \
+curl -s -X POST 'http://localhost:8080/api/v1/users/<userId>/wallets' -H 'Content-Type: application/json' \
   -d '{"currency":"INR"}'
+```
 
-# Deposit ₹100.00 (safe to retry with the same key)
+### Deposits
+
+Deposits fund a wallet from the internal funding account (FR-1.6). Replace `<walletId>` with
+the wallet ID. Run the key assignment once for this operation and keep the value for retries.
+
+```bash
+DEPOSIT_KEY=$(uuidgen)
 curl -s -X POST localhost:8080/api/v1/deposits -H 'Content-Type: application/json' \
-  -H "Idempotency-Key: $(uuidgen)" -d '{"walletId":"<walletId>","amountMinor":10000,"currency":"INR"}'
+  -H "Idempotency-Key: $DEPOSIT_KEY" -d '{"walletId":"<walletId>","amountMinor":10000,"currency":"INR"}'
+```
 
-# Transfer ₹10.00
+### Transfers
+
+Transfers move funds between wallets in the same currency (FR-2, FR-3). Replace `<a>` and `<b>`
+with the source and destination wallet IDs. Keep the key for retries of this transfer.
+
+```bash
+TRANSFER_KEY=$(uuidgen)
 curl -s -X POST localhost:8080/api/v1/transfers -H 'Content-Type: application/json' \
-  -H "Idempotency-Key: $(uuidgen)" \
+  -H "Idempotency-Key: $TRANSFER_KEY" \
   -d '{"sourceWalletId":"<a>","destinationWalletId":"<b>","amountMinor":1000,"currency":"INR"}'
+```
 
-# Reconciliation (admin)
+### Transactions and reversals
+
+Read the original transaction and its entries by ID. An admin can correct it by posting a
+reversal with a reason, an admin token and a dedicated idempotency key (FR-4.2, FR-4.7).
+
+### Reconciliation
+
+An admin runs the read-only reconciliation report (FR-5). Set `ADMIN_TOKEN` locally before using
+this example.
+
+```bash
 curl -s localhost:8080/api/v1/admin/reconciliation -H "X-Admin-Token: $ADMIN_TOKEN"
 ```
+
+### Bruno collection
+
+In Bruno, select **Open Collection** and open the [`api-client`](../api-client) folder. Select
+`local` for port 8080 or `local-alt-port` for port 8081. With the app running, try **Health →
+Get health**. The other folders are ready for the feature owners to add requests as each endpoint
+lands. Keep admin tokens in an untracked local environment or Bruno's local secret storage.
+The shared environments contain only localhost URLs.
 
 ## 5. Troubleshooting
 

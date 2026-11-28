@@ -22,6 +22,11 @@ This is an ongoing area: how the team builds, tests, documents and uses AI.
 - [[testing-concurrency-in-java]]: how concurrency tests make requests really collide (TQ-4)
 - [[openapi-3-springdoc-contract]]: the API contract and how drift is detected (NFR-DOC-1)
 
+## Stage 2 research
+
+- [[openapi-problem-examples-and-validation]]
+- [[local-check-compose-lifecycle]]
+
 ## Stages
 
 - Stage 2 (design) is current; its tasks are T2.1 to T2.17 in `IMPLEMENTATION_PLAN.md`.

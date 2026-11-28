@@ -1,14 +1,19 @@
 spring:
   application:
     name: ledger-wallet-api
-  # Local dev: `./mvnw spring-boot:run` starts compose.yaml and overrides these automatically.
-  # Other environments: set DB_URL / DB_USERNAME / DB_PASSWORD. Never commit real credentials.
+  # Local dev: `./mvnw spring-boot:run` starts compose.yaml; the defaults below match its
+  # throwaway roles. Other environments set the variables. Never commit real credentials.
+  # The application connects as ledger_app, which owns nothing, and Flyway migrates as
+  # ledger_owner, which owns the tables (FR-4.1, ADR-0008 §2).
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/ledger}
-    username: ${DB_USERNAME:ledger}
-    password: ${DB_PASSWORD:ledger}
+    username: ${DB_USERNAME:ledger_app}
+    password: ${DB_PASSWORD:ledger_app}
   flyway:
     locations: classpath:db/migration
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/ledger}
+    user: ${DB_OWNER_USERNAME:ledger_owner}
+    password: ${DB_OWNER_PASSWORD:ledger_owner}
   docker:
     compose:
       lifecycle-management: start-only
@@ -17,6 +22,11 @@ spring:
   web:
     locale: en
     locale-resolver: fixed
+
+# Admin endpoints (reversals, reconciliation) need X-Admin-Token equal to ADMIN_TOKEN. If it is
+# unset, every admin request is rejected (NFR-SEC-4, ADR-0011). Never commit a real value.
+ledger:
+  admin-token: ${ADMIN_TOKEN:}
 
 server:
   port: ${PORT:8080}
