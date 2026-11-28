@@ -40,6 +40,13 @@ to create a fresh INR wallet and fund it through the API. The helper returns the
 | TQ-2 | failure injected after the first entry insert → no entries, no balance change, no idempotency record |
 | TQ-4 | amount 0, −1, 10.5, "100", > Long.MAX → 400; malformed UUID → 400; insufficient funds → 422; same-wallet transfer → 422 |
 | TQ-6 | `MoneyTest` (exists); JSON with fractional amount rejected |
+| NFR-OBS-2 | [MoneyRequestLoggingFilterTest](../src/test/java/com/ledgerwallet/api/MoneyRequestLoggingFilterTest.java) covers all three routes, success, rejection, failure and omission of headers and bodies. Add controller-level checks after the money-moving endpoints land. |
+
+**Money-moving controller integration (T3.11).** After the service returns a committed
+transaction, pass its UUID to `MoneyRequestLoggingFilter.setTransactionId(request, id)`.
+Do the same when returning a replay of a successful response. Leave the ID unset when the
+operation has no transaction. The filter logs the HTTP outcome around the normal request chain,
+including an admin rejection, without logging the URI, header values or payloads.
 
 ## 3. Continuous integration plan
 
