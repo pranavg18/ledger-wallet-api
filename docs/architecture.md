@@ -223,7 +223,7 @@ T2.16 freezes the interfaces that use them. [Mermaid source](diagrams/class-doma
 
 ```mermaid
 classDiagram
-    direction LR
+    direction TB
 
     class Money {
         <<record>>
@@ -284,9 +284,9 @@ classDiagram
     Wallet --> Money : balance
     Entry ..> Wallet : posted to
 
-    note for LedgerTransaction "Entries sum to zero per currency (NFR-INT-1).\nreversesTransactionId is set only on a REVERSAL.\ncreatedAt is truncated to microseconds (ADR-0008)."
-    note for Entry "amount is signed and never zero (TBD-2).\nseq and hmac are set by the posting engine\nunder the wallet lock (ADR-0006, ADR-0008)."
-    note for Wallet "apply rejects a negative balance\nunless userId is null (NFR-INT-5, BR-2)."
+    note for LedgerTransaction "Entries sum to zero per currency (NFR-INT-1).<br>reversesTransactionId is set only on a REVERSAL.<br>createdAt is truncated to microseconds (ADR-0008)."
+    note for Entry "amount is signed and never zero (TBD-2).<br>seq and hmac are set by the posting engine<br>under the wallet lock (ADR-0006, ADR-0008)."
+    note for Wallet "apply rejects a negative balance<br>unless userId is null (NFR-INT-5, BR-2)."
 ```
 
 - **`Money`** is the only type that carries an amount. Arithmetic is overflow-checked and never
