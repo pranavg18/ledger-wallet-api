@@ -1,9 +1,9 @@
 # Architecture and Design
 
-> **Status:** preliminary outline from Stage 1. The full design (ER diagram, sequence diagrams,
-> provider interfaces) is the Stage 2 deliverable (SE-2, tasks T2.2, T2.6, T2.10 and T2.13 in
-> `IMPLEMENTATION_PLAN.md`). Diagrams are written in Mermaid so that they render on GitHub and in
-> Obsidian, and source copies live in `diagrams/`.
+> **Status:** preliminary outline from Stage 1, being filled in during Stage 2. The full design
+> (ER diagram, sequence diagrams, provider interfaces) is the Stage 2 deliverable (SE-2, tasks
+> T2.2, T2.6, T2.10 and T2.13 in `IMPLEMENTATION_PLAN.md`). Diagrams are written in Mermaid so
+> that they render on GitHub and in Obsidian, and source copies live in `diagrams/`.
 
 ## 1. Goals that shape the design
 
@@ -123,3 +123,93 @@ flowchart LR
 
 The release 1.0 deployment target is local. Deployment beyond the developer machine remains
 open under TBD-3.
+
+## 6. Data model
+
+The six tables of NFR-DB-1, with the columns and constraints decided in
+[ADR-0005](adr/0005-ledger-schema-and-sign-convention.md) (ledger schema),
+[ADR-0007](adr/0007-idempotency-keys.md) (`idempotency_keys`) and ADR-0008 (`ledger_metadata`).
+[Mermaid source](diagrams/er.mmd)
+
+```mermaid
+erDiagram
+    USERS |o--o{ WALLETS : "owns (user_id NULL = system account)"
+    WALLETS ||--o{ LEDGER_ENTRIES : "posted to (wallet_id, currency)"
+    LEDGER_TRANSACTIONS ||--|{ LEDGER_ENTRIES : "consists of (sum = 0)"
+    LEDGER_TRANSACTIONS |o--o| LEDGER_TRANSACTIONS : "reverses"
+    IDEMPOTENCY_KEYS |o..o| LEDGER_TRANSACTIONS : "same key, no FK"
+
+    USERS {
+        uuid id PK
+        text name
+        text email UK "unique on lower(email)"
+        timestamptz created_at
+    }
+    WALLETS {
+        uuid id PK "UNIQUE (id, currency)"
+        uuid user_id FK "NULL for system accounts"
+        char(3) currency "UNIQUE NULLS NOT DISTINCT (user_id, currency)"
+        bigint balance_minor "cached; >= 0 unless system account"
+        timestamptz created_at
+    }
+    LEDGER_TRANSACTIONS {
+        uuid id PK "UUID v7"
+        text type "DEPOSIT, TRANSFER or REVERSAL"
+        text description "nullable; reason for a reversal"
+        text idempotency_key "no FK, not unique"
+        uuid reverses_transaction_id FK, UK "set only on a REVERSAL"
+        timestamptz created_at
+    }
+    LEDGER_ENTRIES {
+        uuid id PK "UUID v7"
+        uuid transaction_id FK "indexed"
+        uuid wallet_id FK "FK (wallet_id, currency)"
+        char(3) currency FK
+        bigint amount_minor "signed, never 0"
+        bigint seq "UNIQUE (wallet_id, seq), from 1"
+        bytea hmac "32 bytes"
+    }
+    IDEMPOTENCY_KEYS {
+        varchar(255) idempotency_key PK
+        bytea request_fingerprint "32 bytes"
+        smallint response_status "201, 404, 409 or 422"
+        varchar(100) response_content_type
+        text response_body
+        timestamptz created_at "indexed for the 24 h purge"
+    }
+    LEDGER_METADATA {
+        text name PK
+        bytea value
+        timestamptz created_at
+    }
+```
+
+- **Sign convention (TBD-2):** `amount_minor` is signed from the holder's view, negative = debit
+  and positive = credit. A transaction's entries sum to zero (NFR-INT-1), and a wallet's
+  `balance_minor` equals the sum of its entries (NFR-INT-4).
+- **System funding accounts (FR-1.7):** rows in `wallets` with `user_id` NULL, one per currency.
+- **Dashed line:** `idempotency_keys` and `ledger_transactions` share the key value but have no
+  foreign key in either direction, because records are purged after 24 hours (FR-2.7) while the
+  ledger is append-only (FR-4.1).
+- **Ordering:** each wallet's entries are ordered by `seq`, which drives the hash chain (FR-4.6)
+  and the statement cursor (FR-1.5). IDs are never used for ordering.
+- **Append-only:** `ledger_transactions`, `ledger_entries` and `ledger_metadata` reject every
+  `UPDATE`, `DELETE` and `TRUNCATE` (FR-4.1, ADR-0008).
+
+Constraints the diagram can't show:
+
+| Table | Constraint | Source |
+|---|---|---|
+| `users` | unique index on `lower(email)` | FR-1.1, NFR-DB-2 |
+| `wallets` | `UNIQUE NULLS NOT DISTINCT (user_id, currency)` | FR-1.2, FR-1.7, NFR-DB-2 |
+| `wallets` | `UNIQUE (id, currency)`, target of the entries' composite FK | NFR-DB-2 |
+| `wallets` | `CHECK (user_id IS NULL OR balance_minor >= 0)` | NFR-INT-5, BR-2, NFR-DB-2 |
+| `ledger_transactions` | `CHECK (type IN ('DEPOSIT', 'TRANSFER', 'REVERSAL'))` | FR-4.5 |
+| `ledger_transactions` | `UNIQUE (reverses_transaction_id)` | FR-4.3, NFR-DB-2 |
+| `ledger_transactions` | `CHECK ((type = 'REVERSAL') = (reverses_transaction_id IS NOT NULL))` | FR-4.2, FR-4.5 |
+| `ledger_entries` | `FOREIGN KEY (wallet_id, currency) REFERENCES wallets (id, currency)` | NFR-DB-2 |
+| `ledger_entries` | `CHECK (amount_minor <> 0)` | NFR-DB-2 |
+| `ledger_entries` | `UNIQUE (wallet_id, seq)`, `CHECK (seq >= 1)` | FR-4.6, FR-1.5 |
+| `ledger_entries` | `CHECK (octet_length(hmac) = 32)` | FR-4.6, ADR-0008 |
+| `idempotency_keys` | `CHECK (octet_length(request_fingerprint) = 32)`, `CHECK (response_status IN (201, 404, 409, 422))` | FR-2.6, FR-2.10 |
+| `ledger_metadata` | `CHECK (name <> 'hmac_key_check' OR octet_length(value) = 32)` | FR-4.6, ADR-0008 |
