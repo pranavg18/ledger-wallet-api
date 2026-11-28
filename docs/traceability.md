@@ -99,7 +99,7 @@ Brain notes use Obsidian wikilinks checked in CI.
 
 | Requirement | Issue | PR | Test or verification | Skill | ADR | Brain note(s) |
 |---|---|---|---|---|---|---|
-| NFR-PERF-1 | [#60](https://github.com/pranavg18/ledger-wallet-api/issues/60) | — | Planned: Load test result in `docs/testing.md` | — | — | [[testing-concurrency-in-java]] |
+| NFR-PERF-1 | [#60](https://github.com/pranavg18/ledger-wallet-api/issues/60) | — | [Transfer benchmark](../scripts/transfer_performance.py). Pending: [laptop performance result](testing.md#transfer-performance-nfr-perf-1). | — | — | [[testing-concurrency-in-java]] |
 | NFR-PERF-2 | [#55](https://github.com/pranavg18/ledger-wallet-api/issues/55) | — | Planned: IT: reconciliation of 100,000 entries under 5 s | — | — | [[ledger-reconciliation-strategies]] |
 | NFR-PERF-3 | [#51](https://github.com/pranavg18/ledger-wallet-api/issues/51), [#26](https://github.com/pranavg18/ledger-wallet-api/issues/26) | [#45](https://github.com/pranavg18/ledger-wallet-api/pull/45) | Planned: Code review: balance read is a single-row lookup; IT on query plan | — | [0005](adr/0005-ledger-schema-and-sign-convention.md) | [[ledger-domain]] |
 | NFR-INT-1 | [#46](https://github.com/pranavg18/ledger-wallet-api/issues/46), [#59](https://github.com/pranavg18/ledger-wallet-api/issues/59) | — | Planned: Unit: an unbalanced transaction can't be built | — | [0005](adr/0005-ledger-schema-and-sign-convention.md) | [[double-entry-bookkeeping]] |
