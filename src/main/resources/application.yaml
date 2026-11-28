@@ -12,6 +12,11 @@ spring:
   docker:
     compose:
       lifecycle-management: start-only
+  # Validation messages in error responses are always English, whatever the client's
+  # Accept-Language (ADR-0010 §3).
+  web:
+    locale: en
+    locale-resolver: fixed
 
 server:
   port: ${PORT:8080}
