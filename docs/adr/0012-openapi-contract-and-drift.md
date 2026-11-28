@@ -9,8 +9,9 @@
 ## Context
 
 The team needs the OpenAPI 3.1 contract before the Stage 3 controllers exist. SRS v1.3 requires
-CI to fail if the contract and implementation drift. ADR-0007 defines idempotency, ADR-0010
-defines the error catalogue, and ADR-0011 defines admin authentication. Those rules include
+CI to fail if the contract and implementation drift. ADR-0007 defines idempotency,
+[ADR-0010](0010-error-model-and-catalogue.md) defines the error catalogue, and
+[ADR-0011](0011-admin-token-protection.md) defines admin authentication. Those rules include
 behavior that Spring cannot infer from Java request signatures alone.
 
 ## Options considered
@@ -44,7 +45,7 @@ checks to Maven `verify` and run them in the existing `build-and-test` job:
    types, schemas, and per-operation security. Ignore ref names, map ordering, description
    text and example formatting. Report the operation and differing field, then fail the build.
 3. Derive the runtime document from controller mappings, DTOs, annotations and the implemented
-   security and error definitions. Compare the `ErrorCode` enum to the checked-in
+   security and error definitions. Compare the published codes in `ProblemType` to the checked-in
    `Problem.code` values and verify the documented examples match the operation and status.
    Test runtime-only behavior through HTTP, including error precedence, admin filtering and
    byte-for-byte idempotent replay. The contract comparison fails if the generated transfer
