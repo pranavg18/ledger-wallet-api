@@ -66,6 +66,37 @@ Label any interim run as a checkpoint.
 | 2026-11-28 | 1 (release candidate) | `7f9be33` | [Actions run 46151405957](https://github.com/pranavg18/ledger-wallet-api/actions/runs/46151405957) | PASS | PASS | PASS | Stage 1 review and `v0.1.0` changelog in PR #17. |
 | 2026-11-29 | 2 (design checkpoint) | `d168f1a` | [Actions run 46176741519](https://github.com/pranavg18/ledger-wallet-api/actions/runs/46176741519) | PASS | PASS | PASS | Main after architecture PR #75 merged. Includes the shared E2E base and isolated PostgreSQL smoke tests. |
 
+### Reconciliation performance (NFR-PERF-2)
+
+NFR-PERF-2 requires reconciliation over 100,000 entries in under 5 seconds. Two ITs check it on
+every `./mvnw verify`, and each prints its runs to the log:
+
+- [ReconciliationPerformanceFewWalletsIT](../src/test/java/com/ledgerwallet/service/ReconciliationPerformanceFewWalletsIT.java)
+  uses long chains: 1,001 wallets.
+- [ReconciliationPerformanceManyWalletsIT](../src/test/java/com/ledgerwallet/service/ReconciliationPerformanceManyWalletsIT.java)
+  uses many short chains: 50,001 wallets.
+
+Each gets a fresh Testcontainers database with 100,000 genuine entries: 50,000 deposits with real
+chained HMACs and correct cached balances. It then runs `VACUUM ANALYZE`, to measure the steady
+state of a live ledger, does one warm-up run, and asserts that the median of three runs is under
+5 s and that the report is `BALANCED`.
+
+| Date | Commit | Shape | Runs (ms) | Median | Result |
+|---|---|---|---|---|---|
+| 2026-11-29 | before the fix | 1,001 wallets, one query per wallet | 873, 882, 996 | 882 ms | PASS |
+| 2026-11-29 | before the fix | 50,001 wallets, one query per wallet | 19,546, 19,605, 22,100 | 19.6 s | **FAIL** |
+| 2026-11-29 | #100 | 1,001 wallets, one streamed pass | 492, 521, 525 | 521 ms | PASS |
+| 2026-11-29 | #100 | 50,001 wallets, one streamed pass | 536, 586, 604 | 586 ms | PASS |
+
+Environment: Apple M3, 16 GB, macOS 15.7.9, JDK 21.0.10, Docker 29.2.1, PostgreSQL 17
+(`postgres:17-alpine`).
+
+The first two rows come from a local probe, before the fix. Reading each wallet's chain with its
+own query (50,001 queries at about 0.37 ms each) took about 18.7 s by itself. Reading every chain in one
+streamed `(wallet_id, seq)` query fixed that. A separate one-off effect was also seen: straight
+after a bulk load, before autovacuum has caught up, the long-chain shape took about 12 s. That's
+why the ITs run `VACUUM ANALYZE` first.
+
 ## 4. Skill evaluations (TQ-7)
 
 Run each prompt from the repo root in Codex or Claude Code using the repository's skill
