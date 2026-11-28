@@ -34,7 +34,8 @@ Use one API instance on the developer or presenter laptop for release 1.0 and th
 Run the Java app with PostgreSQL 17 from [`compose.yaml`](../../compose.yaml) and use Bruno on
 the same machine. Use the existing Maven Wrapper and executable Spring Boot JAR. Start
 PostgreSQL with Compose before launching the packaged JAR, or use the development commands
-in the [user guide](../user-guide.md). This proposal records the deployment decision. TBD-3 remains open in SRS Appendix C pending an approved SRS revision.
+in the [user guide](../user-guide.md). This proposal records the deployment decision.
+TBD-3 remains open in SRS Appendix C pending an approved SRS revision.
 
 Use the project-provided development HMAC key for local runs and tests (NFR-PORT-1 and
 [ADR-0008](0008-ledger-immutability-and-hash-chain.md)). Configure the admin token locally
@@ -50,6 +51,9 @@ demo app can reach its database before the walkthrough (NFR-OBS-1, TQ-5).
   service image would require a follow-up decision.
 - Rehearse the Bruno walkthrough on the demo laptop with local PostgreSQL. The release
   candidate's Maven and GitHub Actions results go in the [test plan](../testing.md#ci-results-log).
+- On the demo laptop, use a fresh Compose volume so the init script creates `ledger_owner`
+  and `ledger_app`. If the volume predates V1, back up any data you need before using
+  `docker compose down -v` to discard the old development volume.
 
 ## Brain notes cited
 

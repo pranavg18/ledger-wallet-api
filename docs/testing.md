@@ -15,10 +15,12 @@ and the defect log (TQ-8).
 | Skill evaluations | TQ-7 | section 4 below | — | manually before each stage | Depends |
 
 **Isolated database (TQ-5):** every integration and e2e test class imports
-`TestcontainersConfiguration`, which starts a throwaway `postgres:17-alpine` container. Tests
-never connect to a developer's database. Concurrency and rollback tests must **not** be annotated
-`@Transactional`, because a test transaction would hide commit behaviour (see
-[[spring-transaction-management]]).
+`TestcontainersConfiguration`, which starts a throwaway `postgres:17-alpine` container. Tests never
+connect to a developer's database. The container creates the same two roles as local Compose: Flyway
+migrates as `ledger_owner` and the application connects as `ledger_app`, so every test runs inside
+the real FR-4.1 role boundary rather than as a superuser (ADR-0008 §2). Concurrency and rollback
+tests must **not** be annotated `@Transactional`, because a test transaction would hide commit
+behaviour (see [[spring-transaction-management]]).
 
 **End-to-end base (T2.16):** extend `E2eTestBase` for a real HTTP client on a random port
 and the same isolated PostgreSQL configuration. The existing health smoke test exercises this
