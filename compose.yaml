@@ -1,4 +1,5 @@
 # Local development database only. Credentials here are throwaway dev values, not secrets.
+# POSTGRES_USER is the container's superuser, used only to create the roles below.
 # Started automatically by `./mvnw spring-boot:run` (spring-boot-docker-compose),
 # or manually with `docker compose up -d`.
 services:
@@ -17,6 +18,13 @@ services:
       retries: 15
     volumes:
       - ledger-pgdata:/var/lib/postgresql/data
+      # Creates ledger_owner and ledger_app on a fresh volume (ADR-0008 §2). An existing volume
+      # needs `docker compose down -v` once to pick this up.
+      - ./docker/postgres-init:/docker-entrypoint-initdb.d:ro
+    labels:
+      # The app connects as ledger_app and Flyway as ledger_owner (application.yaml), not as the
+      # superuser Spring Boot would derive from POSTGRES_USER.
+      org.springframework.boot.ignore: "true"
 
 volumes:
   ledger-pgdata:

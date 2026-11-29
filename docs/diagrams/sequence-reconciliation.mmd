@@ -1,0 +1,45 @@
+sequenceDiagram
+    autonumber
+    actor Admin
+    participant Filter as AdminTokenFilter
+    participant Ctl as ReconciliationController
+    participant Rec as ReconciliationService
+    participant Q as ReconciliationQueries
+    participant Chain as HashChainService
+    participant Hash as EntryHasher
+    participant DB as PostgreSQL 17
+
+    Admin->>Filter: GET /api/v1/admin/reconciliation<br/>X-Admin-Token
+    alt token missing, repeated, wrong or not configured (NFR-SEC-4)
+        Filter-->>Admin: 401 ADMIN_TOKEN_INVALID (ADR-0011)
+    end
+    Filter->>Ctl: continue (route and media types checked by Spring MVC)
+    Ctl->>Rec: reconcile()
+    Rec->>DB: BEGIN ISOLATION LEVEL REPEATABLE READ, READ ONLY
+    Note over Rec,DB: One snapshot for every check below, so transfers committing<br/>during the scan can't cause false discrepancies (FR-5.1). No locks, no writes.
+    Rec->>Q: totals per currency
+    Q->>DB: SELECT currency, sum of debits, sum of credits FROM ledger_entries GROUP BY currency
+    Q-->>Rec: totals (FR-5.6), CURRENCY_NOT_ZERO where the sum isn't 0 (FR-5.2)
+    Rec->>Q: unbalanced transactions
+    Q->>DB: SELECT transaction_id, sum(amount_minor) … GROUP BY transaction_id HAVING the sum is not 0
+    Q-->>Rec: UNBALANCED_TRANSACTION discrepancies (FR-5.3)
+    Rec->>Q: wallets whose cached balance differs from their entries
+    Q->>DB: SELECT wallets with balance_minor not equal to the sum of their entries
+    Q-->>Rec: BALANCE_MISMATCH discrepancies (FR-5.4)
+    Rec->>Q: counts of transactions, entries and wallets
+    Q-->>Rec: counts (FR-5.6)
+    loop for each wallet
+        Rec->>Chain: verify(walletId)
+        Chain->>DB: SELECT the wallet's entries joined to their transactions ORDER BY seq
+        loop for each entry
+            Chain->>Chain: seq must be 1, then previous + 1
+            Chain->>Hash: hash(entry, transaction, stored previous hmac)
+            Hash-->>Chain: recomputed hmac
+            Chain->>Chain: MessageDigest.isEqual(recomputed, stored)
+        end
+        Chain-->>Rec: HASH_CHAIN_BROKEN for each bad entry, at most once each (FR-5.5, ADR-0008 §4)
+    end
+    Rec->>DB: COMMIT (read only)
+    Rec->>Rec: status = BALANCED if no discrepancies, else DISCREPANCY.<br/>checkedAt from Clock
+    Rec-->>Ctl: report
+    Ctl-->>Admin: 200 report: status, checkedAt, counts, totals, discrepancies (FR-5.6)
