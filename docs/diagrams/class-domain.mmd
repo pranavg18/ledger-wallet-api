@@ -87,4 +87,4 @@ classDiagram
     note for LedgerTransaction "Entries sum to zero per currency (NFR-INT-1).<br>reversesTransactionId is set only on a REVERSAL.<br>createdAt is truncated to microseconds (ADR-0008)."
     note for Entry "amount is signed and never zero (TBD-2).<br>seq and hmac are set by the posting engine<br>under the wallet lock (ADR-0006, ADR-0008)."
     note for Wallet "apply rejects a negative balance<br>unless userId is null (NFR-INT-5, BR-2)."
-    note for PostingCommand "Legs balance per currency (NFR-INT-1).<br>transfer() rejects SAME_WALLET and reversal()<br>CANNOT_REVERSE_REVERSAL, before any lock."
+    note for PostingCommand "Legs balance per currency (NFR-INT-1).<br>transfer() rejects SAME_WALLET before any lock.<br>Every other check runs in the engine, under the lock."
