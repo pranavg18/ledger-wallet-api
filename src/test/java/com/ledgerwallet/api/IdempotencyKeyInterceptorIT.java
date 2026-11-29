@@ -26,15 +26,19 @@ class IdempotencyKeyInterceptorIT extends E2eTestBase {
   /** FR-2.2: absent keys are rejected on deposit and transfer routes before a handler runs. */
   @Test
   void rejectsMissingKeysOnDepositAndTransferRoutes() {
-    assertMissingKey(http.post().uri(DEPOSIT).exchange());
-    assertMissingKey(http.post().uri(TRANSFER).exchange());
+    assertMissingKey(http.post().uri(DEPOSIT).contentType(MediaType.APPLICATION_JSON).exchange());
+    assertMissingKey(http.post().uri(TRANSFER).contentType(MediaType.APPLICATION_JSON).exchange());
   }
 
   /** FR-2.2, FR-4.2: reversal checks its admin token first, then requires an idempotency key. */
   @Test
   void rejectsMissingKeyOnAuthorisedReversalRoute() {
     assertMissingKey(
-        http.post().uri(REVERSAL).header(AdminTokenFilter.HEADER, ADMIN_TOKEN).exchange());
+        http.post()
+            .uri(REVERSAL)
+            .header(AdminTokenFilter.HEADER, ADMIN_TOKEN)
+            .contentType(MediaType.APPLICATION_JSON)
+            .exchange());
   }
 
   /** FR-2.2: a validated key reaches every money-moving handler as one request attribute. */
@@ -42,8 +46,13 @@ class IdempotencyKeyInterceptorIT extends E2eTestBase {
   void passesAValidKeyToEveryMoneyMovingRoute() {
     assertValidKey(
         http.post().uri(DEPOSIT).header(IdempotencyKeyInterceptor.HEADER, KEY).exchange());
-    assertValidKey(
-        http.post().uri(TRANSFER).header(IdempotencyKeyInterceptor.HEADER, KEY).exchange());
+    assertValidationRunsAfterKey(
+        http.post()
+            .uri(TRANSFER)
+            .header(IdempotencyKeyInterceptor.HEADER, KEY)
+            .contentType(MediaType.APPLICATION_JSON)
+            .body(Map.of())
+            .exchange());
     assertValidKey(
         http.post()
             .uri(REVERSAL)
@@ -74,7 +83,16 @@ class IdempotencyKeyInterceptorIT extends E2eTestBase {
         .isEqualTo(KEY);
   }
 
-  /** Registers probe handlers on the real paths until the corresponding feature endpoints land. */
+  private static void assertValidationRunsAfterKey(RestTestClient.ResponseSpec response) {
+    response
+        .expectStatus()
+        .isBadRequest()
+        .expectBody()
+        .jsonPath("$.code")
+        .isEqualTo("VALIDATION_FAILED");
+  }
+
+  /** Registers probes on the deposit and reversal paths until the business endpoints land. */
   @TestConfiguration(proxyBeanMethods = false)
   static class TestEndpoints {
 
@@ -92,11 +110,6 @@ class IdempotencyKeyInterceptorIT extends E2eTestBase {
 
     @PostMapping(path = DEPOSIT, produces = MediaType.APPLICATION_JSON_VALUE)
     Map<String, String> deposit(HttpServletRequest request) {
-      return response(request);
-    }
-
-    @PostMapping(path = TRANSFER, produces = MediaType.APPLICATION_JSON_VALUE)
-    Map<String, String> transfer(HttpServletRequest request) {
       return response(request);
     }
 
