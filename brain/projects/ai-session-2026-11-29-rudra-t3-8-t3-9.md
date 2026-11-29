@@ -34,13 +34,13 @@ requirements: [FR-2.8, FR-2.9, FR-3.4, FR-4.2, FR-4.3, FR-4.4]
 
 ## Human review
 
-- Reviewed by: pending, per the project's reviewer ring.
-- PRs: pending creation.
+- Review requested from Pranav (`@pranavg18`), Rudra's reviewer in the project ring.
+- PR #121 (T3.8) and stacked PR #122 (T3.9) are open and mergeable; CI is green on both. Both await review.
 
 ## Follow-ups
 
 - Keep T3.12 concurrency/rollback coverage for concurrent opposite-direction transfers and concurrent reversals in its assigned hardening task.
-- Have the ring reviewer review the T3.8/T3.9 pull requests; merge after required upstream interfaces and idempotency changes are merged.
+- Merge after the ring review and required upstream interfaces/idempotency changes are in place.
 - The Docker CLI is not on PATH, though Docker Desktop's daemon is available to Testcontainers.
 
 ## Related notes
