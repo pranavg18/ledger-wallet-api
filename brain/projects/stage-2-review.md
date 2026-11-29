@@ -114,6 +114,27 @@ Link the final Stage 2 results from [the test plan](../../docs/testing.md#4-skil
 | `local-check` | [Draft PR #71](https://github.com/pranavg18/ledger-wallet-api/pull/71) | Pranav's and Aprajita's macOS runs and Tanuj's Windows run passed. Rudra's run remains. |
 | `simulate-transfer` | [Recorded contract dry run](../../docs/testing.md#simulate-transfer-dry-run-against-the-contract-2026-11-28-t27) | The live API evaluation follows in [T3.16](https://github.com/pranavg18/ledger-wallet-api/issues/61). |
 
+## Draft v0.2.0 changelog
+
+- Added the database and concurrency design, architecture diagrams, PostgreSQL V1 migration,
+  runtime and migration roles, and append-only integrity tests. See
+  [#75](https://github.com/pranavg18/ledger-wallet-api/pull/75),
+  [#78](https://github.com/pranavg18/ledger-wallet-api/pull/78), and
+  [#94](https://github.com/pranavg18/ledger-wallet-api/pull/94).
+- Published the OpenAPI contract and its drift-detection design, mapped requirements to issues,
+  and documented the local and CI deployments. See
+  [#74](https://github.com/pranavg18/ledger-wallet-api/pull/74),
+  [#70](https://github.com/pranavg18/ledger-wallet-api/pull/70), and
+  [#44](https://github.com/pranavg18/ledger-wallet-api/pull/44).
+- Refined the knowledge vault and recorded the brain-refine and brain-query evaluations.
+  Dry-ran simulate-transfer against the approved contract. See
+  [#69](https://github.com/pranavg18/ledger-wallet-api/pull/69),
+  [#79](https://github.com/pranavg18/ledger-wallet-api/pull/79), and
+  [#66](https://github.com/pranavg18/ledger-wallet-api/pull/66).
+
+Add the final interface and laptop evidence before moving these entries into the release
+changelog and recording the release-candidate CI run.
+
 ## Release checks
 
 - [ ] Merge the remaining Stage 2 work and finish the shared
