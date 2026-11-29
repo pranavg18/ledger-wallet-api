@@ -90,7 +90,7 @@ five skill drafts, 7 seed research notes, the SRS (v1.3) with use case diagram a
 | T1.2 | Each member adds 3 research notes with `brain-ingest`, under their own name, on the topics in [section 5](#5-research-topics-for-stage-1). This brings the vault to 19 notes. | All | 1.5 each | Stage 1 deliverable, SB-1, SB-6, SK-1 |
 | T1.3 | Each member reviews SRS v1.3 and approves it in the PR. Add your GitHub handle to the README team table. Tanuj then marks the SRS approved and re-exports the PDF with `python3 scripts/export_srs.py`. | All | 0.5 each | SE-1 |
 | T1.4 | Run the 3 `brain-ingest` evaluation prompts and record the results in `docs/testing.md` | Tanuj | 0.5 | TQ-7, SK-8 |
-| T1.5 | Stage 1 review note (`brain/projects/stage-1-review.md`, everyone adds a bullet), update `CHANGELOG.md`, tag `v0.1.0` | Tanuj | 1.0 | SB-2, release tags |
+| T1.5 | Stage 1 review note (`brain/archive/stage-1-review.md`, everyone adds a bullet), update `CHANGELOG.md`, tag `v0.1.0` | Tanuj | 1.0 | SB-2, release tags |
 
 ### Stage 2: Design (`v0.2.0`)
 

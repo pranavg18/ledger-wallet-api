@@ -47,6 +47,9 @@ run_step() { # name, logfile, command...
 [ -f pom.xml ] || { echo "Run from the repository root (pom.xml not found)."; exit 2; }
 docker info >/dev/null 2>&1 || { echo "Docker is not running. Start Docker Desktop/Colima and retry."; exit 2; }
 
+# Fixed non-secret default for local development and tests (NFR-PORT-1).
+export LEDGER_HMAC_KEY="${LEDGER_HMAC_KEY:-ledger-wallet-local-test-only}"
+
 run_step "1 build" "$LOG_DIR/build.log" ./mvnw -B -DskipTests package
 run_step "2 test suite" "$LOG_DIR/test.log" ./mvnw -B verify
 
