@@ -30,14 +30,17 @@ public class DefaultIdempotencyService implements IdempotencyService {
 
   private final IdempotencyRepository repository;
   private final Clock clock;
+  private final StoredResponseRenderer responseRenderer;
   private final TransactionTemplate transaction;
 
   public DefaultIdempotencyService(
       IdempotencyRepository repository,
       PlatformTransactionManager transactionManager,
-      Clock clock) {
+      Clock clock,
+      StoredResponseRenderer responseRenderer) {
     this.repository = Objects.requireNonNull(repository, "repository");
     this.clock = Objects.requireNonNull(clock, "clock");
+    this.responseRenderer = Objects.requireNonNull(responseRenderer, "responseRenderer");
     this.transaction = new TransactionTemplate(transactionManager);
     transaction.setIsolationLevel(TransactionDefinition.ISOLATION_READ_COMMITTED);
     transaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
@@ -83,8 +86,21 @@ public class DefaultIdempotencyService implements IdempotencyService {
     }
 
     Object savepoint = status.createSavepoint();
-    Response response = Objects.requireNonNull(action.run(), "action response");
-    if (!isCacheable(response.status())) {
+    Response response;
+    boolean storedDomainRejection = false;
+    try {
+      response = Objects.requireNonNull(action.run(), "action response");
+    } catch (DomainException exception) {
+      if (!IdempotencyService.isStored(exception.code())) {
+        throw exception;
+      }
+      status.rollbackToSavepoint(savepoint);
+      status.releaseSavepoint(savepoint);
+      response = Objects.requireNonNull(responseRenderer.render(exception), "rendered response");
+      storedDomainRejection = true;
+    }
+
+    if (!storedDomainRejection && response.status() != 201) {
       status.rollbackToSavepoint(savepoint);
       status.releaseSavepoint(savepoint);
       if (response.status() >= 500) {
@@ -92,10 +108,7 @@ public class DefaultIdempotencyService implements IdempotencyService {
       }
       return new Result(response, false);
     }
-    if (response.status() == 201) {
-      status.releaseSavepoint(savepoint);
-    } else {
-      status.rollbackToSavepoint(savepoint);
+    if (!storedDomainRejection) {
       status.releaseSavepoint(savepoint);
     }
 
@@ -109,9 +122,5 @@ public class DefaultIdempotencyService implements IdempotencyService {
             Objects.requireNonNull(response.body(), "response.body"),
             createdAt));
     return new Result(response, false);
-  }
-
-  private static boolean isCacheable(int status) {
-    return status == 201 || status == 404 || status == 409 || status == 422;
   }
 }

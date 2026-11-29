@@ -35,6 +35,7 @@ class DefaultIdempotencyServiceTest {
   private final PlatformTransactionManager transactionManager =
       mock(PlatformTransactionManager.class);
   private final TransactionStatus status = mock(TransactionStatus.class);
+  private final StoredResponseRenderer renderer = mock(StoredResponseRenderer.class);
   private DefaultIdempotencyService service;
 
   @BeforeEach
@@ -46,7 +47,8 @@ class DefaultIdempotencyServiceTest {
         new DefaultIdempotencyService(
             repository,
             transactionManager,
-            Clock.fixed(Instant.parse("2026-11-29T12:00:00Z"), ZoneOffset.UTC));
+            Clock.fixed(Instant.parse("2026-11-29T12:00:00Z"), ZoneOffset.UTC),
+            renderer);
   }
 
   /** FR-2.6: a successful first response is stored with the exact body and request fingerprint. */
@@ -122,24 +124,25 @@ class DefaultIdempotencyServiceTest {
     verify(repository, never()).findByKey("key-1");
   }
 
-  /** FR-2.6: a business rejection rolls back action writes but stores its response. */
-  @Test
-  void rollsBackActionWritesBeforeStoringBusinessRejection() {
-    IdempotencyService.Response rejection =
-        new IdempotencyService.Response(409, "application/problem+json", "problem");
+  /** FR-2.6: a returned business status alone is not a storable domain rejection. */
+  @ParameterizedTest
+  @ValueSource(ints = {404, 409, 422})
+  void doesNotStoreBusinessStatusReturnedByAction(int responseStatus) {
+    IdempotencyService.Response response =
+        new IdempotencyService.Response(responseStatus, "application/problem+json", "problem");
 
-    IdempotencyService.Result result = service.execute("key-1", FINGERPRINT, () -> rejection);
+    IdempotencyService.Result result = service.execute("key-1", FINGERPRINT, () -> response);
 
-    assertThat(result.response()).isEqualTo(rejection);
+    assertThat(result.response()).isEqualTo(response);
     assertThat(result.replayed()).isFalse();
     verify(status).rollbackToSavepoint(any());
-    verify(repository).insert(any());
+    verify(repository, never()).insert(any());
   }
 
   /** FR-2.6: each allowed outcome status can be stored as the completed response. */
   @ParameterizedTest
-  @ValueSource(ints = {201, 404, 409, 422})
-  void storesOnlyTheEligibleOutcomeStatuses(int responseStatus) {
+  @ValueSource(ints = {201})
+  void storesSuccessfulCreatedOutcome(int responseStatus) {
     IdempotencyService.Response response =
         new IdempotencyService.Response(responseStatus, "application/problem+json", "body");
 
@@ -176,6 +179,55 @@ class DefaultIdempotencyServiceTest {
     assertThat(actionCount).hasValue(1);
     verify(transactionManager, org.mockito.Mockito.times(2)).getTransaction(any());
     verify(repository).insert(any());
+  }
+
+  /** FR-2.6: a thrown stored business error is rendered, then stored after its writes roll back. */
+  @Test
+  void rollsBackAndStoresRenderedBusinessException() {
+    DomainException rejection =
+        new DomainException(ErrorCode.INSUFFICIENT_FUNDS, "Insufficient funds.");
+    IdempotencyService.Response rendered =
+        new IdempotencyService.Response(422, "application/problem+json", "exact-problem");
+    when(renderer.render(rejection)).thenReturn(rendered);
+
+    IdempotencyService.Result result =
+        service.execute(
+            "key-1",
+            FINGERPRINT,
+            () -> {
+              throw rejection;
+            });
+
+    assertThat(result).isEqualTo(new IdempotencyService.Result(rendered, false));
+    verify(status).rollbackToSavepoint(any());
+    verify(status).releaseSavepoint(any());
+    verify(renderer).render(rejection);
+    verify(repository)
+        .insert(
+            argThat(stored ->
+                stored.responseStatus() == 422
+                    && stored.responseContentType().equals("application/problem+json")
+                    && stored.responseBody().equals("exact-problem")));
+  }
+
+  /** FR-2.4/FR-2.5: protocol errors thrown by the action are never rendered or stored. */
+  @Test
+  void propagatesUnstoredProtocolExceptionWithoutRenderingOrStoring() {
+    DomainException protocolFailure =
+        new DomainException(ErrorCode.IDEMPOTENCY_KEY_REUSED, "Key reused.");
+
+    assertThatThrownBy(() ->
+            service.execute(
+                "key-1",
+                FINGERPRINT,
+                () -> {
+                  throw protocolFailure;
+                }))
+        .isSameAs(protocolFailure);
+
+    verify(transactionManager).rollback(status);
+    verify(renderer, never()).render(any());
+    verify(repository, never()).insert(any());
   }
 
   /** NFR-REL-1: an unexpected action failure rolls back the entire transaction. */
