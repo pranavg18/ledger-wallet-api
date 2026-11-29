@@ -39,15 +39,13 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * The posting engine against the real V1 schema as {@code ledger_app}: the hash chain round trip,
- * atomic writes, and the lock order under concurrency (T3.1, ADR-0006, ADR-0008, NFR-DB-3).
+ * The posting engine bean, with the application's own {@code EntryHasher}, against the real V1
+ * schema as {@code ledger_app}: the hash chain round trip, atomic writes, and the lock order under
+ * concurrency (T3.1, ADR-0006, ADR-0008, NFR-DB-3).
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
 @Import(TestcontainersConfiguration.class)
 class PostingEngineIT {
-
-  private static final EntryHasher HASHER =
-      new HmacSha256EntryHasher("posting-engine-it-key".getBytes(StandardCharsets.UTF_8));
 
   @Autowired WalletRepository wallets;
   @Autowired UserRepository users;
@@ -57,13 +55,13 @@ class PostingEngineIT {
   @Autowired IdGenerator ids;
   @Autowired TransactionTemplate transactions;
   @Autowired JdbcClient jdbc;
+  @Autowired EntryHasher hasher;
+  @Autowired LedgerPostingService engine;
 
-  private LedgerPostingService engine;
   private UUID system;
 
   @BeforeEach
   void setUp() {
-    engine = new DefaultLedgerPostingService(wallets, ledger, HASHER, clock, ids);
     system = wallets.findSystemAccount(Currency.getInstance("USD")).orElseThrow().id();
   }
 
@@ -81,7 +79,7 @@ class PostingEngineIT {
     LedgerTransaction transfer = post(transfer(alice, bob, 1_500, "Rent"));
     post(PostingCommand.reversal(transfer, "Sent twice", key()));
 
-    HashChainService chain = new HmacHashChainService(queries, HASHER);
+    HashChainService chain = new HmacHashChainService(queries, hasher);
     for (UUID wallet : List.of(alice, bob, system)) {
       assertThat(chain.verify(wallet)).as("chain of %s", wallet).isEmpty();
     }
@@ -179,7 +177,7 @@ class PostingEngineIT {
     assertThat(balance(alice) + balance(bob)).isEqualTo(200_000);
     assertThat(balance(alice)).isEqualTo(100_000).isEqualTo(sumOfEntries(alice));
     assertThat(ledger.findChainHead(alice).orElseThrow().seq()).isEqualTo(101);
-    assertThat(new HmacHashChainService(queries, HASHER).verify(alice)).isEmpty();
+    assertThat(new HmacHashChainService(queries, hasher).verify(alice)).isEmpty();
   }
 
   private LedgerTransaction post(PostingCommand command) {
