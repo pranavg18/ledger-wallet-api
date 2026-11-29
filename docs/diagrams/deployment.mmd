@@ -10,7 +10,8 @@ flowchart LR
             localDb --> localVolume
         end
         client -->|"HTTP to localhost:8080"| api
-        api -->|"JDBC to localhost:5432"| localDb
+        api -->|"JDBC as ledger_app (runtime)"| localDb
+        api -->|"Flyway at startup as ledger_owner"| localDb
         localTests["Local integration tests (Maven verify)"]
         localTestDb[("Disposable PostgreSQL 17")]
         localTests -->|"Testcontainers"| localTestDb

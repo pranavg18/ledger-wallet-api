@@ -1,0 +1,72 @@
+sequenceDiagram
+    autonumber
+    actor Client
+    participant MVC as Spring MVC +<br/>IdempotencyKeyInterceptor
+    participant Ctl as TransferController
+    participant Retry as RetryOnConcurrencyFailure
+    participant Idem as IdempotencyService
+    participant Svc as TransferService
+    participant Post as LedgerPostingService
+    participant Hash as EntryHasher
+    participant DB as PostgreSQL 17
+
+    Client->>MVC: POST /api/v1/transfers<br/>Idempotency-Key: K, JSON body
+    Note over MVC: Route, method and media types first (404, 405, 406, 415)
+    alt header missing or malformed (FR-2.2)
+        MVC-->>Client: 400 IDEMPOTENCY_KEY_MISSING or IDEMPOTENCY_KEY_INVALID
+    else body fails Jackson or Bean Validation
+        MVC-->>Client: 400 VALIDATION_FAILED
+    end
+    Note over Client,MVC: No 400 ever creates an idempotency record (FR-2.6)
+    MVC->>Ctl: transfer(K, request)
+    Ctl->>Ctl: fingerprint = SHA-256(method, path, canonical body) (FR-2.10)
+    Ctl->>Retry: run(unit of work)
+
+    loop attempt 1 to 4, a fresh transaction each time (ADR-0006 §4)
+        Retry->>Idem: execute(K, fingerprint, action)
+        Idem->>DB: BEGIN ISOLATION LEVEL READ COMMITTED
+        Idem->>DB: SELECT pg_try_advisory_xact_lock(lockId(K))
+        alt lock not granted: same key in flight (FR-2.5)
+            Idem->>DB: ROLLBACK
+            Idem-->>Ctl: 409 IDEMPOTENCY_REQUEST_IN_PROGRESS, no record
+        else lock granted
+            Idem->>DB: SELECT … FROM idempotency_keys WHERE idempotency_key = K
+            alt record found, same fingerprint (FR-2.3)
+                Idem->>DB: end the transaction, nothing written
+                Idem-->>Ctl: stored status and body, Idempotent-Replayed: true
+            else record found, different fingerprint (FR-2.4)
+                Idem->>DB: ROLLBACK
+                Idem-->>Ctl: 422 IDEMPOTENCY_KEY_REUSED, no record
+            else no record: run the action
+                Idem->>DB: SAVEPOINT
+                Idem->>Svc: action.run()
+                Svc->>Svc: SAME_WALLET check, no rows needed (FR-2.9 first)
+                Svc->>Post: post(PostingCommand: source −amount, destination +amount)
+                Post->>DB: SELECT id, user_id, currency, balance_minor FROM wallets<br/>WHERE id IN (source, destination) ORDER BY id FOR UPDATE
+                Note over Post,DB: One statement locks both wallets in ascending ID order (FR-3.3)
+                Post->>Post: under the lock: WALLET_NOT_FOUND (missing or system account),<br/>CURRENCY_MISMATCH, INSUFFICIENT_FUNDS (FR-2.9 order)
+                alt a business rule fails
+                    Post-->>Idem: DomainException (404 or 422)
+                    Idem->>DB: ROLLBACK TO SAVEPOINT (wallet locks released, key lock kept)
+                else all checks pass
+                    loop for each wallet
+                        Post->>DB: SELECT max(seq) and that entry's hmac (chain head)
+                        Post->>Hash: hash(entry, transaction, previous hmac)
+                        Hash-->>Post: HMAC-SHA-256 (ADR-0008)
+                    end
+                    Post->>DB: INSERT ledger_transactions (TRANSFER) and 2 ledger_entries (sum = 0)
+                    Post->>DB: UPDATE wallets SET balance_minor (both wallets)
+                    Post-->>Svc: LedgerTransaction
+                    Svc-->>Idem: 201 response
+                end
+                Idem->>DB: INSERT idempotency_keys (K, fingerprint, status, content type, exact body)
+                Idem->>DB: COMMIT (ledger writes, balances and record together, FR-2.6)
+                Idem-->>Ctl: 201 Created, or the stored 404 or 422
+            end
+        end
+        opt SQLSTATE 40001 or 40P01 anywhere above
+            Note over Retry,DB: Whole transaction rolled back, key lock included.<br/>Pause 10 to 50 ms, then the next attempt (FR-3.4)
+        end
+    end
+    Note over Retry: After 4 failed attempts: 503 CONCURRENCY_RETRY_EXHAUSTED.<br/>Any other 5xx rolls back everything and stores no record (NFR-REL-1)
+    Ctl-->>Client: response (problem+json for errors, ADR-0010)
