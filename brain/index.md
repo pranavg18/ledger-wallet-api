@@ -12,7 +12,8 @@ Obsidian. Rules for writing notes: `_schema.md`. Every skill run is recorded in 
 
 ## Now
 
-- Stage 2 (design): tasks T2.1 to T2.17 in `IMPLEMENTATION_PLAN.md`
+- Stage 3 (implementation, testing and CI): tasks T3.1 to T3.19 in `IMPLEMENTATION_PLAN.md`
+- Stage 2 (design): its AI sessions are listed in [[engineering-process]] until `v0.2.0`
 - Stage 1 is released (`v0.1.0`) and archived: [[stage-1-requirements]], [[stage-1-review]]
 
 ## Areas
@@ -41,6 +42,12 @@ Obsidian. Rules for writing notes: `_schema.md`. Every skill run is recorded in 
 - [[github-actions-maven-gitleaks]]
 - [[testcontainers-isolated-postgresql-tests]]
 - [[openapi-3-springdoc-contract]]
+- [[openapi-problem-examples-and-validation]]
+- [[local-check-compose-lifecycle]]
+- [[postgresql-advisory-locks]]
+- [[postgresql-savepoints]]
+- [[hmac-sha256-in-java-jca]]
+- [[jackson-3-strict-request-parsing]]
 
 ## Outside the vault
 

@@ -21,20 +21,27 @@ This is an ongoing area: how the team builds, tests, documents and uses AI.
 - [[testcontainers-isolated-postgresql-tests]]: throwaway PostgreSQL for integration tests (TQ-5)
 - [[testing-concurrency-in-java]]: how concurrency tests make requests really collide (TQ-4)
 - [[openapi-3-springdoc-contract]]: the API contract and how drift is detected (NFR-DOC-1)
-
-## Stage 2 research
-
-- [[openapi-problem-examples-and-validation]]
-- [[local-check-compose-lifecycle]]
+- [[openapi-problem-examples-and-validation]]: checking problem examples (NFR-DOC-1)
+- [[local-check-compose-lifecycle]]: what local-check stops and leaves running (SK-4)
 
 ## Stages
 
-- Stage 2 (design) is current; its tasks are T2.1 to T2.17 in `IMPLEMENTATION_PLAN.md`.
+- Stage 3 (implementation, testing and CI) is current; its tasks are T3.1 to T3.19 in
+  `IMPLEMENTATION_PLAN.md`.
+- Stage 2 (design) notes stay in `projects/` until `v0.2.0` is tagged, then move to `archive/`.
 - Stage 1 (archived): [[stage-1-requirements]] and [[stage-1-review]]
 
 ## AI sessions
 
-- [[ai-session-2026-11-28-adr-0008]] (Stage 2)
+Stage 2:
+
+- [[ai-session-2026-11-28-adr-0008]]
+- [[ai-session-2026-11-28-adr-0010-0011]]
+- [[ai-session-2026-11-28-architecture-components]]
+- [[ai-session-2026-11-28-rudra-stage-2-design]]
+- [[ai-session-2026-11-29-idempotency-review-fix]]
+- [[ai-session-2026-11-29-pranav-interface-freeze]]
+- [[ai-session-2026-11-29-pranav-stage-2-notes]]
 
 Archived with Stage 1:
 
