@@ -18,11 +18,18 @@ import java.util.Optional;
  *   <li><b>Row missing, ledger empty:</b> a new ledger. The value is inserted ({@code ON CONFLICT
  *       DO NOTHING}) and then read back and compared, so if two instances start at once, both agree
  *       on whichever insert won.
- *   <li><b>Row missing, entries exist:</b> the key the ledger was created with is unknown, so it
+ *   <li><b>Row missing, entries exist:</b> read the row again first. Another instance starting at
+ *       the same time may have stored its check and posted the first entry since the first read,
+ *       and it always commits the check before any entry, so a fresh read sees it. Then compare as
+ *       below. If the row is still missing, the key the ledger was created with is unknown, so it
  *       can't be checked. Refuse to start.
  *   <li><b>Row present:</b> compare with {@link MessageDigest#isEqual}. A different value means a
  *       different key. Refuse to start.
  * </ol>
+ *
+ * <p>Run it outside any transaction, so each query is its own READ COMMITTED statement and sees
+ * every commit made before it starts. Inside one REPEATABLE READ transaction, the second read would
+ * see the same snapshot as the first and the race above would come back.
  *
  * <p>Errors name the cause and never a key or a hash value (NFR-SEC-3). The row can never be
  * overwritten (append-only, {@code SELECT, INSERT} only), so a mismatch is never "fixed" by
@@ -55,12 +62,19 @@ public class HmacKeyVerifier {
     Optional<byte[]> stored = metadata.find(LedgerMetadataRepository.HMAC_KEY_CHECK);
     if (stored.isEmpty()) {
       if (metadata.ledgerHasEntries()) {
-        throw new IllegalStateException(
-            "ledger_metadata has no hmac_key_check but the ledger has entries, so LEDGER_HMAC_KEY"
-                + " can't be checked against the key the ledger was created with (FR-4.6)");
+        // Another instance may have stored its key check and posted the first entry since the
+        // read above. It commits the check before any entry, so a fresh read now sees it (#105).
+        stored = metadata.find(LedgerMetadataRepository.HMAC_KEY_CHECK);
+        if (stored.isEmpty()) {
+          throw new IllegalStateException(
+              "ledger_metadata has no hmac_key_check but the ledger has entries, so"
+                  + " LEDGER_HMAC_KEY can't be checked against the key the ledger was created with"
+                  + " (FR-4.6)");
+        }
+      } else {
+        metadata.insertIfAbsent(LedgerMetadataRepository.HMAC_KEY_CHECK, expected, now);
+        stored = metadata.find(LedgerMetadataRepository.HMAC_KEY_CHECK);
       }
-      metadata.insertIfAbsent(LedgerMetadataRepository.HMAC_KEY_CHECK, expected, now);
-      stored = metadata.find(LedgerMetadataRepository.HMAC_KEY_CHECK);
     }
     if (stored.isEmpty() || !MessageDigest.isEqual(stored.get(), expected)) {
       throw new IllegalStateException(

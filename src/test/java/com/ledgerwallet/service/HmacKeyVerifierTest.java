@@ -71,6 +71,7 @@ class HmacKeyVerifierTest {
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining("hmac_key_check");
     assertThat(metadata.rows).isEmpty();
+    assertThat(metadata.inserts).isZero();
   }
 
   /** ADR-0008 §5: if another instance stored the same key first, this one agrees and starts. */
@@ -94,6 +95,34 @@ class HmacKeyVerifierTest {
         .isInstanceOf(IllegalStateException.class);
   }
 
+  /**
+   * #105 (FR-4.6): another instance with the same key stores its check and posts the first entry
+   * between this one's read and its entries check. This one reads again, agrees and starts.
+   */
+  @Test
+  void startsWhenAnotherInstanceWithTheSameKeyPostsBetweenTheChecks() {
+    FakeMetadata metadata = new FakeMetadata(false);
+    metadata.beforeEntriesCheck = () -> metadata.otherInstanceStartsAndPosts(mac(KEY));
+
+    verifier(metadata, KEY).verify(NOW);
+
+    assertThat(metadata.inserts).isZero();
+    assertThat(metadata.finds).isEqualTo(2);
+  }
+
+  /** #105 (FR-4.6): the same interleaving with a different key still refuses to start. */
+  @Test
+  void refusesWhenAnotherInstanceWithADifferentKeyPostsBetweenTheChecks() {
+    FakeMetadata metadata = new FakeMetadata(false);
+    metadata.beforeEntriesCheck =
+        () -> metadata.otherInstanceStartsAndPosts(mac("the-other-instances-key"));
+
+    assertThatThrownBy(() -> verifier(metadata, KEY).verify(NOW))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessageContaining("LEDGER_HMAC_KEY is not the key");
+    assertThat(metadata.inserts).isZero();
+  }
+
   private static HmacKeyVerifier verifier(LedgerMetadataRepository metadata, String key) {
     return new HmacKeyVerifier(
         metadata, new HmacSha256EntryHasher(key.getBytes(StandardCharsets.UTF_8)));
@@ -106,14 +135,17 @@ class HmacKeyVerifierTest {
 
   /**
    * In-memory {@code ledger_metadata} with the real semantics: insert-if-absent only, no updates.
-   * {@code racingValue} simulates another instance inserting between this one's read and insert.
+   * {@code racingValue} simulates another instance inserting between this one's read and insert;
+   * {@code beforeEntriesCheck} runs just before the entries check, to let another instance commit.
    */
   private static final class FakeMetadata implements LedgerMetadataRepository {
     final Map<String, byte[]> rows = new HashMap<>();
     boolean hasEntries;
     byte[] racingValue;
+    Runnable beforeEntriesCheck;
     Instant createdAt;
     int inserts;
+    int finds;
 
     FakeMetadata(boolean hasEntries) {
       this.hasEntries = hasEntries;
@@ -121,6 +153,7 @@ class HmacKeyVerifierTest {
 
     @Override
     public Optional<byte[]> find(String name) {
+      finds++;
       return Optional.ofNullable(rows.get(name)).map(byte[]::clone);
     }
 
@@ -137,7 +170,16 @@ class HmacKeyVerifierTest {
 
     @Override
     public boolean ledgerHasEntries() {
+      if (beforeEntriesCheck != null) {
+        beforeEntriesCheck.run();
+      }
       return hasEntries;
+    }
+
+    /** Another instance stores its key check, starts, and commits the first entry. */
+    void otherInstanceStartsAndPosts(byte[] itsKeyCheck) {
+      rows.putIfAbsent(HMAC_KEY_CHECK, itsKeyCheck.clone());
+      hasEntries = true;
     }
   }
 }
