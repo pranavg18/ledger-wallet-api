@@ -203,6 +203,17 @@ through Testcontainers (TQ-5). SRS C-2 records this as a deliberate deviation fr
 
 Gaps 3 and 4 are fixed in the T2.11 PR. Gaps 1 and 2 belong to the `idempotency-keys` note, which #69 already edits: it fixes the `JSONB` and path claims and adds FR-2.7, but not FR-2.10. Gap 5 closes in Stage 3.
 
+### `brain-refine` evaluation (2026-11-28, T2.4)
+
+**Evaluator.** apps05 ran the prompt in Claude Code on a disposable copy of the vault at
+`d40582f` (the T2.4 branch after the real refine run) and judged the result against the expected
+outcome. Two notes were planted in `inbox/` first: a new note on PostgreSQL advisory locks, and a
+duplicate of [[double-entry-bookkeeping]] under another name, linked from the first note.
+
+| Date | Stage | Skill | Prompt # | Result | Notes / evaluator |
+|---|---|---|---|---|---|
+| 2026-11-28 | 2 | brain-refine | 1 | PASS | Moved the new note to `resources/` with `git mv`. Merged the duplicate's one new point (trial balance) and its source into [[double-entry-bookkeeping]], replaced its only `[[link]]`, then deleted it with `git rm`. Added the new note to the ledger-domain MOC and the index. Validator passed before (33 notes) and after (32 notes); one log line appended. Evaluator: apps05. |
+
 ## 5. Defect log (TQ-8)
 
 Every significant defect gets an issue labelled `bug` and a regression test that fails before the

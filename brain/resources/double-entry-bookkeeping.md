@@ -24,8 +24,9 @@ reconcilable.
   `{A: -50000, B: +50000}` in paise.
 - **Balance** = Σ entries for the account. If a `balance` column exists, it is a denormalised
   cache that must be updated in the *same* DB transaction as the entries.
-- **Debit / credit vocabulary is confusing.** In formal accounting, a customer wallet is a
-  *liability* of the platform, so increasing it is a *credit*. Many engineering ledgers avoid this
+- **Debit / credit vocabulary is confusing.** In formal accounting, a customer wallet is usually
+  treated as a *liability* of the platform, and increasing a liability is a *credit* (Modern
+  Treasury's debit/credit table). Many engineering ledgers avoid this
   by storing signed amounts from the account holder's point of view (incoming positive, outgoing
   negative). Either works as long as the team picks one convention and documents it.
 - **Money has to come from somewhere.** Deposits are transactions that debit an external or
@@ -47,8 +48,8 @@ recomputed ones) detects it immediately. This gives you "money as verifiable tru
   through one service method that asserts Σ = 0 before insert (NFR-INT-1).
 - A deposit/funding endpoint needs a per-currency system account (FR-1.6, FR-1.7). Otherwise test
   wallets can never hold money.
-- Pick the sign convention in a Stage 2 ADR. Proposal: signed amounts from the wallet holder's
-  view, with outgoing negative.
+- The sign convention is decided (TBD-2, ADR-0005): signed `amount_minor` from the wallet holder's
+  view, negative = debit (money out) and positive = credit (money in).
 - Reconciliation (FR-5) checks: global Σ = 0 per currency, each transaction Σ = 0, and each wallet's
   cached balance = Σ of its entries.
 - Reversals (FR-4) post the mirrored entries as a new transaction that references the original.

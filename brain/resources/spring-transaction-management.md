@@ -34,8 +34,11 @@ on unchecked exceptions, and it only applies to calls that go through the Spring
 
 ## Implications for our project
 
-- One `@Transactional` service method per business operation (transfer, deposit, reversal). Inside
-  it: idempotency record, row locks, funds check, entries and balance updates (NFR-REL-1).
+- Services own the transaction boundary for each business operation (transfer, deposit,
+  reversal): idempotency record, row locks, funds check, entries and balance updates, all in one
+  transaction (NFR-REL-1). ADR-0009 allows `@Transactional` or a `TransactionTemplate`; the
+  money-moving path uses `TransactionTemplate`, because ADR-0006 retries from outside the
+  transaction and ADR-0007 wraps the action in a savepoint.
 - Domain errors are unchecked exceptions, so any failure rolls back everything.
 - A retry wrapper for `40001`/`40P01` sits around the transactional call, not inside it.
 - TQ-2 integration test: force a failure after the debit entry is written (e.g. a test hook that
