@@ -28,8 +28,8 @@ import org.springframework.transaction.support.TransactionTemplate;
  *       cost doesn't grow with the number of wallets (NFR-PERF-2).
  * </ol>
  *
- * <p>Not a Spring bean yet: the wiring, with {@code Clock} (#98) and the hasher bean (#95), comes
- * with the {@code GET /api/v1/admin/reconciliation} endpoint.
+ * <p>Wired in {@code config.ReconciliationConfiguration} and served at {@code GET
+ * /api/v1/admin/reconciliation}.
  */
 public class ReconciliationService {
 
