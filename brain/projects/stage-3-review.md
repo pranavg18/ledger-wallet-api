@@ -59,6 +59,29 @@ Before release, check the tested fix for each Stage 3 entry.
 | Reconciliation performance | [Merged PR #100](https://github.com/pranavg18/ledger-wallet-api/pull/100) · [100,000-entry results](../../docs/testing.md#reconciliation-performance-nfr-perf-2) | Run the API-level checks when the authenticated controller lands. |
 | Release candidate CI | [CI results log](../../docs/testing.md#ci-results-log) | Record the candidate commit, Actions run, and check outcomes. |
 
+## Draft v0.3.0 changelog
+
+- Added strict JSON parsing, catalogued RFC 9457 errors, and an admin-token filter for reversal
+  and reconciliation requests. See [#89](https://github.com/pranavg18/ledger-wallet-api/pull/89),
+  [#91](https://github.com/pranavg18/ledger-wallet-api/pull/91), and
+  [#92](https://github.com/pranavg18/ledger-wallet-api/pull/92).
+- Added HMAC key configuration, ledger key-verification logic, and reconciliation over a
+  read-only snapshot. Added the authenticated reconciliation endpoint and verified the
+  100,000-entry performance budget. See
+  [#95](https://github.com/pranavg18/ledger-wallet-api/pull/95),
+  [#99](https://github.com/pranavg18/ledger-wallet-api/pull/99),
+  [#100](https://github.com/pranavg18/ledger-wallet-api/pull/100), and
+  [#115](https://github.com/pranavg18/ledger-wallet-api/pull/115).
+- Added the user-guide and Bruno collection foundations, Compose role troubleshooting, and the
+  Stage 3 CI and reconciliation evidence. See
+  [#81](https://github.com/pranavg18/ledger-wallet-api/pull/81),
+  [#96](https://github.com/pranavg18/ledger-wallet-api/pull/96), and
+  [#106](https://github.com/pranavg18/ledger-wallet-api/pull/106).
+
+Add the remaining API, CI, and live verification evidence before moving these entries into the
+release changelog. The required live OpenAPI comparison is tracked in
+[#118](https://github.com/pranavg18/ledger-wallet-api/issues/118).
+
 ## Release checks
 
 - [ ] Merge the Stage 3 work and review the defect and regression-test links.
