@@ -79,16 +79,21 @@ class PostingCommandTest {
             new PostingCommand.Leg(BOB, Money.ofMinor(-6_000, "INR"), false));
   }
 
-  /** FR-4.3: a reversal can't be reversed; its type never changes, so no lock is needed. */
+  /**
+   * FR-4.3, ADR-0006 §3: the factory leaves CANNOT_REVERSE_REVERSAL to the engine, which checks it
+   * under the lock before INSUFFICIENT_FUNDS.
+   */
   @Test
-  void rejectsReversingAReversal() {
+  void buildsAReversalOfAReversalForTheEngineToReject() {
     LedgerTransaction original = transfer(ALICE, BOB, 100);
     LedgerTransaction reversal = posted(PostingCommand.reversal(original, "Undo", "k7"));
 
-    assertThatThrownBy(() -> PostingCommand.reversal(reversal, "Undo the undo", "k8"))
-        .isInstanceOfSatisfying(
-            DomainException.class,
-            e -> assertThat(e.code()).isEqualTo(ErrorCode.CANNOT_REVERSE_REVERSAL));
+    PostingCommand undo = PostingCommand.reversal(reversal, "Undo the undo", "k8");
+
+    assertThat(undo.reversesTransactionId()).isEqualTo(reversal.id());
+    assertThat(undo.legs())
+        .extracting(PostingCommand.Leg::amount)
+        .containsExactly(Money.ofMinor(-100, "INR"), Money.ofMinor(100, "INR"));
   }
 
   /** NFR-INT-1: an unbalanced posting can't even be built. */
