@@ -16,8 +16,8 @@ public interface RetryOnConcurrencyFailure {
    * @param work the full unit of work for one money-moving request
    * @param <T> result type
    * @return the successful result
-   * @throws com.ledgerwallet.domain.DomainException with
-   *     {@code CONCURRENCY_RETRY_EXHAUSTED} after all attempts fail with a retryable SQLSTATE
+   * @throws com.ledgerwallet.domain.DomainException with {@code CONCURRENCY_RETRY_EXHAUSTED} after
+   *     all attempts fail with a retryable SQLSTATE
    */
   <T> T execute(Supplier<T> work);
 }
