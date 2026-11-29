@@ -211,4 +211,4 @@ fix and passes after it.
 
 | ID | Date | Issue | Summary | Requirement | Regression test | Fixed in PR |
 |---|---|---|---|---|---|---|
-| 105 | 2026-11-29 | [#105](https://github.com/pranavg18/ledger-wallet-api/issues/105) | Concurrent startup can reject the matching HMAC key after another instance stores it and posts the first entry. | FR-4.6 | Pending. [Reproduced in #99](https://github.com/pranavg18/ledger-wallet-api/pull/99#pullrequestreview-6101059218). | Pending |
+| D-1 | 2026-11-29 | [#105](https://github.com/pranavg18/ledger-wallet-api/issues/105) | Concurrent startup could reject the matching HMAC key: instance A read no key check, B stored the same check and posted the first entry, then A saw the entry and refused to start. A now reads the key check again before refusing. Found by Tanuj in the #99 review | FR-4.6 | [HmacKeyCheckStartupRaceIT](../src/test/java/com/ledgerwallet/service/HmacKeyCheckStartupRaceIT.java), `HmacKeyVerifierTest`: two `…PostsBetweenTheChecks` tests | [#99](https://github.com/pranavg18/ledger-wallet-api/pull/99) |
