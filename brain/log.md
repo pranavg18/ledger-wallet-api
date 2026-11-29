@@ -39,6 +39,9 @@ Format: `- YYYY-MM-DD | skill/activity | who (driver) | what changed`
 - 2026-11-28 | brain-query | claude-code (pranavg18) | Evaluation prompt 1: why PostgreSQL instead of SQLite; cited [[postgresql-concurrency-control]]
 - 2026-11-28 | brain-query | claude-code (pranavg18) | Evaluation prompt 2: trace FR-2 from brain note to test; cited [[idempotency-keys]], [[jakarta-bean-validation-request-input]], [[testing-concurrency-in-java]]
 - 2026-11-28 | ai-session | claude-code (Pranav Goyal) | [[ai-session-2026-11-28-architecture-components]]
+- 2026-11-28 | brain-ingest | claude-code (rudra-shroff06) | Added [[postgresql-advisory-locks]] from the PostgreSQL 17 docs (explicit locking, advisory lock functions)
+- 2026-11-28 | brain-ingest | claude-code (rudra-shroff06) | Added [[postgresql-savepoints]] from the PostgreSQL 17 docs (SAVEPOINT, ROLLBACK TO, RELEASE) and the Spring SavepointManager Javadoc
+- 2026-11-28 | ai-session | claude-code (rudra-shroff06) | [[ai-session-2026-11-28-rudra-stage-2-design]]
 - 2026-11-28 | brain-ingest | codex | Added [[openapi-problem-examples-and-validation]] from the OpenAPI 3.1 specification and JSON Schema documentation
 - 2026-11-28 | brain-ingest | codex | Added [[local-check-compose-lifecycle]] from Docker's Compose command reference
 - 2026-11-29 | brain-ingest | claude-code (pranavg18) | Added [[jackson-3-strict-request-parsing]] from Jackson JSTEP-2, the Jackson 3.0 release notes, the Spring Boot 4 how-to and Boot 4.1.2's JacksonAutoConfiguration
@@ -46,3 +49,4 @@ Format: `- YYYY-MM-DD | skill/activity | who (driver) | what changed`
 - 2026-11-29 | ai-session | claude-code (Pranav Goyal) | [[ai-session-2026-11-29-pranav-stage-2-notes]]
 - 2026-11-29 | ai-session | claude-code (Pranav Goyal) | [[ai-session-2026-11-29-pranav-interface-freeze]]
 - 2026-11-28 | brain-refine | apps05 (Aprajita Agarwal) | moved 12, merged 0, fixed 0 links; archived the 7 Stage 1 project notes; checked all 7 AI-written seed notes against their sources, the SRS and ADR-0005 to ADR-0009, and corrected 9 claims (details in #29); every note now reachable from [[index]]
+- 2026-11-29 | ai-session | codex (rudra-shroff06) | [[ai-session-2026-11-29-idempotency-review-fix]]
