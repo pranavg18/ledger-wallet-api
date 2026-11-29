@@ -8,6 +8,7 @@ import com.ledgerwallet.domain.ErrorCode;
 import com.ledgerwallet.domain.LedgerTransaction;
 import com.ledgerwallet.domain.PostingCommand;
 import com.ledgerwallet.domain.PostingCommand.Leg;
+import com.ledgerwallet.domain.TransactionType;
 import com.ledgerwallet.domain.Wallet;
 import com.ledgerwallet.repository.Clock;
 import com.ledgerwallet.repository.IdGenerator;
@@ -26,10 +27,10 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 /**
  * The posting engine (T3.1): the one writer of ledger transactions, entries and cached balances.
  *
- * <p>It follows ADR-0006 §3 exactly: one lock statement, the checks under the lock in the SRS
- * order, then the writes. Every check runs before anything is written, so a business failure leaves
- * the database unchanged and the caller's transaction usable (FR-2.6). See {@link
- * LedgerPostingService#post} for the contract.
+ * <p>It follows ADR-0006 §3 exactly: one lock statement, the checks under the lock in the SRS order
+ * (FR-4.3's two before FR-4.4's funds check), then the writes. Every check runs before anything is
+ * written, so a business failure leaves the database unchanged and the caller's transaction usable
+ * (FR-2.6). See {@link LedgerPostingService#post} for the contract.
  *
  * <p>Not a Spring bean yet: it needs an {@link EntryHasher} built from {@code LEDGER_HMAC_KEY},
  * which T3.4 (#95) provides. Until then tests construct it directly.
@@ -84,10 +85,22 @@ public class DefaultLedgerPostingService implements LedgerPostingService {
             ErrorCode.CURRENCY_MISMATCH, "The request currency differs from the wallet currency.");
       }
     }
-    if (command.reversesTransactionId() != null
-        && ledger.findReversalOf(command.reversesTransactionId()).isPresent()) {
-      throw new DomainException(
-          ErrorCode.ALREADY_REVERSED, "The transaction already has a reversal.");
+    if (command.reversesTransactionId() != null) {
+      // Both FR-4.3 checks, under the lock and before the funds check (ADR-0006 §3, FR-4.4).
+      UUID originalId = command.reversesTransactionId();
+      if (ledger.findReversalOf(originalId).isPresent()) {
+        throw new DomainException(
+            ErrorCode.ALREADY_REVERSED, "The transaction already has a reversal.");
+      }
+      LedgerTransaction original =
+          ledger
+              .findTransaction(originalId)
+              .orElseThrow(
+                  () -> new IllegalStateException("original " + originalId + " is missing"));
+      if (original.type() == TransactionType.REVERSAL) {
+        throw new DomainException(
+            ErrorCode.CANNOT_REVERSE_REVERSAL, "The requested transaction is a reversal.");
+      }
     }
     List<Wallet> updated = new ArrayList<>();
     for (Leg leg : command.legs()) {

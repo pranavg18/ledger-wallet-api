@@ -31,6 +31,8 @@ public interface LedgerPostingService {
    *         <li>{@code CURRENCY_MISMATCH}: a leg's currency differs from its wallet's.
    *         <li>{@code ALREADY_REVERSED}: for a reversal, the original already has one ({@code
    *             LedgerRepository.findReversalOf}).
+   *         <li>{@code CANNOT_REVERSE_REVERSAL}: for a reversal, the original is itself a reversal.
+   *             The two FR-4.3 checks can't both fail, because a reversal is never reversed.
    *         <li>{@code INSUFFICIENT_FUNDS}: a user wallet would go negative ({@code Wallet.apply};
    *             the transfer's source, or a reversal's recipient who spent the money).
    *       </ol>

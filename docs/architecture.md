@@ -130,7 +130,7 @@ their T2.16 PR.
 | `UserRepository` | repository | Aprajita | `insert`, `findById` | `UserService` |
 | `WalletRepository` | repository | Aprajita | `insert`, `insertSystemAccountIfAbsent`, `findById`, `findSystemAccount(Currency)`, `lockForPosting(Set<UUID>)` (the only locking method, ADR-0006 §2), `updateBalance` | `WalletService`, `SystemAccountInitializer`, deposits, `LedgerPostingService` |
 | `LedgerRepository` | repository | Aprajita | `insert`, `findChainHead` (`max(seq)` and its `hmac`), `findReversalOf`, `findTransaction`, `findStatementPage` | posting, reversal, `GET /transactions/{id}`, the statement |
-| `LedgerPostingService` | service | Aprajita | `LedgerTransaction post(PostingCommand)` inside the caller's transaction; checks under the lock in this order: 404 for a client-named wallet, `CURRENCY_MISMATCH`, `ALREADY_REVERSED`, `INSUFFICIENT_FUNDS` | deposit, transfer, reversal |
+| `LedgerPostingService` | service | Aprajita | `LedgerTransaction post(PostingCommand)` inside the caller's transaction; checks under the lock in this order: 404 for a client-named wallet, `CURRENCY_MISMATCH`, `ALREADY_REVERSED`, `CANNOT_REVERSE_REVERSAL`, `INSUFFICIENT_FUNDS` | deposit, transfer, reversal |
 | `IdempotencyRepository` | repository | Rudra | try-lock key (`pg_try_advisory_xact_lock`), find by key, insert, delete older than | `IdempotencyService`, `IdempotencyPurgeJob` |
 | `IdempotencyService` | service | Rudra | `execute(key, fingerprint, action)` | money-moving controllers |
 | `RetryOnConcurrencyFailure` | service | Rudra | runs a unit of work with the FR-3.4 retries | money-moving controllers |
@@ -159,9 +159,8 @@ in T2.6 draw these same steps. The order of the error checks is ADR-0010 §4.
 6. **`IdempotencyService`**: begins the READ COMMITTED transaction, tries the key lock through
    `IdempotencyRepository` (`pg_try_advisory_xact_lock`, 409 if held), then looks up the key, which either replays the
    stored response or gives 422 on a different fingerprint, and sets a savepoint (ADR-0007 §3).
-7. **Use-case service** (`TransferService`, …): builds the `PostingCommand`. Its factory runs the
-   checks that need no rows: `SAME_WALLET` for a transfer, `CANNOT_REVERSE_REVERSAL` for a
-   reversal.
+7. **Use-case service** (`TransferService`, …): builds the `PostingCommand`. The transfer factory
+   runs the one check that needs no rows, `SAME_WALLET`.
 8. **`LedgerPostingService`**: `lockForPosting` (one `SELECT … ORDER BY id FOR UPDATE`), the
    business checks under the lock in the SRS order, `seq = max(seq) + 1`, the previous `hmac`,
    `EntryHasher`, then inserting the transaction and entries and updating balances
@@ -414,7 +413,7 @@ classDiagram
     note for LedgerTransaction "Entries sum to zero per currency (NFR-INT-1).<br>reversesTransactionId is set only on a REVERSAL.<br>createdAt is truncated to microseconds (ADR-0008)."
     note for Entry "amount is signed and never zero (TBD-2).<br>seq and hmac are set by the posting engine<br>under the wallet lock (ADR-0006, ADR-0008)."
     note for Wallet "apply rejects a negative balance<br>unless userId is null (NFR-INT-5, BR-2)."
-    note for PostingCommand "Legs balance per currency (NFR-INT-1).<br>transfer() rejects SAME_WALLET and reversal()<br>CANNOT_REVERSE_REVERSAL, before any lock."
+    note for PostingCommand "Legs balance per currency (NFR-INT-1).<br>transfer() rejects SAME_WALLET before any lock.<br>Every other check runs in the engine, under the lock."
 ```
 
 - **`Money`** is the only type that carries an amount. Arithmetic is overflow-checked and never

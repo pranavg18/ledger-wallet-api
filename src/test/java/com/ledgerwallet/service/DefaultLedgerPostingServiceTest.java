@@ -142,6 +142,28 @@ class DefaultLedgerPostingServiceTest {
     assertCode(PostingCommand.reversal(original, "Again", "r2"), ErrorCode.ALREADY_REVERSED);
   }
 
+  /**
+   * FR-4.3, ADR-0006 §3: reversing a reversal is CANNOT_REVERSE_REVERSAL, checked under the lock
+   * before the funds check, and writes nothing.
+   */
+  @Test
+  void rejectsReversingAReversalBeforeCheckingFunds() {
+    UUID alice = userWallet(600);
+    UUID bob = userWallet(0);
+    UUID carol = userWallet(0);
+    LedgerTransaction original =
+        engine.post(PostingCommand.transfer(alice, bob, Money.ofMinor(600, "INR"), null, "t"));
+    LedgerTransaction reversal = engine.post(PostingCommand.reversal(original, "Mistake", "r"));
+    engine.post(PostingCommand.transfer(alice, carol, Money.ofMinor(600, "INR"), null, "spent"));
+
+    // Alice has spent the money, so undoing the reversal would also fail the funds check.
+    assertCode(
+        PostingCommand.reversal(reversal, "Undo the undo", "rr"),
+        ErrorCode.CANNOT_REVERSE_REVERSAL);
+    assertThat(ledger.findReversalOf(reversal.id())).isEmpty();
+    assertThat(balance(bob)).isZero();
+  }
+
   /** FR-4.4: a reversal can't take back money the recipient already spent. */
   @Test
   void reversalNeedsTheRecipientsFunds() {

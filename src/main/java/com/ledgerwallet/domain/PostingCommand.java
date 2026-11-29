@@ -10,11 +10,10 @@ import java.util.UUID;
  * What a use-case service asks the posting engine to write: one balanced ledger transaction
  * (ADR-0006 §3).
  *
- * <p>Build one with {@link #deposit}, {@link #transfer} or {@link #reversal}. Each factory runs the
- * checks that need no database rows, which ADR-0006 §3 step 1 places before the wallet lock: {@code
- * SAME_WALLET} for a transfer (FR-2.9 checks it first) and {@code CANNOT_REVERSE_REVERSAL} for a
- * reversal (FR-4.3; a transaction's type never changes, so the lock adds nothing). The checks that
- * need rows run in {@code LedgerPostingService}, under the lock.
+ * <p>Build one with {@link #deposit}, {@link #transfer} or {@link #reversal}. The transfer factory
+ * runs the one check that ADR-0006 §3 step 1 places before the wallet lock: {@code SAME_WALLET},
+ * which FR-2.9 checks first. Every other check runs in {@code LedgerPostingService}, under the
+ * lock, including both FR-4.3 checks for a reversal.
  *
  * <p>The canonical constructor only rejects programming errors, with {@link
  * IllegalArgumentException}: fewer than two legs, a wallet twice, a zero amount, unbalanced legs
@@ -146,24 +145,19 @@ public record PostingCommand(
    * A reversal (FR-4.2): every entry of {@code original} with its sign flipped, on the same wallet.
    *
    * <p>The caller reads {@code original} first, without a lock, because entries never change
-   * (ADR-0006 §2); an unknown ID is its {@code TRANSACTION_NOT_FOUND}. Whether the original is
-   * already reversed can only be decided under the lock, so the engine checks that ({@code
-   * ALREADY_REVERSED}, FR-4.3).
+   * (ADR-0006 §2); an unknown ID is its {@code TRANSACTION_NOT_FOUND}. Both FR-4.3 checks, {@code
+   * ALREADY_REVERSED} and {@code CANNOT_REVERSE_REVERSAL}, run in the engine under the lock and
+   * before {@code INSUFFICIENT_FUNDS} (ADR-0006 §3, FR-4.4). So this factory also builds the
+   * command for an original that is itself a reversal, which the engine then rejects.
    *
    * @param original the transaction to reverse, with all its entries
    * @param reason required, 1 to 255 characters (checked by the API)
    * @param idempotencyKey the request's key
-   * @throws DomainException {@link ErrorCode#CANNOT_REVERSE_REVERSAL} if {@code original} is itself
-   *     a reversal (FR-4.3)
    */
   public static PostingCommand reversal(
       LedgerTransaction original, String reason, String idempotencyKey) {
     Objects.requireNonNull(original, "original");
     Objects.requireNonNull(reason, "reason");
-    if (original.type() == TransactionType.REVERSAL) {
-      throw new DomainException(
-          ErrorCode.CANNOT_REVERSE_REVERSAL, "The requested transaction is a reversal.");
-    }
     List<Leg> legs =
         original.entries().stream()
             .map(entry -> new Leg(entry.walletId(), entry.amount().negate(), false))
