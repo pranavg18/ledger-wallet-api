@@ -1,0 +1,50 @@
+meta {
+  name: Run reconciliation
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/admin/reconciliation
+  body: none
+  auth: none
+}
+
+headers {
+  X-Admin-Token: {{adminToken}}
+  Accept: application/json
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the report says BALANCED or DISCREPANCY (FR-5.6)", function () {
+    expect(["BALANCED", "DISCREPANCY"]).to.include(res.getBody().status);
+  });
+
+  test("BALANCED exactly when nothing was found", function () {
+    const body = res.getBody();
+    expect(body.status === "BALANCED").to.equal(body.discrepancies.length === 0);
+  });
+
+  test("each currency's totals are non-negative", function () {
+    for (const total of res.getBody().totals) {
+      expect(total.debitsMinor).to.be.at.least(0);
+      expect(total.creditsMinor).to.be.at.least(0);
+    }
+  });
+}
+
+docs {
+  Runs every FR-5 check on one read-only snapshot of the ledger and returns the report. It
+  changes nothing, so it is safe to run at any time, including while transfers are running.
+
+  Needs `adminToken` in the selected environment: the same value as the server's `ADMIN_TOKEN`.
+  It is a secret variable, so Bruno keeps its value on this machine and never writes it to the
+  environment file.
+
+  A clean ledger is `BALANCED`. See the user guide's Reconciliation section for what each
+  discrepancy type means, and for the tamper-detection walkthrough.
+}

@@ -1,0 +1,26 @@
+meta {
+  name: Run without accepting JSON
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/v1/admin/reconciliation
+  body: none
+  auth: none
+}
+
+headers {
+  X-Admin-Token: {{adminToken}}
+  Accept: text/plain
+}
+
+assert {
+  res.status: eq 406
+  res.body.code: eq NOT_ACCEPTABLE
+}
+
+docs {
+  The report is only available as JSON, so a client that won't accept it gets 406
+  `NOT_ACCEPTABLE` as a problem response (ADR-0010).
+}
