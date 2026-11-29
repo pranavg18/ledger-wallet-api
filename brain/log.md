@@ -48,3 +48,4 @@ Format: `- YYYY-MM-DD | skill/activity | who (driver) | what changed`
 - 2026-11-28 | brain-refine | apps05 (Aprajita Agarwal) | moved 12, merged 0, fixed 0 links; archived the 7 Stage 1 project notes; checked all 7 AI-written seed notes against their sources, the SRS and ADR-0005 to ADR-0009, and corrected 9 claims (details in #29); every note now reachable from [[index]]
 - 2026-11-29 | ai-session | codex (rudra-shroff06) | [[ai-session-2026-11-29-idempotency-review-fix]]
 - 2026-11-29 | ai-session | codex (Rudra Hardik Shroff) | [[ai-session-2026-11-29-rudra-t3-2-idempotency]]
+- 2026-11-29 | ai-session | codex (Rudra Hardik Shroff) | [[ai-session-2026-11-29-rudra-t3-8-t3-9]]

@@ -53,11 +53,13 @@ class IdempotencyKeyInterceptorIT extends E2eTestBase {
             .contentType(MediaType.APPLICATION_JSON)
             .body(Map.of())
             .exchange());
-    assertValidKey(
+    assertValidationRunsAfterKey(
         http.post()
             .uri(REVERSAL)
             .header(AdminTokenFilter.HEADER, ADMIN_TOKEN)
             .header(IdempotencyKeyInterceptor.HEADER, KEY)
+            .contentType(MediaType.APPLICATION_JSON)
+            .body(Map.of())
             .exchange());
   }
 
@@ -92,7 +94,9 @@ class IdempotencyKeyInterceptorIT extends E2eTestBase {
         .isEqualTo("VALIDATION_FAILED");
   }
 
-  /** Registers probes on the deposit and reversal paths until the business endpoints land. */
+  /**
+   * Registers a deposit probe until the endpoint lands; transfer and reversal use real handlers.
+   */
   @TestConfiguration(proxyBeanMethods = false)
   static class TestEndpoints {
 
@@ -110,11 +114,6 @@ class IdempotencyKeyInterceptorIT extends E2eTestBase {
 
     @PostMapping(path = DEPOSIT, produces = MediaType.APPLICATION_JSON_VALUE)
     Map<String, String> deposit(HttpServletRequest request) {
-      return response(request);
-    }
-
-    @PostMapping(path = REVERSAL, produces = MediaType.APPLICATION_JSON_VALUE)
-    Map<String, String> reversal(HttpServletRequest request) {
       return response(request);
     }
 

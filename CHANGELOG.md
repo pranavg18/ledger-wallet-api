@@ -13,6 +13,8 @@ Each stage submission is tagged (`v0.1.0` = Stage 1, `v0.2.0` = Stage 2, `v0.3.0
 ### Added
 - T3.8 transfers: idempotent `POST /api/v1/transfers` with FR-2.9 rejection order, transaction-view
   response rendering, SQLSTATE retry handling and endpoint coverage (FR-2.8, FR-2.9, FR-3.4).
+- T3.9 reversals: admin-protected, idempotent reversal requests with mirrored entries, eligibility
+  and funds-order checks, replay coverage and user-guide / Bruno examples (FR-4.2 to FR-4.4).
 - T3.2 idempotency key validation, canonical request fingerprints, PostgreSQL response storage and
   advisory locking, transactional replay and 24-hour purge, with unit and integration coverage
   (FR-2.2 to FR-2.7, FR-2.10).

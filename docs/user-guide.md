@@ -127,11 +127,21 @@ reversal with a reason, an admin token and a dedicated idempotency key (FR-4.2, 
 
 ```bash
 curl -s localhost:8080/api/v1/transactions/<transactionId>
+
+# Reverse it once; set ADMIN_TOKEN in the local environment
+REVERSAL_KEY=$(uuidgen)
+curl -s -X POST localhost:8080/api/v1/transactions/<transactionId>/reversals \
+  -H "X-Admin-Token: $ADMIN_TOKEN" -H "Idempotency-Key: $REVERSAL_KEY" \
+  -H 'Content-Type: application/json' -d '{"reason":"Correcting the original operation"}'
 ```
 
 The response lists every entry with its signed `amountMinor`. The system funding account's side
 of a deposit is marked `systemAccount: true`; its wallet ID returns 404 on the wallet endpoints.
 An unknown transaction ID is 404 `TRANSACTION_NOT_FOUND`.
+The reversal is a new immutable transaction with each original entry's sign flipped. A second
+reversal returns 409 `ALREADY_REVERSED`; reversing a reversal returns 422
+`CANNOT_REVERSE_REVERSAL`. If the original recipient has already spent the funds, the reversal
+returns 422 `INSUFFICIENT_FUNDS`. The original transaction remains readable.
 
 ### Reconciliation
 
