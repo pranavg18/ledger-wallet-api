@@ -10,7 +10,7 @@ against the implemented API. The expected results below are rehearsal checks.
    [user guide](user-guide.md).
 2. Configure the admin token privately in the API environment and the corresponding local Bruno
    environment. Keep the token and HMAC key out of the collection and screen recording.
-3. Start the app and check that GET /actuator/health returns UP. Have the
+3. Leave port 8080 free for the live local-check run. Have the
    [OpenAPI contract](openapi.yaml), [traceability matrix](traceability.md), and
    [test plan](testing.md) open for the walkthrough.
 4. Use INR minor units throughout. Keep the IDs for both wallets and the first transfer.
@@ -20,12 +20,12 @@ against the implemented API. The expected results below are rehearsal checks.
 
 | Presenter | Live action | Expected evidence |
 | --- | --- | --- |
-| Tanuj | Run local-check, then show the Bruno environment and health request. | Build, suite, startup and health all pass. The health request to the demo instance returns UP. |
+| Tanuj | Run local-check first. When it stops its API process, start the demo app and send the health request from Bruno. | Build, suite, startup and health all pass. The health request to the demo instance returns UP. |
 | Aprajita | Create two users and one INR wallet for each. Read the source balance, deposit 10,000 paise into it, then read its entries and the deposit transaction. | The wallet starts at zero and becomes 10,000. The deposit contains a debit and credit, and the transaction identifies the system-account leg. FR-1 and FR-4.7. |
 | Aprajita | Walk through FR-1 from the ledger-domain brain note to ADR-0005, the merged code and test. Show the database immutability integration-test evidence. | The links resolve from the matrix. The evidence shows the application role cannot mutate the append-only ledger. FR-4.1. |
 | Rudra | Transfer 1,000 from source to destination and resend the same request with the same key. | The original returns 201. The replay returns the stored response with Idempotent-Replayed true, and the balances remain 9,000 and 1,000. FR-2. |
 | Rudra | Run two concurrent transfers of 6,000 from the same source to the destination, each with a fresh key. | One returns 201, one returns 422 INSUFFICIENT_FUNDS, and balances are 3,000 and 7,000. FR-3. |
-| Rudra | Reverse the original 1,000 transfer with the admin token and a fresh key. Retry the reversal as a new operation with a different key. | Reversal returns 201 with mirrored entries. Balances become 4,000 and 6,000. The second operation returns 409 ALREADY_REVERSED. FR-4.2–FR-4.4. |
+| Rudra | Reverse the original 1,000 transfer with the admin token, a fresh key, and a reason. Submit the reversal again as a new operation with a different key. | Reversal returns 201 with mirrored entries. Balances become 4,000 and 6,000. The second operation returns 409 ALREADY_REVERSED. FR-4.2–FR-4.4. |
 | Pranav | Request reconciliation without a token, then with the valid token. Show the existing automated tamper-detection evidence on disposable test data. | The unauthenticated request returns 401. The authenticated report is BALANCED. The HMAC test evidence identifies the affected entry. FR-5. |
 
 For the parallel-client step, retain both responses and the resulting balances. If running the
