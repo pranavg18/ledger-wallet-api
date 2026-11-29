@@ -107,6 +107,18 @@ Label any interim run as a checkpoint.
 | 2026-11-29 | 2 (design checkpoint) | `d168f1a` | [Actions run 46176741519](https://github.com/pranavg18/ledger-wallet-api/actions/runs/46176741519) | PASS | PASS | PASS | Main after architecture PR #75 merged. Includes the shared E2E base and isolated PostgreSQL smoke tests. |
 | 2026-11-29 | 3 (implementation checkpoint) | `e6fbc85` | [Actions run 46215678004](https://github.com/pranavg18/ledger-wallet-api/actions/runs/46215678004) | PASS | PASS | PASS | Main after reconciliation PR #100 merged. Includes the read-only snapshot, streamed hash-chain verification, and both 100,000-entry tests. |
 
+### Live reconciliation rehearsal (FR-5)
+
+On 29 November 2026, a Windows run of [main at 9a5153e](https://github.com/pranavg18/ledger-wallet-api/commit/9a5153e084816299c4cd49ff06417221f587fa30) started the app with the Maven wrapper and a disposable local Compose database. Health returned UP before testing the reconciliation endpoint.
+
+| Request | Observed result |
+|---|---|
+| GET /api/v1/admin/reconciliation without a token | 401 ADMIN_TOKEN_INVALID with WWW-Authenticate |
+| Same endpoint with a valid local demo token and Accept: application/json | 200 BALANCED, zero entries and no discrepancies |
+| Same endpoint with a valid local demo token and Accept: text/plain | 406 NOT_ACCEPTABLE |
+
+The database was empty. Repeat the full Stage 4 flow with posted deposits and transfers after those endpoints land. No credential values were recorded.
+
 ### Reconciliation performance (NFR-PERF-2)
 
 NFR-PERF-2 requires reconciliation over 100,000 entries in under 5 seconds. Two ITs check it on
