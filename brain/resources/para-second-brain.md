@@ -16,9 +16,9 @@ tidy if a schema file tells it the rules and every operation is logged.
 ## Key ideas
 
 - **PARA** (Tiago Forte):
-  - **Projects**: short-term efforts with a goal and a deadline (here, each stage)
-  - **Areas**: ongoing responsibilities with a standard to maintain (here, ledger correctness and
-    the engineering process)
+  - **Projects**: short-term efforts towards a specific goal (here, each stage)
+  - **Areas**: parts of work and life that need ongoing attention (here, ledger correctness and the
+    engineering process)
   - **Resources**: topics of interest and reference material
   - **Archive**: inactive items from the other three
   - Notes move between folders as their actionability changes. Organise by *where it will be

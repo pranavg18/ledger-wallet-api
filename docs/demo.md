@@ -43,6 +43,8 @@ in 8 s. The health endpoint returned UP, the API listener stopped, and the dispo
 Compose resources were removed. This was a skill rehearsal. Record the full live demo
 on the release candidate below.
 
+A follow-up on the actual [main merge commit 81b1e40](https://github.com/pranavg18/ledger-wallet-api/commit/81b1e400abe8eacb6b9820da5c52c0ff545097e3) also passed with no HMAC key configured in the shell. Build took 16 s, verification 85 s, and packaged startup 9 s. Health returned UP on port 18097. The API listener stopped and the disposable database was removed.
+
 ## Rehearsal record
 
 | Date | Candidate SHA | Demonstrated checks and evidence | Follow-ups |
