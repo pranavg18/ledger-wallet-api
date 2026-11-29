@@ -2,6 +2,7 @@ package com.ledgerwallet.service;
 
 import com.ledgerwallet.domain.DomainException;
 import com.ledgerwallet.domain.ErrorCode;
+import com.ledgerwallet.repository.IdempotencyRecordAlreadyExistsException;
 import com.ledgerwallet.repository.IdempotencyRepository;
 import com.ledgerwallet.repository.IdempotencyRepository.IdempotencyRecord;
 import java.security.MessageDigest;
@@ -50,7 +51,17 @@ public class DefaultIdempotencyService implements IdempotencyService {
     if (fingerprint.length != 32) {
       throw new IllegalArgumentException("fingerprint must contain 32 bytes");
     }
-    return transaction.execute(status -> executeInTransaction(key, fingerprint, action, status));
+    for (int attempt = 0; attempt < 2; attempt++) {
+      try {
+        return transaction.execute(
+            status -> executeInTransaction(key, fingerprint, action, status));
+      } catch (IdempotencyRecordAlreadyExistsException exception) {
+        if (attempt == 1) {
+          throw exception;
+        }
+      }
+    }
+    throw new IllegalStateException("unreachable idempotency retry state");
   }
 
   private Result executeInTransaction(

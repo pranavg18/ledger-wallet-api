@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.argThat;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -11,12 +12,14 @@ import static org.mockito.Mockito.when;
 
 import com.ledgerwallet.domain.DomainException;
 import com.ledgerwallet.domain.ErrorCode;
+import com.ledgerwallet.repository.IdempotencyRecordAlreadyExistsException;
 import com.ledgerwallet.repository.IdempotencyRepository;
 import com.ledgerwallet.repository.IdempotencyRepository.IdempotencyRecord;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -143,6 +146,35 @@ class DefaultIdempotencyServiceTest {
     assertThat(service.execute("key-1", FINGERPRINT, () -> response).response())
         .isEqualTo(response);
 
+    verify(repository).insert(any());
+  }
+
+  /** ADR-0007 §3, step 6: a rare primary-key conflict retries once and replays the winner. */
+  @Test
+  void retriesOnceAfterConcurrentRecordInsertAndThenReplays() {
+    IdempotencyService.Response response =
+        new IdempotencyService.Response(201, "application/json", "winner");
+    when(repository.findByKey("key-1"))
+        .thenReturn(
+            Optional.empty(),
+            Optional.of(
+                new IdempotencyRecord(
+                    "key-1", FINGERPRINT, 201, "application/json", "winner", Instant.EPOCH)));
+    doThrow(new IdempotencyRecordAlreadyExistsException(null)).when(repository).insert(any());
+    AtomicInteger actionCount = new AtomicInteger();
+
+    IdempotencyService.Result result =
+        service.execute(
+            "key-1",
+            FINGERPRINT,
+            () -> {
+              actionCount.incrementAndGet();
+              return new IdempotencyService.Response(201, "application/json", "loser");
+            });
+
+    assertThat(result).isEqualTo(new IdempotencyService.Result(response, true));
+    assertThat(actionCount).hasValue(1);
+    verify(transactionManager, org.mockito.Mockito.times(2)).getTransaction(any());
     verify(repository).insert(any());
   }
 

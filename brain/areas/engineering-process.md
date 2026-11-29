@@ -23,6 +23,7 @@ This is an ongoing area: how the team builds, tests, documents and uses AI.
 
 - [[ai-session-2026-11-08-stage-1-skeleton]]
 - [[ai-session-2026-11-09-srs-review]]
+- [[ai-session-2026-11-29-rudra-t3-2-idempotency]]
 
 ## Stage 2 research
 

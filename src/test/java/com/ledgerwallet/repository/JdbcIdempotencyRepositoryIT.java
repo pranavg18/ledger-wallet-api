@@ -1,15 +1,18 @@
 package com.ledgerwallet.repository;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.ledgerwallet.TestcontainersConfiguration;
 import com.ledgerwallet.repository.IdempotencyRepository.IdempotencyRecord;
 import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.postgresql.util.PSQLException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -20,11 +23,14 @@ import org.springframework.transaction.support.TransactionTemplate;
 class JdbcIdempotencyRepositoryIT {
 
   @Autowired JdbcIdempotencyRepository repository;
+  @Autowired JdbcTemplate jdbc;
   @Autowired PlatformTransactionManager transactionManager;
 
   /** FR-2.5: the advisory lock is transaction-scoped and a second transaction cannot acquire it. */
   @Test
   void advisoryLockIsOwnedByTheTransactionAndContendersDoNotWait() {
+    assertThat(jdbc.queryForObject("SELECT current_user", String.class))
+        .isEqualTo(TestcontainersConfiguration.APP_ROLE);
     String key = "lock-" + UUID.randomUUID();
     TransactionTemplate outer = new TransactionTemplate(transactionManager);
     TransactionTemplate contender = new TransactionTemplate(transactionManager);
@@ -42,6 +48,26 @@ class JdbcIdempotencyRepositoryIT {
     Boolean lockAfterRelease = outer.execute(ignored -> repository.tryLock(key));
     assertThat(firstLock).isTrue();
     assertThat(lockAfterRelease).isTrue();
+  }
+
+  /** ADR-0007 §3, step 6: the runtime role sees the table's primary-key race backstop. */
+  @Test
+  void duplicateKeysFailOnTheIdempotencyPrimaryKey() {
+    IdempotencyRecord record =
+        record("duplicate-" + UUID.randomUUID(), Instant.parse("2026-11-29T12:00:00Z"));
+    new TransactionTemplate(transactionManager)
+        .execute(ignored -> {
+          repository.insert(record);
+          return null;
+        });
+
+    assertThatThrownBy(() -> repository.insert(record))
+        .satisfies(thrown -> {
+          PSQLException postgres = rootPostgresException(thrown);
+          assertThat(postgres.getSQLState()).isEqualTo("23505");
+          assertThat(postgres.getServerErrorMessage().getConstraint())
+              .isEqualTo("idempotency_keys_pkey");
+        });
   }
 
   /** FR-2.3: persistence preserves every status, fingerprint, content type and body field. */
@@ -96,5 +122,14 @@ class JdbcIdempotencyRepositoryIT {
 
   private static IdempotencyRecord record(String key, Instant createdAt) {
     return new IdempotencyRecord(key, new byte[32], 201, "application/json", "{}", createdAt);
+  }
+
+  private static PSQLException rootPostgresException(Throwable thrown) {
+    for (Throwable cause = thrown; cause != null; cause = cause.getCause()) {
+      if (cause instanceof PSQLException postgres) {
+        return postgres;
+      }
+    }
+    throw new AssertionError("Expected a PostgreSQL exception", thrown);
   }
 }

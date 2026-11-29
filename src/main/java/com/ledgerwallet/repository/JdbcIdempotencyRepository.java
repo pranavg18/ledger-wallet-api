@@ -10,6 +10,7 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
@@ -56,16 +57,20 @@ public class JdbcIdempotencyRepository implements IdempotencyRepository {
 
   @Override
   public void insert(IdempotencyRecord record) {
-    jdbc.update(
-        "INSERT INTO idempotency_keys "
-            + "(idempotency_key, request_fingerprint, response_status, "
-            + "response_content_type, response_body, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-        record.key(),
-        record.requestFingerprint(),
-        record.responseStatus(),
-        record.responseContentType(),
-        record.responseBody(),
-        Timestamp.from(record.createdAt()));
+    try {
+      jdbc.update(
+          "INSERT INTO idempotency_keys "
+              + "(idempotency_key, request_fingerprint, response_status, "
+              + "response_content_type, response_body, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+          record.key(),
+          record.requestFingerprint(),
+          record.responseStatus(),
+          record.responseContentType(),
+          record.responseBody(),
+          Timestamp.from(record.createdAt()));
+    } catch (DuplicateKeyException exception) {
+      throw new IdempotencyRecordAlreadyExistsException(exception);
+    }
   }
 
   @Override
