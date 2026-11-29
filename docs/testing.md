@@ -50,6 +50,30 @@ to create a fresh INR wallet and fund it through the API. The helper returns the
 | TQ-4 | amount 0, −1, 10.5, "100", > Long.MAX → 400; malformed UUID → 400; insufficient funds → 422; same-wallet transfer → 422 |
 | TQ-6 | `MoneyTest` (exists); JSON with fractional amount rejected |
 
+### Transfer performance (NFR-PERF-1)
+
+Once the user, wallet, deposit and transfer endpoints are available, run the app against
+a disposable local PostgreSQL database on the developer laptop. The benchmark creates
+40 users and wallets and leaves their ledger history in that database.
+
+```bash
+python scripts/transfer_performance.py --base-url http://localhost:8080
+```
+
+The benchmark funds 20 distinct source wallets and gives each concurrent client one
+source–destination pair. It warms up with five transfers per client, then starts the timed
+phase together. With the defaults, it runs 50 timed requests per client for 1,000 samples.
+Each transfer has a fresh idempotency key. The timer covers the HTTP request and complete
+response, excluding setup and warm-up. A non-201 response, replay or incomplete run
+invalidates the measurement. The pass threshold is nearest-rank p95 strictly below 200 ms.
+
+Record the commit, CPU, RAM, operating system, JDK, Docker and PostgreSQL versions, sample
+count and measured p95 in the table after running against the implemented API.
+
+| Date | Commit | Laptop and software | Timed samples | Transfer p95 | Result |
+|---|---|---|---|---|---|
+| Pending | — | Developer laptop with local PostgreSQL | — | — | Awaiting the implemented API |
+
 ## 3. Continuous integration plan
 
 Workflow: `.github/workflows/ci.yml`, triggered on every push and every pull request.
