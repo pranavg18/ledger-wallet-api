@@ -43,6 +43,9 @@ Before release, check the tested fix for each Stage 3 entry.
   records the reproduction. The fix merged in [#99](https://github.com/pranavg18/ledger-wallet-api/pull/99)
   with [HmacKeyCheckStartupRaceIT](../../src/test/java/com/ledgerwallet/service/HmacKeyCheckStartupRaceIT.java).
   Defect D-1 is recorded in the test plan.
+- [#116](https://github.com/pranavg18/ledger-wallet-api/issues/116) is recorded as defect D-2.
+  [#117](https://github.com/pranavg18/ledger-wallet-api/pull/117) fixed the API dependency,
+  and ArchitectureTest passed with the unchanged rule from #77.
 
 ## Evidence to collect
 
