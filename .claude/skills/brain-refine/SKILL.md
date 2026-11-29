@@ -5,7 +5,7 @@ license: MIT
 metadata:
   stage: "2"
   requirements: "SK-2, SB-1, SB-5"
-  owner: "TBD"
+  owner: "apps05"
 ---
 
 # brain-refine
@@ -22,7 +22,10 @@ reasoning is in [[para-second-brain]].
      current stage's deliverable goes to `projects/`. Anything stale or superseded goes to
      `archive/`.
    - Move it with `git mv` so history is kept. Obsidian links resolve by file name, so moving does
-     not break `[[links]]`.
+     not break `[[links]]`. Plain-text paths do break, so `git grep` for `brain/inbox/<name>` and
+     `brain/projects/<name>` and update any you find.
+   - When a stage is released, move its finished project notes (hub, review, AI sessions) to
+     `archive/` and keep them linked from the area MOC.
 3. **Merge duplicates.** Look for notes on the same topic (similar titles or tags, overlapping
    sources). Merge the content into the better note and combine the `sources:`. Replace every
    `[[old-name]]` with `[[kept-name]]` across `brain/`, `docs/adr/` and `.claude/skills/`, then
@@ -32,9 +35,10 @@ reasoning is in [[para-second-brain]].
    - Every note must link to at least one other note, and must be reachable from `[[index]]`
      through an area MOC (e.g. `[[ledger-domain]]`) or a project hub.
    - Add requirement IDs to `requirements:` where the note clearly supports an SRS requirement.
-5. **Check AI-written notes.** For notes with `author: claude-code`, spot-check one or two key
-   claims against the listed sources. Correct anything wrong, and record what you checked in the
-   log line.
+5. **Check AI-written notes.** For notes written by an AI tool (`author: claude-code`, `codex` or
+   similar), spot-check one or two key claims against the listed sources, and against the SRS and
+   accepted ADRs. Correct anything wrong in place, keeping the original wording where it is right,
+   and record what you checked in the log line.
 6. **Update maps.** Add new notes to the relevant MOC in `brain/areas/` and, if they are important,
    to `brain/index.md`.
 7. **Validate again.** `python3 scripts/validate_brain.py` must pass with zero errors.

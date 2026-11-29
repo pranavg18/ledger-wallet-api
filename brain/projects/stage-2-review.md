@@ -109,7 +109,7 @@ Link the final Stage 2 results from [the test plan](../../docs/testing.md#4-skil
 
 | Skill | Stage 2 evidence | Remaining work |
 |---|---|---|
-| `brain-refine` | [PR #69](https://github.com/pranavg18/ledger-wallet-api/pull/69) | Link the merged evaluation result. |
+| `brain-refine` | [Recorded PASS](../../docs/testing.md#brain-refine-evaluation-2026-11-28-t24) · [Merged #69](https://github.com/pranavg18/ledger-wallet-api/pull/69) | Complete. |
 | `brain-query` | [Recorded Stage 2 results](../../docs/testing.md#brain-query-results-2026-11-28-t211) · [PR #79](https://github.com/pranavg18/ledger-wallet-api/pull/79) | Both prompts passed after the search fix. |
 | `local-check` | [Draft PR #71](https://github.com/pranavg18/ledger-wallet-api/pull/71) | Pranav's and Aprajita's macOS runs and Tanuj's Windows run passed. Rudra's run remains. |
 | `simulate-transfer` | [Recorded contract dry run](../../docs/testing.md#simulate-transfer-dry-run-against-the-contract-2026-11-28-t27) | The live API evaluation follows in [T3.16](https://github.com/pranavg18/ledger-wallet-api/issues/61). |
@@ -124,8 +124,9 @@ Link the final Stage 2 results from [the test plan](../../docs/testing.md#4-skil
 - [ ] Verify the Stage 2 research contributions and record the Stage 2 skill evaluations.
 - [x] Collect all four team review contributions.
 - [ ] Link the completed evaluation results above.
-  The local-check script prerequisite is tracked separately in
-  [#108](https://github.com/pranavg18/ledger-wallet-api/pull/108).
+  The local-check script fix merged in [#108](https://github.com/pranavg18/ledger-wallet-api/pull/108).
+  The [laptop evaluation PR #71](https://github.com/pranavg18/ledger-wallet-api/pull/71)
+  remains open for Rudra's run.
 - [ ] Move the Stage 2 changelog entries from Unreleased to `v0.2.0`.
 - [ ] Record the release-candidate CI run and its results in the test plan.
 - [ ] Obtain independent review and green CI on the release PR, then merge it to `main`.
