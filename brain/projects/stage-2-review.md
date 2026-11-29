@@ -33,6 +33,14 @@ The Stage 2 release checks are pending.
   against the PostgreSQL 17 docs settled the key-lock and savepoint order before any code exists.
   [simulate-transfer PR #66](https://github.com/pranavg18/ledger-wallet-api/pull/66) ·
   [ADR-0007 PR #43](https://github.com/pranavg18/ledger-wallet-api/pull/43)
+- **Aprajita’s workstream.** Building the schema straight from the merged ADRs. V1 implements
+  ADR-0005, 0007, 0008 and 0010 with every constraint named, and Rudra's line-by-line review
+  found nothing to change. Running Testcontainers through the same role script as Compose means
+  every IT, the older ones included, now connects as `ledger_app`, so the 35 schema ITs test the
+  real FR-4.1 boundary rather than a superuser. For the interface freeze, writing the under-lock
+  check order from ADR-0006 §3 and the exact SRS wording gave one order for all three operations.
+  [V1 PR #94](https://github.com/pranavg18/ledger-wallet-api/pull/94) ·
+  [Interfaces PR #98](https://github.com/pranavg18/ledger-wallet-api/pull/98)
 
 ## What did not work
 
@@ -53,6 +61,13 @@ The Stage 2 release checks are pending.
   be checked in GitHub's rendering.
   [ADR-0007 PR #43](https://github.com/pranavg18/ledger-wallet-api/pull/43) ·
   [ADR-0006 PR #65](https://github.com/pranavg18/ledger-wallet-api/pull/65)
+- **Aprajita’s workstream.** My laptop had no Docker and defaulted to Java 8, so I couldn't run
+  the ITs, the Compose path or `local-check` myself; CI was my only check, and my local-check run
+  is still outstanding. GitHub's Mermaid printed `\n` in class-diagram notes literally, which I
+  only saw after pushing. And shared files cost approvals: #69 conflicted with #82 in the
+  engineering-process MOC, and merging `main` to fix it dismissed Rudra's approval.
+  [Diagrams PR #68](https://github.com/pranavg18/ledger-wallet-api/pull/68) ·
+  [Brain-refine PR #69](https://github.com/pranavg18/ledger-wallet-api/pull/69)
 
 ## What we will change next stage
 
@@ -72,13 +87,19 @@ The Stage 2 release checks are pending.
   every PR.
   [Sequence diagrams PR #78](https://github.com/pranavg18/ledger-wallet-api/pull/78) ·
   [Brain notes PR #80](https://github.com/pranavg18/ledger-wallet-api/pull/80)
+- **Aprajita’s workstream.** Install Docker and JDK 21 before T3.1, so `./mvnw verify` and
+  `local-check` run on my machine before every push. Write the T3.1 round-trip IT first (post
+  through `LedgerPostingService`, then `HmacHashChainService` must find nothing), as Pranav
+  suggested on #98. Check diagrams in GitHub's preview before asking for review, and merge `main`
+  into PRs that touch shared notes right before requesting approval.
+  [Interfaces PR #98](https://github.com/pranavg18/ledger-wallet-api/pull/98)
 
 ## Team input
 
 Each teammate adds their own bullet under each of the three review headings.
 
 - [x] Tanuj confirmed his three review bullets.
-- [ ] Aprajita adds her bullets.
+- [x] Aprajita adds her bullets.
 - [x] Pranav adds his bullets.
 - [x] Rudra adds his bullets.
 
