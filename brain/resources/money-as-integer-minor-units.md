@@ -34,8 +34,11 @@ smallest unit** (paise, cents). Convert to a decimal string only for display.
 
 - `domain.Money` record: `long minorUnits` + `java.util.Currency`. It never accepts a `double`
   (ADR-0004).
-- DB columns for amounts and balances are `BIGINT`. A `CHECK (amount <> 0)` on entries and
-  `CHECK (balance >= 0)` on user wallets (NFR-INT-5) back up the code.
+- DB columns for amounts and balances are `BIGINT` (`amount_minor`, `balance_minor`, ADR-0005).
+  `CHECK (amount_minor <> 0)` on entries and `CHECK (user_id IS NULL OR balance_minor >= 0)` on
+  wallets (NFR-INT-5, BR-2) back up the code.
+- NFR-SEC-2 caps a request amount at 10¹² minor units, well below 2⁵³, so JavaScript clients read
+  every request amount exactly.
 - Tests (TQ-6): repeated small additions stay exact; a JSON payload with `10.5` is rejected with
   400; overflow throws; formatting follows the currency's fraction digits.
 

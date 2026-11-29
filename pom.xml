@@ -98,11 +98,23 @@
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
+                <!-- `./mvnw spring-boot:run` uses the local profile: fixed dev HMAC key (NFR-PORT-1) -->
+                <configuration>
+                    <profiles>
+                        <profile>local</profile>
+                    </profiles>
+                </configuration>
             </plugin>
             <!-- *Test classes run in `test` (surefire); *IT classes run in `verify` (failsafe) -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-failsafe-plugin</artifactId>
+                <!-- Integration tests use the local profile too: fixed dev HMAC key (NFR-PORT-1) -->
+                <configuration>
+                    <systemPropertyVariables>
+                        <spring.profiles.active>local</spring.profiles.active>
+                    </systemPropertyVariables>
+                </configuration>
             </plugin>
             <!-- Lint: `./mvnw spotless:check` fails on unformatted code, `./mvnw spotless:apply` fixes it -->
             <plugin>

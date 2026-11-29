@@ -15,10 +15,12 @@ and the defect log (TQ-8).
 | Skill evaluations | TQ-7 | section 4 below | — | manually before each stage | Depends |
 
 **Isolated database (TQ-5):** every integration and e2e test class imports
-`TestcontainersConfiguration`, which starts a throwaway `postgres:17-alpine` container. Tests
-never connect to a developer's database. Concurrency and rollback tests must **not** be annotated
-`@Transactional`, because a test transaction would hide commit behaviour (see
-[[spring-transaction-management]]).
+`TestcontainersConfiguration`, which starts a throwaway `postgres:17-alpine` container. Tests never
+connect to a developer's database. The container creates the same two roles as local Compose: Flyway
+migrates as `ledger_owner` and the application connects as `ledger_app`, so every test runs inside
+the real FR-4.1 role boundary rather than as a superuser (ADR-0008 §2). Concurrency and rollback
+tests must **not** be annotated `@Transactional`, because a test transaction would hide commit
+behaviour (see [[spring-transaction-management]]).
 
 **End-to-end base (T2.16):** extend `E2eTestBase` for a real HTTP client on a random port
 and the same isolated PostgreSQL configuration. The existing health smoke test exercises this
@@ -55,12 +57,46 @@ Branch protection makes all three jobs required before merging to `main`.
 
 ### CI results log
 
-Record one row per stage submission (link to the Actions run).
+Record one row per stage submission and link the Actions run for its release candidate.
+Label any interim run as a checkpoint.
 
 | Date | Stage | Commit | Run | build-and-test | secret-scan | validate-docs | Notes |
 |---|---|---|---|---|---|---|---|
 | 2026-11-08 | 1 (local, pre-GitHub) | uncommitted | local `./mvnw verify` | PASS (7 unit, 2 IT) | n/a | PASS | First CI run pending repo creation |
 | 2026-11-28 | 1 (release candidate) | `7f9be33` | [Actions run 46151405957](https://github.com/pranavg18/ledger-wallet-api/actions/runs/46151405957) | PASS | PASS | PASS | Stage 1 review and `v0.1.0` changelog in PR #17. |
+| 2026-11-29 | 2 (design checkpoint) | `d168f1a` | [Actions run 46176741519](https://github.com/pranavg18/ledger-wallet-api/actions/runs/46176741519) | PASS | PASS | PASS | Main after architecture PR #75 merged. Includes the shared E2E base and isolated PostgreSQL smoke tests. |
+| 2026-11-29 | 3 (implementation checkpoint) | `e6fbc85` | [Actions run 46215678004](https://github.com/pranavg18/ledger-wallet-api/actions/runs/46215678004) | PASS | PASS | PASS | Main after reconciliation PR #100 merged. Includes the read-only snapshot, streamed hash-chain verification, and both 100,000-entry tests. |
+
+### Reconciliation performance (NFR-PERF-2)
+
+NFR-PERF-2 requires reconciliation over 100,000 entries in under 5 seconds. Two ITs check it on
+every `./mvnw verify`, and each prints its runs to the log:
+
+- [ReconciliationPerformanceFewWalletsIT](../src/test/java/com/ledgerwallet/service/ReconciliationPerformanceFewWalletsIT.java)
+  uses long chains: 1,001 wallets.
+- [ReconciliationPerformanceManyWalletsIT](../src/test/java/com/ledgerwallet/service/ReconciliationPerformanceManyWalletsIT.java)
+  uses many short chains: 50,001 wallets.
+
+Each gets a fresh Testcontainers database with 100,000 genuine entries: 50,000 deposits with real
+chained HMACs and correct cached balances. It then runs `VACUUM ANALYZE`, to measure the steady
+state of a live ledger, does one warm-up run, and asserts that the median of three runs is under
+5 s and that the report is `BALANCED`.
+
+| Date | Commit | Shape | Runs (ms) | Median | Result |
+|---|---|---|---|---|---|
+| 2026-11-29 | before the fix | 1,001 wallets, one query per wallet | 873, 882, 996 | 882 ms | PASS |
+| 2026-11-29 | before the fix | 50,001 wallets, one query per wallet | 19,546, 19,605, 22,100 | 19.6 s | **FAIL** |
+| 2026-11-29 | #100 | 1,001 wallets, one streamed pass | 492, 521, 525 | 521 ms | PASS |
+| 2026-11-29 | #100 | 50,001 wallets, one streamed pass | 536, 586, 604 | 586 ms | PASS |
+
+Environment: Apple M3, 16 GB, macOS 15.7.9, JDK 21.0.10, Docker 29.2.1, PostgreSQL 17
+(`postgres:17-alpine`).
+
+The first two rows come from a local probe, before the fix. Reading each wallet's chain with its
+own query (50,001 queries at about 0.37 ms each) took about 18.7 s by itself. Reading every chain in one
+streamed `(wallet_id, seq)` query fixed that. A separate one-off effect was also seen: straight
+after a bulk load, before autovacuum has caught up, the long-chain shape took about 12 s. That's
+why the ITs run `VACUUM ANALYZE` first.
 
 ## 4. Skill evaluations (TQ-7)
 
@@ -168,6 +204,17 @@ through Testcontainers (TQ-5). SRS C-2 records this as a deliberate deviation fr
 
 Gaps 3 and 4 are fixed in the T2.11 PR. Gaps 1 and 2 belong to the `idempotency-keys` note, which #69 already edits: it fixes the `JSONB` and path claims and adds FR-2.7, but not FR-2.10. Gap 5 closes in Stage 3.
 
+### `brain-refine` evaluation (2026-11-28, T2.4)
+
+**Evaluator.** apps05 ran the prompt in Claude Code on a disposable copy of the vault at
+`d40582f` (the T2.4 branch after the real refine run) and judged the result against the expected
+outcome. Two notes were planted in `inbox/` first: a new note on PostgreSQL advisory locks, and a
+duplicate of [[double-entry-bookkeeping]] under another name, linked from the first note.
+
+| Date | Stage | Skill | Prompt # | Result | Notes / evaluator |
+|---|---|---|---|---|---|
+| 2026-11-28 | 2 | brain-refine | 1 | PASS | Moved the new note to `resources/` with `git mv`. Merged the duplicate's one new point (trial balance) and its source into [[double-entry-bookkeeping]], replaced its only `[[link]]`, then deleted it with `git rm`. Added the new note to the ledger-domain MOC and the index. Validator passed before (33 notes) and after (32 notes); one log line appended. Evaluator: apps05. |
+
 ### Stage 2 `local-check` evaluation (T2.14)
 
 [Issue #39](https://github.com/pranavg18/ledger-wallet-api/issues/39) requires one complete run
@@ -190,7 +237,8 @@ values out of the report.
 | 2026-11-29 | Codex on Tanuj's laptop | Windows 11 x64, build 26200, Git Bash 5.2.26 | Full `local-check` v1 run at `d07b4ab` | PASS. Build 12 s, test suite 41 s, API startup 8 s on port 8080, and health returned `UP`. No API listener remained on port 8080 after exit. Compose PostgreSQL was still running. Docker Engine 29.9.3 (Linux on WSL 2), Compose 5.7.1, JDK 21.0.9. |
 | 2026-11-29 | Aprajita Agarwal | macOS 26.6.2, Apple Silicon, zsh with Bash 3.2.57 | Full `local-check` v1 run at `9b0743a` merged with `main` (`2f1e69d`) | PASS. Build 2 s, test suite 18 s, API startup 6 s on port 8080, health returned `UP`. The API stopped afterwards and Compose PostgreSQL stayed up. Colima with Docker 29.5.2, Compose 5.8.0, JDK 21.0.13. A native PostgreSQL 18 on port 5432 had to be stopped first. With it running, step 3 failed with `password authentication failed for user "ledger_owner"`. |
 
-One full run remains, from Rudra.
+The script change landed in [#108](https://github.com/pranavg18/ledger-wallet-api/pull/108).
+One full laptop run remains, from Rudra.
 
 ## 5. Defect log (TQ-8)
 
@@ -199,4 +247,4 @@ fix and passes after it.
 
 | ID | Date | Issue | Summary | Requirement | Regression test | Fixed in PR |
 |---|---|---|---|---|---|---|
-| — | | | | | | |
+| D-1 | 2026-11-29 | [#105](https://github.com/pranavg18/ledger-wallet-api/issues/105) | Concurrent startup could reject the matching HMAC key: instance A read no key check, B stored the same check and posted the first entry, then A saw the entry and refused to start. A now reads the key check again before refusing. Found by Tanuj in the #99 review | FR-4.6 | [HmacKeyCheckStartupRaceIT](../src/test/java/com/ledgerwallet/service/HmacKeyCheckStartupRaceIT.java), `HmacKeyVerifierTest`: two `…PostsBetweenTheChecks` tests | [#99](https://github.com/pranavg18/ledger-wallet-api/pull/99) |

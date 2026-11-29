@@ -6,7 +6,12 @@ Each stage submission is tagged (`v0.1.0` = Stage 1, `v0.2.0` = Stage 2, `v0.3.0
 
 ## [Unreleased]
 
+### Changed
+- OpenAPI 3.1 contract documents the error catalogue and the decisions for Stage 3 drift checks (T2.12).
+
 ### Added
+- Flyway `V1` migration: the six ledger tables, every NFR-DB-2 constraint, append-only triggers,
+  and separate owner and runtime database roles, with integration tests for each (T2.3).
 - Issue-linked traceability for every SRS v1.3 requirement (T2.15).
 - Stage 2 deployment diagram for local development and the CI test environment (T2.13).
 - Development HMAC key handling in the `local-check` skill (T2.14).
