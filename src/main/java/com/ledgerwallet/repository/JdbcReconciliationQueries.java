@@ -7,6 +7,8 @@ import java.sql.SQLException;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Consumer;
+import org.springframework.jdbc.core.RowCallbackHandler;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -126,20 +128,34 @@ public class JdbcReconciliationQueries implements ReconciliationQueries {
    */
   @Override
   public List<StoredChainEntry> chainEntries(UUID walletId) {
-    return jdbc.sql(
-            """
-            SELECT e.id, e.wallet_id, e.seq, e.currency, e.amount_minor, e.hmac,
-                   t.id AS transaction_id, t.type, t.created_at, t.idempotency_key,
-                   t.description, t.reverses_transaction_id
-            FROM ledger_entries e
-            JOIN ledger_transactions t ON t.id = e.transaction_id
-            WHERE e.wallet_id = :walletId
-            ORDER BY e.seq
-            """)
+    return jdbc.sql(CHAIN_SELECT + " WHERE e.wallet_id = :walletId ORDER BY e.seq")
         .param("walletId", walletId)
         .query((rs, row) -> storedChainEntry(rs))
         .list();
   }
+
+  /**
+   * FR-5.5, NFR-PERF-2: every chain in one streamed query, in {@code (wallet_id, seq)} order, which
+   * the {@code UNIQUE (wallet_id, seq)} index serves. PostgreSQL streams rows in batches of {@value
+   * #CHAIN_FETCH_SIZE} because the caller's snapshot transaction is open.
+   */
+  @Override
+  public void forEachChainEntry(Consumer<StoredChainEntry> action) {
+    jdbc.sql(CHAIN_SELECT + " ORDER BY e.wallet_id, e.seq")
+        .withFetchSize(CHAIN_FETCH_SIZE)
+        .query((RowCallbackHandler) rs -> action.accept(storedChainEntry(rs)));
+  }
+
+  private static final int CHAIN_FETCH_SIZE = 2_000;
+
+  private static final String CHAIN_SELECT =
+      """
+      SELECT e.id, e.wallet_id, e.seq, e.currency, e.amount_minor, e.hmac,
+             t.id AS transaction_id, t.type, t.created_at, t.idempotency_key,
+             t.description, t.reverses_transaction_id
+      FROM ledger_entries e
+      JOIN ledger_transactions t ON t.id = e.transaction_id
+      """;
 
   private static StoredChainEntry storedChainEntry(ResultSet rs) throws SQLException {
     EntryHashInput input =
