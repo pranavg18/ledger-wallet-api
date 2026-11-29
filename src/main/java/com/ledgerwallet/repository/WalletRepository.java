@@ -40,10 +40,10 @@ public interface WalletRepository {
   Optional<Wallet> findById(UUID id);
 
   /**
-   * Returns every system funding account, one per supported currency (FR-1.7). Deposits need the ID
-   * for their currency, and responses mark those entries {@code systemAccount: true}.
+   * Returns the system funding account of {@code currency}, if it exists (FR-1.7). A deposit posts
+   * against it, and the startup initializer guarantees one per supported currency.
    */
-  List<Wallet> findSystemAccounts();
+  Optional<Wallet> findSystemAccount(Currency currency);
 
   /**
    * Locks every given wallet in one statement and returns its current row (ADR-0006 §2):

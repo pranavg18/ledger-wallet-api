@@ -128,7 +128,7 @@ their T2.16 PR.
 | `Clock` | repository | Aprajita | `Instant now()` (truncated to microseconds); `SystemClock` | every writer, the purge |
 | `IdGenerator` | repository | Aprajita | `UUID newV4()`, `UUID newV7()`; `RandomIdGenerator` (in-house v7) | services |
 | `UserRepository` | repository | Aprajita | `insert`, `findById` | `UserService` |
-| `WalletRepository` | repository | Aprajita | `insert`, `insertSystemAccountIfAbsent`, `findById`, `findSystemAccounts`, `lockForPosting(Set<UUID>)` (the only locking method, ADR-0006 §2), `updateBalance` | `WalletService`, `SystemAccountInitializer`, deposits, `LedgerPostingService` |
+| `WalletRepository` | repository | Aprajita | `insert`, `insertSystemAccountIfAbsent`, `findById`, `findSystemAccount(Currency)`, `lockForPosting(Set<UUID>)` (the only locking method, ADR-0006 §2), `updateBalance` | `WalletService`, `SystemAccountInitializer`, deposits, `LedgerPostingService` |
 | `LedgerRepository` | repository | Aprajita | `insert`, `findChainHead` (`max(seq)` and its `hmac`), `findReversalOf`, `findTransaction`, `findStatementPage` | posting, reversal, `GET /transactions/{id}`, the statement |
 | `LedgerPostingService` | service | Aprajita | `LedgerTransaction post(PostingCommand)` inside the caller's transaction; checks under the lock in this order: 404 for a client-named wallet, `CURRENCY_MISMATCH`, `ALREADY_REVERSED`, `INSUFFICIENT_FUNDS` | deposit, transfer, reversal |
 | `IdempotencyRepository` | repository | Rudra | try-lock key (`pg_try_advisory_xact_lock`), find by key, insert, delete older than | `IdempotencyService`, `IdempotencyPurgeJob` |
