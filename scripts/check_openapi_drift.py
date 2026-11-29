@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 
 import yaml
+from jsonschema import Draft202012Validator
 from openapi_spec_validator import OpenAPIV31SpecValidator, validate
 from openapi_spec_validator.validation.exceptions import OpenAPIValidationError
 
@@ -181,6 +182,30 @@ def check_local_references(value):
             check_local_references(child)
 
 
+def validate_problem_examples(document):
+    for path, item in document["paths"].items():
+        for method, operation_item in dereference(document, item).items():
+            if method not in HTTP_METHODS:
+                continue
+            for status, response in operation_item["responses"].items():
+                media = dereference(document, response).get("content", {}).get("application/problem+json")
+                if not media or not ("example" in media or media.get("examples")):
+                    continue
+                validator = Draft202012Validator(schema(document, media["schema"]))
+                examples = {"inline": media["example"]} if "example" in media else {
+                    name: dereference(document, example)["value"]
+                    for name, example in media["examples"].items()
+                }
+                for name, example in examples.items():
+                    label = f"{method.upper()} {path} {status} problem example {name}"
+                    error = next(validator.iter_errors(example), None)
+                    if error:
+                        raise ValueError(f"{label}: {error.message}")
+                    code = str(status)
+                    if code.isdigit() and example["status"] != int(code):
+                        raise ValueError(f"{label}: expected status {status}, got {example['status']}")
+
+
 def load_contract(path):
     document = yaml.safe_load(path.read_text(encoding="utf-8"))
     if not isinstance(document, dict) or not str(document.get("openapi", "")).startswith("3.1."):
@@ -191,6 +216,7 @@ def load_contract(path):
     except OpenAPIValidationError as error:
         location = "/".join(map(str, error.path)) or "document root"
         raise ValueError(f"{path}: invalid OpenAPI at {location}: {error.message}") from error
+    validate_problem_examples(document)
     return document
 
 

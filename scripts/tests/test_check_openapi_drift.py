@@ -1,6 +1,7 @@
 """Verify the client-visible comparisons requested by ADR-0012 (NFR-DOC-1)."""
 
 from copy import deepcopy
+import json
 from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
@@ -95,6 +96,22 @@ class OpenApiDriftTest(unittest.TestCase):
             contract = Path(folder) / "invalid.yaml"
             contract.write_text("openapi: 3.1.0\npaths: {}\n", encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "invalid OpenAPI.*info"):
+                load_contract(contract)
+
+    def test_rejects_a_problem_example_with_the_wrong_status(self):
+        self.generated["components"]["examples"]["VALIDATION_FAILED"]["value"]["status"] = 422
+        with TemporaryDirectory() as folder:
+            contract = Path(folder) / "wrong-status.json"
+            contract.write_text(json.dumps(self.generated), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "problem example.*expected status 400"):
+                load_contract(contract)
+
+    def test_rejects_a_validation_example_without_errors(self):
+        del self.generated["components"]["examples"]["VALIDATION_FAILED"]["value"]["errors"]
+        with TemporaryDirectory() as folder:
+            contract = Path(folder) / "missing-errors.json"
+            contract.write_text(json.dumps(self.generated), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "problem example.*errors"):
                 load_contract(contract)
 
     def test_rejects_external_references_before_validation(self):

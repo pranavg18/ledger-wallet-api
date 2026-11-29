@@ -78,7 +78,8 @@ checked-in contract to that generated description:
 python scripts/check_openapi_drift.py docs/openapi.yaml target/generated-openapi.json
 ```
 
-The comparator validates both documents as OpenAPI 3.1 before comparing them. It expands local
+The comparator validates both documents as OpenAPI 3.1 before comparing them. It checks
+documented problem examples against the response schema and HTTP status. It expands local
 references and checks public operations, parameters, request
 and response schemas, headers, media types and security. It reports missing and undocumented
 public operations and identifies the changed field. The docs CI job exercises the comparator
@@ -240,4 +241,4 @@ fix and passes after it.
 
 | ID | Date | Issue | Summary | Requirement | Regression test | Fixed in PR |
 |---|---|---|---|---|---|---|
-| — | | | | | | |
+| D-1 | 2026-11-29 | [#105](https://github.com/pranavg18/ledger-wallet-api/issues/105) | Concurrent startup could reject the matching HMAC key: instance A read no key check, B stored the same check and posted the first entry, then A saw the entry and refused to start. A now reads the key check again before refusing. Found by Tanuj in the #99 review | FR-4.6 | [HmacKeyCheckStartupRaceIT](../src/test/java/com/ledgerwallet/service/HmacKeyCheckStartupRaceIT.java), `HmacKeyVerifierTest`: two `…PostsBetweenTheChecks` tests | [#99](https://github.com/pranavg18/ledger-wallet-api/pull/99) |
