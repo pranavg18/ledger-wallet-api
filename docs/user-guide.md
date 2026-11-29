@@ -119,12 +119,95 @@ reversal with a reason, an admin token and a dedicated idempotency key (FR-4.2, 
 
 ### Reconciliation
 
-An admin runs the read-only reconciliation report (FR-5). Set `ADMIN_TOKEN` locally before using
-this example.
+An admin can check the whole ledger at any time (FR-5). Start the app with `ADMIN_TOKEN` set,
+and send the same value in `X-Admin-Token`:
 
 ```bash
 curl -s localhost:8080/api/v1/admin/reconciliation -H "X-Admin-Token: $ADMIN_TOKEN"
 ```
+
+The run reads one consistent snapshot of the database and changes nothing, so it's safe while
+transfers are running: a transfer that commits mid-run is either wholly in the report or wholly
+out of it (FR-5.1). In our tests it takes about half a second for 100,000 entries, against a 5 s budget
+(NFR-PERF-2). It checks that:
+
+- every currency's entries sum to zero, i.e. debits equal credits (FR-5.2);
+- every transaction's entries sum to zero (FR-5.3);
+- every wallet's cached `balanceMinor` equals the sum of its entries (FR-5.4);
+- every wallet's hash chain is intact, system accounts included (FR-5.5, FR-4.6).
+
+A successful run is always 200, whatever it found. The body's `status` is `BALANCED` when
+nothing was found and `DISCREPANCY` otherwise. It also has `checkedAt` (UTC), `counts` of
+transactions, entries and wallets, `totals` with each currency's `debitsMinor` and
+`creditsMinor`, and the `discrepancies` in check order:
+
+| `type` | `id` | `expectedMinor` / `expected` | `actualMinor` / `actual` |
+|---|---|---|---|
+| `CURRENCY_NOT_ZERO` | the currency code | `0` | the sum of all its entries |
+| `UNBALANCED_TRANSACTION` | the transaction ID | `0` | the sum of its entries |
+| `BALANCE_MISMATCH` | the wallet ID | the sum of its entries | the cached `balanceMinor` |
+| `HASH_CHAIN_BROKEN` | the entry ID | the recomputed HMAC (hex) | the stored HMAC (hex) |
+
+A request without the right token gets 401 `ADMIN_TOKEN_INVALID`, and every request does while
+`ADMIN_TOKEN` is unset. A client that won't accept JSON gets 406 `NOT_ACCEPTABLE`.
+
+A discrepancy means the database was changed outside the API, because the API only ever appends
+balanced, chained entries. Don't edit rows to make the report go away: the ledger tables are
+append-only, and the edit itself would be reported. Find out what changed and from where, and
+correct real mistakes with a reversal (FR-4.2).
+
+In Bruno, the **Reconciliation** folder has the request with the token, without it (401) and
+without accepting JSON (406). Set `adminToken` in the selected environment. It's a secret
+variable, so Bruno keeps its value on your machine and never writes it to the environment file.
+
+#### Seeing tamper detection locally
+
+This walkthrough edits the ledger the way someone with database owner access could, and shows
+that reconciliation catches it (FR-4.1, FR-4.6, FR-5). **Use it only on the local Compose
+database:** the edit can't be undone, so you'll delete the database afterwards.
+`ReconciliationTamperDetectionIT` runs these same steps on every build.
+
+1. Make at least one deposit, and run reconciliation: it is `BALANCED`.
+2. Open `psql` in the database container as the table owner, and pick an entry:
+
+   ```bash
+   docker compose exec postgres psql -U ledger_owner -d ledger
+   ```
+
+   ```sql
+   SELECT id, wallet_id, seq, amount_minor FROM ledger_entries ORDER BY wallet_id, seq;
+   ```
+
+3. Try to change that entry. The append-only trigger rejects it, even for the owner:
+
+   ```sql
+   UPDATE ledger_entries SET amount_minor = amount_minor + 100 WHERE id = '<entryId>';
+   -- ERROR:  ledger table ledger_entries is append-only: UPDATE rejected
+   ```
+
+4. Now do what only the owner or a superuser can: switch the trigger off, make the edit, and
+   switch it back on, in one transaction:
+
+   ```sql
+   BEGIN;
+   ALTER TABLE ledger_entries DISABLE TRIGGER ledger_entries_reject_update_delete;
+   UPDATE ledger_entries SET amount_minor = amount_minor + 100 WHERE id = '<entryId>';
+   ALTER TABLE ledger_entries ENABLE ALWAYS TRIGGER ledger_entries_reject_update_delete;
+   COMMIT;
+   ```
+
+5. Run reconciliation again. It is `DISCREPANCY`, and the one edited row shows up four times:
+   - `CURRENCY_NOT_ZERO` for the entry's currency, with `actualMinor` 100;
+   - `UNBALANCED_TRANSACTION` for its transaction, with `actualMinor` 100;
+   - `BALANCE_MISMATCH` for its wallet: the entries now sum to 100 more than the cached balance;
+   - `HASH_CHAIN_BROKEN` for that entry: its stored HMAC no longer matches its content, and
+     without `LEDGER_HMAC_KEY` nobody can compute a matching one.
+6. Delete the database with `docker compose down -v`. The next `./mvnw spring-boot:run` starts a
+   fresh one.
+
+Editing only a cached balance, which the application's own role is allowed to do
+(`UPDATE wallets SET balance_minor = balance_minor + 1 WHERE id = '<walletId>'`), shows up as a
+single `BALANCE_MISMATCH`.
 
 ### Bruno collection
 
