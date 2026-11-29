@@ -80,8 +80,8 @@ What each part does:
 | `IdempotencyKeyInterceptor` | api | Validates the `Idempotency-Key` header on the three money-moving `POST`s, before the body is read | ADR-0007, ADR-0010 §4 |
 | Controllers | api | Map HTTP to a service call and back. No logic, no transactions | NFR-MNT-1 |
 | `GlobalExceptionHandler`, `ProblemResponseWriter`, `ProblemType` | api | Turn every failure into a catalogued RFC 9457 problem. `ProblemType` maps each `ErrorCode` to its status, title and type | ADR-0010 §6 |
-| `RetryOnConcurrencyFailure` | service | Retries `40001`/`40P01` up to 3 times, outside the transaction, then 503 | ADR-0006 §4 |
-| `IdempotencyService` | service | Opens the READ COMMITTED transaction, takes the key lock, looks up the key, runs the action in a savepoint, stores the response | ADR-0007 |
+| `RetryOnConcurrencyFailure` | service | Rudra | `<T> execute(Supplier<T> work)` retries a whole unit of work in a fresh transaction (FR-3.4) | money-moving controllers |
+| `IdempotencyService` | service | Rudra | `execute(key, fingerprint, action)` returns `Result(Response, replayed)`; action supplies exact status, content type and body | money-moving controllers |
 | `DepositService`, `TransferService`, `ReversalService` | service | Check what needs no rows, build a `PostingCommand`, call the posting engine | FR-1.6, FR-2, FR-4 |
 | `LedgerPostingService` | service | Locks every wallet in one ordered statement, checks under the lock, assigns `seq`, calls `EntryHasher`, writes entries and balances | ADR-0005, ADR-0006 §3, ADR-0008 §6 |
 | `UserService`, `WalletService` | service | Users, wallets, the statement and balance reads | FR-1 |
@@ -125,12 +125,12 @@ their T2.16 PR.
 
 | Interface | Package | Owner | Main methods | Used by |
 |---|---|---|---|---|
-| `Clock` | repository | Aprajita | `Instant now()` (truncated to microseconds) | every writer, the purge |
-| `IdGenerator` | repository | Aprajita | `UUID newV4()`, `UUID newV7()` | services |
-| `UserRepository` | repository | Aprajita | insert, find by ID | `UserService` |
-| `WalletRepository` | repository | Aprajita | insert, find by ID, `lockForPosting(Set<UUID>)` (the only locking method, ADR-0006 §2), update balance | `WalletService`, `LedgerPostingService` |
-| `LedgerRepository` | repository | Aprajita | insert transaction and entries, chain head (`max(seq)` and its `hmac`), entries for a transaction, statement page | posting, reversal, `GET /transactions/{id}` |
-| `LedgerPostingService` | service | Aprajita | `post(PostingCommand)` inside the caller's transaction | deposit, transfer, reversal |
+| `Clock` | repository | Aprajita | `Instant now()` (truncated to microseconds); `SystemClock` | every writer, the purge |
+| `IdGenerator` | repository | Aprajita | `UUID newV4()`, `UUID newV7()`; `RandomIdGenerator` (in-house v7) | services |
+| `UserRepository` | repository | Aprajita | `insert`, `findById` | `UserService` |
+| `WalletRepository` | repository | Aprajita | `insert`, `insertSystemAccountIfAbsent`, `findById`, `findSystemAccount(Currency)`, `lockForPosting(Set<UUID>)` (the only locking method, ADR-0006 §2), `updateBalance` | `WalletService`, `SystemAccountInitializer`, deposits, `LedgerPostingService` |
+| `LedgerRepository` | repository | Aprajita | `insert`, `findChainHead` (`max(seq)` and its `hmac`), `findReversalOf`, `findTransaction`, `findStatementPage` | posting, reversal, `GET /transactions/{id}`, the statement |
+| `LedgerPostingService` | service | Aprajita | `LedgerTransaction post(PostingCommand)` inside the caller's transaction; checks under the lock in this order: 404 for a client-named wallet, `CURRENCY_MISMATCH`, `ALREADY_REVERSED`, `CANNOT_REVERSE_REVERSAL`, `INSUFFICIENT_FUNDS` | deposit, transfer, reversal |
 | `IdempotencyRepository` | repository | Rudra | `tryLock(key)`, `findByKey(key)`, `insert(record)`, `deleteOlderThan(cutoff)` | `IdempotencyService`, `IdempotencyPurgeJob` |
 | `IdempotencyService` | service | Rudra | `execute(key, fingerprint, action)` returns `Result(Response, replayed)`; action supplies exact status, content type and body | money-moving controllers |
 | `RetryOnConcurrencyFailure` | service | Rudra | `<T> execute(Supplier<T> work)` retries a whole unit of work in a fresh transaction (FR-3.4) | money-moving controllers |
@@ -159,8 +159,8 @@ in T2.6 draw these same steps. The order of the error checks is ADR-0010 §4.
 6. **`IdempotencyService`**: begins the READ COMMITTED transaction, tries the key lock through
    `IdempotencyRepository` (`pg_try_advisory_xact_lock`, 409 if held), then looks up the key, which either replays the
    stored response or gives 422 on a different fingerprint, and sets a savepoint (ADR-0007 §3).
-7. **Use-case service** (`TransferService`, …): checks that need no rows (`SAME_WALLET`), then
-   builds the `PostingCommand`.
+7. **Use-case service** (`TransferService`, …): builds the `PostingCommand`. The transfer factory
+   runs the one check that needs no rows, `SAME_WALLET`.
 8. **`LedgerPostingService`**: `lockForPosting` (one `SELECT … ORDER BY id FOR UPDATE`), the
    business checks under the lock in the SRS order, `seq = max(seq) + 1`, the previous `hmac`,
    `EntryHasher`, then inserting the transaction and entries and updating balances
@@ -318,9 +318,10 @@ Constraints the diagram can't show:
 ### Domain model
 
 The `domain` package holds the ledger's rules as plain Java records, with no SQL or HTTP
-(NFR-MNT-1). `Money` already exists ([ADR-0004](adr/0004-integer-minor-units-for-money.md));
-`LedgerTransaction`, `Entry`, `TransactionType` and `Wallet` are the shapes T3.1 implements, and
-T2.16 freezes the interfaces that use them. [Mermaid source](diagrams/class-domain.mmd)
+(NFR-MNT-1). `Money` is [ADR-0004](adr/0004-integer-minor-units-for-money.md). T2.16 added
+`LedgerTransaction`, `Entry`, `TransactionType`, `Wallet` and `PostingCommand`, whose constructors
+reject anything that breaks a ledger rule, and `LedgerPostingService` (T3.1) writes them.
+[Mermaid source](diagrams/class-domain.mmd)
 
 ```mermaid
 classDiagram
@@ -378,7 +379,31 @@ classDiagram
         +apply(Money) Wallet
     }
 
+    class PostingCommand {
+        <<record>>
+        +TransactionType type
+        +List~Leg~ legs
+        +String description
+        +String idempotencyKey
+        +UUID reversesTransactionId
+        +deposit(UUID, UUID, Money, String, String)$ PostingCommand
+        +transfer(UUID, UUID, Money, String, String)$ PostingCommand
+        +reversal(LedgerTransaction, String, String)$ PostingCommand
+        +walletIds() Set~UUID~
+    }
+
+    class Leg {
+        <<record>>
+        +UUID walletId
+        +Money amount
+        +boolean namedByClient
+    }
+
     LedgerTransaction "1" *-- "2..*" Entry : entries
+    PostingCommand "1" *-- "2..*" Leg : legs
+    PostingCommand --> TransactionType : type
+    Leg --> Money : amount
+    PostingCommand ..> LedgerTransaction : posted as
     LedgerTransaction --> TransactionType : type
     LedgerTransaction "0..1" ..> "0..1" LedgerTransaction : reverses
     Entry --> Money : amount
@@ -388,6 +413,7 @@ classDiagram
     note for LedgerTransaction "Entries sum to zero per currency (NFR-INT-1).<br>reversesTransactionId is set only on a REVERSAL.<br>createdAt is truncated to microseconds (ADR-0008)."
     note for Entry "amount is signed and never zero (TBD-2).<br>seq and hmac are set by the posting engine<br>under the wallet lock (ADR-0006, ADR-0008)."
     note for Wallet "apply rejects a negative balance<br>unless userId is null (NFR-INT-5, BR-2)."
+    note for PostingCommand "Legs balance per currency (NFR-INT-1).<br>transfer() rejects SAME_WALLET before any lock.<br>Every other check runs in the engine, under the lock."
 ```
 
 - **`Money`** is the only type that carries an amount. Arithmetic is overflow-checked and never

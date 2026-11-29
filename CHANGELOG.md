@@ -15,6 +15,17 @@ Each stage submission is tagged (`v0.1.0` = Stage 1, `v0.2.0` = Stage 2, `v0.3.0
   advisory locking, transactional replay and 24-hour purge, with unit and integration coverage
   (FR-2.2 to FR-2.7, FR-2.10).
 - T2.16 idempotency repository, service and retry contracts (FR-2.2 to FR-2.7, FR-2.10, FR-3.4).
+- `GET /api/v1/transactions/{id}` with every entry and the `systemAccount` flag, and the deposit
+  service behind the upcoming `POST /api/v1/deposits` (T3.7, partial).
+- Posting engine (T3.1): `DefaultLedgerPostingService` locks every wallet in one ordered statement,
+  runs the FR-2.9 and FR-4.3/4.4 checks under the lock, chains each entry's HMAC and writes the
+  transaction, entries and balances in the caller's transaction.
+- Users and wallets (T3.6): create a user and a wallet, read a wallet's cached balance, page its
+  entries with an opaque cursor, and system funding accounts created at startup and hidden from
+  the API. JDBC implementations of the user, wallet and ledger repositories.
+- Interface freeze for the posting engine (T2.16): `LedgerPostingService`, `PostingCommand`, the ledger
+  model (`LedgerTransaction`, `Entry`, `Wallet`, `User`, `BalancingRule`), the user, wallet and ledger
+  repositories, and `Clock` and `IdGenerator` with their implementations, including an in-house UUID v7.
 - Flyway `V1` migration: the six ledger tables, every NFR-DB-2 constraint, append-only triggers,
   and separate owner and runtime database roles, with integration tests for each (T2.3).
 - Issue-linked traceability for every SRS v1.3 requirement (T2.15).
