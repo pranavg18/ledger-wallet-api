@@ -38,6 +38,24 @@ class ApiDocumentationE2EIT extends E2eTestBase {
   }
 
   @Test
+  void generatedReconciliationDeclaresTheAdminTokenHeader() {
+    http.get()
+        .uri("/v3/api-docs")
+        .exchange()
+        .expectStatus()
+        .isOk()
+        .expectBody()
+        .jsonPath("$.paths['/api/v1/admin/reconciliation'].get.security[0].AdminToken")
+        .isArray()
+        .jsonPath("$.components.securitySchemes.AdminToken.type")
+        .isEqualTo("apiKey")
+        .jsonPath("$.components.securitySchemes.AdminToken.in")
+        .isEqualTo("header")
+        .jsonPath("$.components.securitySchemes.AdminToken.name")
+        .isEqualTo("X-Admin-Token");
+  }
+
+  @Test
   void generatedOpenApiIncludesThePublicHealthEndpoint() throws IOException {
     byte[] document =
         http.get()
