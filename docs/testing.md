@@ -238,7 +238,15 @@ values out of the report.
 | 2026-11-29 | Aprajita Agarwal | macOS 26.6.2, Apple Silicon, zsh with Bash 3.2.57 | Full `local-check` v1 run at `9b0743a` merged with `main` (`2f1e69d`) | PASS. Build 2 s, test suite 18 s, API startup 6 s on port 8080, health returned `UP`. The API stopped afterwards and Compose PostgreSQL stayed up. Colima with Docker 29.5.2, Compose 5.8.0, JDK 21.0.13. A native PostgreSQL 18 on port 5432 had to be stopped first. With it running, step 3 failed with `password authentication failed for user "ledger_owner"`. |
 
 The script change landed in [#108](https://github.com/pranavg18/ledger-wallet-api/pull/108).
-One full laptop run remains, from Rudra.
+A Windows follow-up against merged [main at 46a5902](https://github.com/pranavg18/ledger-wallet-api/commit/46a59021c0c945f1722162ae6416446aacf4787c)
+passed with Git Bash, JDK 21.0.9 and Docker 29.9.3, with no key supplied in the shell.
+Build took 27 s, Maven verification took 93 s (218 tests passed), and startup took 12 s
+on port 18097. The health request returned UP, the API listener closed, and the
+disposable Compose database was removed. This verifies the merged script on Tanuj's laptop.
+
+One full laptop run remains, from Rudra. For that run, record the checkout SHA, OS,
+shell, JDK and Docker versions, each step's outcome, and whether the API listener stopped.
+The [local-check instructions](../.claude/skills/local-check/SKILL.md) give the run command.
 
 ## 5. Defect log (TQ-8)
 
