@@ -49,6 +49,21 @@ on the release candidate below.
 
 A follow-up on the actual [main merge commit 81b1e40](https://github.com/pranavg18/ledger-wallet-api/commit/81b1e400abe8eacb6b9820da5c52c0ff545097e3) also passed with no HMAC key configured in the shell. Build took 16 s, verification 85 s, and packaged startup 9 s. Health returned UP on port 18097. The API listener stopped and the disposable database was removed.
 
+The Windows preflight on [main at 46a5902](https://github.com/pranavg18/ledger-wallet-api/commit/46a59021c0c945f1722162ae6416446aacf4787c)
+used Git Bash, JDK 21.0.9, Docker 29.9.3 and the default development HMAC key. Build,
+Maven verification and startup took 27 s, 93 s and 12 s. Health returned UP on port
+18097, the API listener closed, and the disposable Compose resources were removed.
+
+## Reconciliation rehearsal
+
+On main at [9a5153e](https://github.com/pranavg18/ledger-wallet-api/commit/9a5153e084816299c4cd49ff06417221f587fa30),
+Windows and a disposable PostgreSQL database verified the HTTP reconciliation step. The
+request without a token returned 401 with `WWW-Authenticate`. A valid token with
+`Accept: application/json` returned 200 BALANCED with zero entries and no discrepancies.
+With `Accept: text/plain`, the same token returned 406. See the
+[live reconciliation evidence](testing.md#live-reconciliation-rehearsal-fr-5).
+Repeat the Bruno flow on the release candidate after posting deposits and transfers.
+
 ## Rehearsal record
 
 | Date | Candidate SHA | Demonstrated checks and evidence | Follow-ups |
