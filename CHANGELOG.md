@@ -10,6 +10,8 @@ Each stage submission is tagged (`v0.1.0` = Stage 1, `v0.2.0` = Stage 2, `v0.3.0
 - OpenAPI 3.1 contract documents the error catalogue and the decisions for Stage 3 drift checks (T2.12).
 
 ### Added
+- Ledger integrity test (T3.14): a seeded random mix of deposits, transfers and reversals checked
+  step by step against a reference model and a full reconciliation.
 - `GET /api/v1/transactions/{id}` with every entry and the `systemAccount` flag, and the deposit
   service behind the upcoming `POST /api/v1/deposits` (T3.7, partial).
 - Posting engine (T3.1): `DefaultLedgerPostingService` locks every wallet in one ordered statement,
