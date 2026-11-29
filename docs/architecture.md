@@ -132,7 +132,7 @@ their T2.16 PR.
 | `LedgerRepository` | repository | Aprajita | insert transaction and entries, chain head (`max(seq)` and its `hmac`), entries for a transaction, statement page | posting, reversal, `GET /transactions/{id}` |
 | `LedgerPostingService` | service | Aprajita | `post(PostingCommand)` inside the caller's transaction | deposit, transfer, reversal |
 | `IdempotencyRepository` | repository | Rudra | try-lock key (`pg_try_advisory_xact_lock`), find by key, insert, delete older than | `IdempotencyService`, `IdempotencyPurgeJob` |
-| `IdempotencyService` | service | Rudra | `execute(key, fingerprint, action)` | money-moving controllers |
+| `IdempotencyService` | service | Rudra | `execute(key, fingerprint, action)` returns `Result(Response, replayed)`; action supplies exact status, content type and body | money-moving controllers |
 | `RetryOnConcurrencyFailure` | service | Rudra | runs a unit of work with the FR-3.4 retries | money-moving controllers |
 | `EntryHasher` | domain | Pranav | `hash(entry, transaction, previousHash)` | `LedgerPostingService`, `HashChainService` |
 | `HashChainService` | service | Pranav | `verify(walletId)` → discrepancies | `ReconciliationService` |

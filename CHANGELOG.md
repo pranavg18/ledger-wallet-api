@@ -10,6 +10,8 @@ Each stage submission is tagged (`v0.1.0` = Stage 1, `v0.2.0` = Stage 2, `v0.3.0
 - OpenAPI 3.1 contract documents the error catalogue and the decisions for Stage 3 drift checks (T2.12).
 
 ### Added
+- T2.16 `IdempotencyService` contract for executing or replaying money-moving responses
+  (FR-2.2 to FR-2.7, FR-2.10).
 - Flyway `V1` migration: the six ledger tables, every NFR-DB-2 constraint, append-only triggers,
   and separate owner and runtime database roles, with integration tests for each (T2.3).
 - Issue-linked traceability for every SRS v1.3 requirement (T2.15).
