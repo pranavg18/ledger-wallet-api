@@ -47,10 +47,34 @@ public class HmacHashChainService implements HashChainService {
 
   @Override
   public List<Discrepancy> verify(UUID walletId) {
-    List<Discrepancy> broken = new ArrayList<>();
-    byte[] previous = EntryHasher.genesis();
-    long expectedSeq = 1;
-    for (StoredChainEntry entry : queries.chainEntries(walletId)) {
+    Walker walker = new Walker();
+    queries.chainEntries(walletId).forEach(walker::accept);
+    return walker.broken;
+  }
+
+  @Override
+  public List<Discrepancy> verifyAll() {
+    Walker walker = new Walker();
+    queries.forEachChainEntry(walker::accept);
+    return walker.broken;
+  }
+
+  /**
+   * Walks entries grouped by wallet and in {@code seq} order, restarting from the starting hash
+   * whenever the wallet changes. Both {@code verify} methods share it, so they can't disagree.
+   */
+  private final class Walker {
+    private final List<Discrepancy> broken = new ArrayList<>();
+    private UUID wallet;
+    private byte[] previous;
+    private long expectedSeq;
+
+    void accept(StoredChainEntry entry) {
+      if (!entry.input().walletId().equals(wallet)) {
+        wallet = entry.input().walletId();
+        previous = EntryHasher.genesis();
+        expectedSeq = 1;
+      }
       byte[] stored = asStoredHash(entry.storedHmac());
       byte[] recomputed = hasher.hash(entry.input(), previous);
       boolean sequenceOk = entry.input().seq() == expectedSeq;
@@ -63,7 +87,6 @@ public class HmacHashChainService implements HashChainService {
       previous = stored;
       expectedSeq = entry.input().seq() + 1;
     }
-    return broken;
   }
 
   /** The stored HMAC, or 32 zero bytes if it is missing or the wrong length. */
