@@ -77,7 +77,8 @@ not just empty ones. FR-4.6 doesn't ask for that, so it needs an SRS change firs
   Reconciliation is a full scan anyway, and per-wallet chains keep each walk short, so a history
   tree isn't worth it for 1.0.
 - **Secrets (NFR-SEC-3, NFR-PORT-1).** The real key only comes from the environment. The fixed dev
-  and test key must be clearly non-secret and allowlisted in gitleaks.
+  and test key must be clearly non-secret. A value made only of words and hyphens passes gitleaks'
+  default rules, so the secret scan needs no exception for it (ADR-0008 §5).
 - **Proposal, not a requirement: a minimum key length.** RFC 2104 recommends a key at least as long
   as the hash output, so `LEDGER_HMAC_KEY` would need 32 random bytes and the startup check would
   reject shorter keys. FR-4.6 only refuses an unset, empty or changed key, so this needs an SRS
