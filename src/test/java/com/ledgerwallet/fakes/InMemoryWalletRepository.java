@@ -44,8 +44,10 @@ public class InMemoryWalletRepository implements WalletRepository {
   }
 
   @Override
-  public List<Wallet> findSystemAccounts() {
-    return wallets.values().stream().filter(Wallet::isSystemAccount).toList();
+  public Optional<Wallet> findSystemAccount(Currency currency) {
+    return wallets.values().stream()
+        .filter(w -> w.isSystemAccount() && w.currency().equals(currency))
+        .findFirst();
   }
 
   @Override

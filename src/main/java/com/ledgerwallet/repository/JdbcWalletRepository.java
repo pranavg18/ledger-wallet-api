@@ -84,10 +84,12 @@ public class JdbcWalletRepository implements WalletRepository {
   }
 
   @Override
-  public List<Wallet> findSystemAccounts() {
-    return jdbc.sql("SELECT " + COLUMNS + " FROM wallets WHERE user_id IS NULL ORDER BY currency")
+  public Optional<Wallet> findSystemAccount(Currency currency) {
+    return jdbc.sql(
+            "SELECT " + COLUMNS + " FROM wallets WHERE user_id IS NULL AND currency = :currency")
+        .param("currency", currency.getCurrencyCode())
         .query((rs, row) -> wallet(rs))
-        .list();
+        .optional();
   }
 
   @Override

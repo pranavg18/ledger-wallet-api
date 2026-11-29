@@ -3,6 +3,7 @@ package com.ledgerwallet.e2e;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ledgerwallet.repository.WalletRepository;
+import java.util.Currency;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -120,7 +121,7 @@ class UsersAndWalletsE2eIT extends E2eTestBase {
   /** FR-1.7: system accounts and unknown IDs are 404 WALLET_NOT_FOUND; bad UUIDs are 400. */
   @Test
   void hidesSystemAccounts() {
-    UUID system = wallets.findSystemAccounts().getFirst().id();
+    UUID system = wallets.findSystemAccount(Currency.getInstance("INR")).orElseThrow().id();
 
     for (UUID id : new UUID[] {system, UUID.randomUUID()}) {
       http.get()

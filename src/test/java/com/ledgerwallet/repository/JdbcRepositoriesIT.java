@@ -24,6 +24,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
@@ -41,6 +42,7 @@ class JdbcRepositoriesIT {
   @Autowired LedgerRepository ledger;
   @Autowired IdGenerator ids;
   @Autowired TransactionTemplate transactions;
+  @Autowired JdbcClient jdbc;
 
   /** FR-1.1: a user reads back exactly, and the same email in another case is a 409. */
   @Test
@@ -76,16 +78,31 @@ class JdbcRepositoriesIT {
    */
   @Test
   void systemAccountsExistOncePerSupportedCurrency() {
-    assertThat(wallets.findSystemAccounts())
-        .extracting(w -> w.currency().getCurrencyCode())
-        .contains("INR", "USD", "EUR");
+    for (String code : new String[] {"INR", "USD", "EUR"}) {
+      Wallet system = wallets.findSystemAccount(Currency.getInstance(code)).orElseThrow();
+      assertThat(system.isSystemAccount()).isTrue();
+      assertThat(system.currency().getCurrencyCode()).isEqualTo(code);
+    }
+    Wallet inr = wallets.findSystemAccount(Currency.getInstance("INR")).orElseThrow();
 
     assertThat(wallets.insertSystemAccountIfAbsent(ids.newV4(), Currency.getInstance("INR"), AT))
         .isFalse();
-    assertThat(
-            wallets.findSystemAccounts().stream()
-                .filter(w -> w.currency().getCurrencyCode().equals("INR")))
-        .hasSize(1);
+    assertThat(wallets.findSystemAccount(Currency.getInstance("INR"))).contains(inr);
+  }
+
+  /**
+   * TQ-8 regression: a system account in a code the JVM doesn't know (other ITs create {@code Q*}
+   * ones in this shared database) must not break the lookup of a supported currency's account.
+   */
+  @Test
+  void unknownCurrencySystemAccountsDontBreakTheLookup() {
+    jdbc.sql(
+            "INSERT INTO wallets (id, user_id, currency, created_at)"
+                + " VALUES (:id, NULL, 'QZZ', now()) ON CONFLICT DO NOTHING")
+        .param("id", ids.newV4())
+        .update();
+
+    assertThat(wallets.findSystemAccount(Currency.getInstance("EUR"))).isPresent();
   }
 
   /** ADR-0006 §2: one statement locks every wallet, in PostgreSQL's order; then balances update. */

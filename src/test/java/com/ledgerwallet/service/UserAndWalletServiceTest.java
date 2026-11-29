@@ -19,6 +19,7 @@ import com.ledgerwallet.fakes.InMemoryWalletRepository;
 import com.ledgerwallet.fakes.SequentialIdGenerator;
 import com.ledgerwallet.service.WalletService.StatementPage;
 import java.time.Instant;
+import java.util.Currency;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -81,14 +82,13 @@ class UserAndWalletServiceTest {
     initializer.afterPropertiesSet();
     initializer.afterPropertiesSet();
 
-    List<Wallet> system = walletRepo.findSystemAccounts();
-    assertThat(system)
-        .extracting(w -> w.currency().getCurrencyCode())
-        .containsExactly("INR", "USD");
-    assertThatThrownBy(() -> wallets.getWallet(system.getFirst().id()))
+    Wallet inr = walletRepo.findSystemAccount(Currency.getInstance("INR")).orElseThrow();
+    assertThat(walletRepo.findSystemAccount(Currency.getInstance("USD"))).isPresent();
+    assertThat(inr.isSystemAccount()).isTrue();
+    assertThatThrownBy(() -> wallets.getWallet(inr.id()))
         .isInstanceOfSatisfying(
             DomainException.class, e -> assertThat(e.code()).isEqualTo(ErrorCode.WALLET_NOT_FOUND));
-    assertThatThrownBy(() -> wallets.statement(system.getFirst().id(), Long.MAX_VALUE, 10))
+    assertThatThrownBy(() -> wallets.statement(inr.id(), Long.MAX_VALUE, 10))
         .isInstanceOf(DomainException.class);
   }
 
