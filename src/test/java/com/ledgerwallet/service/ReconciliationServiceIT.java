@@ -75,8 +75,9 @@ class ReconciliationServiceIT {
 
     assertThat(report.discrepancies()).isEmpty();
     assertThat(report.status()).isEqualTo(Status.BALANCED);
-    assertThat(report.counts()).isEqualTo(new LedgerCounts(2, 4, 3));
-    assertThat(report.totals()).containsExactly(new CurrencyTotal("INR", 1_300, 1_300));
+    assertThat(report.counts()).isEqualTo(new ReconciliationReport.Counts(2, 4, 3));
+    assertThat(report.totals())
+        .containsExactly(new ReconciliationReport.Total("INR", 1_300, 1_300));
     assertThat(report.checkedAt()).isEqualTo(NOW);
   }
 
