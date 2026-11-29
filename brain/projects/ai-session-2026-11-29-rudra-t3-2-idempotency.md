@@ -20,16 +20,17 @@ requirements: [FR-2.5, FR-2.6]
 - Asserted that the advisory-lock integration test runs as `ledger_app` and updated FR-2.5/FR-2.6 traceability evidence.
 - Updated the storage rule: only returned 201 responses are stored directly; thrown domain rejections are rendered and stored only when `IdempotencyService.isStored` accepts their code, after savepoint rollback.
 - Resolved the conflict with #104 by keeping both AI-session log entries.
+- Fixed #107's missing `StoredResponseRenderer` bean by adding the API renderer over the shared RFC 9457 problem writer, with integration coverage for business and validation failures.
 
 ## What worked
 
 - The returned-status regression test failed for 404/409/422 before the fix; the focused service tests passed afterward.
 - `./mvnw.cmd -q -DskipITs verify` passed. Script tests passed (5), the skill validator passed (5 skills), and the brain validator passed (42 notes).
+- After Docker Desktop was installed, `./mvnw.cmd verify` passed with Docker-backed integration tests (106 ITs) and Spotless; all three Python validators passed.
 
 ## What remains
 
-- Docker-backed integration tests remain for CI; local verification skipped ITs while Docker is unavailable.
-- The API renderer bean and drift test are pending Pranav's follow-up after #104 merges. Its 201 response should use Aprajita's `TransactionView` so `systemAccount` flags match `GET /transactions/{id}`.
+- Pranav's `ErrorCode` drift test remains in T3.3. The T3.8 success renderer in #121 uses Aprajita's `TransactionView` for the 201 system-account flags; it still depends on #103's contract being integrated.
 - HTTP replay/no-double-post coverage remains with T3.8/T3.9; the live in-flight duplicate scenario remains with T3.12.
 
 ## Human review
@@ -39,5 +40,5 @@ requirements: [FR-2.5, FR-2.6]
 
 ## Follow-ups
 
-- After approved #104 merges, retarget/sync #107 to `main`, push the service follow-up and renderer integration, rerun CI, and wait for Pranav's approval.
+- #104 has merged. The renderer fix is on #107; rerun CI and wait for Pranav's approval.
 - Keep issue #47 open until the PR is approved and merged.
