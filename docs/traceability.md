@@ -23,6 +23,10 @@ with the FR-5 and TQ-3 links below found one row and an issue link for each of t
 109 SRS IDs. All local file links resolved. 33 rows still lacked a PR link, and 86
 rows still listed planned or pending verification.
 
+At [main 8054766](https://github.com/pranavg18/ledger-wallet-api/commit/805476641bb4441f631e914206360499649bca41),
+after #124 merged, 32 rows lacked a PR link and 83 still listed planned or pending
+verification. The earlier figures describe the audit with only FR-5 and TQ-3 updated.
+
 Repeat the audit on the release candidate. For every requirement, check that the evidence
 points to the landed change, its tests or recorded verification, and the applicable ADR,
 skill or brain note. Record the release candidate and resolved gaps in the Stage 4 review

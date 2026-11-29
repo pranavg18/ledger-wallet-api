@@ -67,8 +67,9 @@ Each transfer has a fresh idempotency key. The timer covers the HTTP request and
 response, excluding setup and warm-up. A non-201 response, replay or incomplete run
 invalidates the measurement. The pass threshold is nearest-rank p95 strictly below 200 ms.
 
-Record the commit, CPU, RAM, operating system, JDK, Docker and PostgreSQL versions, sample
-count and measured p95 in the table after running against the implemented API.
+After running against the implemented API, record the commit, CPU, RAM, operating system,
+JDK, Docker and PostgreSQL versions, effective HikariCP maximum pool size, sample count, and
+measured p95. The pool size matters because clients can wait for a database connection.
 
 | Date | Commit | Laptop and software | Timed samples | Transfer p95 | Result |
 |---|---|---|---|---|---|
