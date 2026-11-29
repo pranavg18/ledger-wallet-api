@@ -1,0 +1,4 @@
+# Local runs and tests only (NFR-PORT-1). Activated by `./mvnw spring-boot:run` and by the
+# integration tests (see pom.xml). A real LEDGER_HMAC_KEY in the environment still wins.
+ledger:
+  hmac-key: ${LEDGER_HMAC_KEY:ledger-wallet-local-test-only}
