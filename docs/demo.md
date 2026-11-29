@@ -33,6 +33,16 @@ full simulate-transfer skill afterward, use fresh wallets so amounts and prior r
 the Bruno walkthrough cannot affect that run. Pranav also runs brain-query against the final
 traceability evidence.
 
+## Windows local-check rehearsal
+
+On 29 November 2026, Tanuj's Windows environment ran Git Bash and Docker against
+main at 6deca0a with [#95](https://github.com/pranavg18/ledger-wallet-api/pull/95)
+and [#108](https://github.com/pranavg18/ledger-wallet-api/pull/108) applied in a disposable
+checkout. Build passed in 8 s, Maven verification in 54 s, and the packaged API started
+in 8 s. The health endpoint returned UP, the API listener stopped, and the disposable
+Compose resources were removed. This was a skill rehearsal. Record the full live demo
+on the release candidate below.
+
 ## Rehearsal record
 
 | Date | Candidate SHA | Demonstrated checks and evidence | Follow-ups |
