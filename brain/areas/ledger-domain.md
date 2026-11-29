@@ -3,27 +3,41 @@ type: moc
 created: 2026-11-08
 author: claude-code
 tags: [moc, ledger]
-requirements: [FR-1, FR-2, FR-3, FR-4, FR-5]
+requirements: [FR-1, FR-2, FR-3, FR-4, FR-5, NFR-SEC-1, NFR-SEC-4, NFR-USE-1]
 ---
 
 # Ledger domain
 
 This is an ongoing area: keeping the money correct. Every note about accounting rules,
-transactions, concurrency or data integrity is linked from here.
+transactions, concurrency, data integrity or the API's money-moving rules is linked from here.
 
 ## Core concepts
 
 - [[double-entry-bookkeeping]]: transactions, entries, balancing, system accounts (FR-1, FR-4, FR-5)
 - [[money-as-integer-minor-units]]: no floating point, BIGINT minor units (TQ-6)
 - [[idempotency-keys]]: safe retries for money-moving requests (FR-2)
+- [[reversals-refunds-adjustments]]: corrections are full reversals, never edits (FR-4.2)
+- [[uuid-v4-v7-sequential-ids]]: public IDs, v4 vs. v7, and never ordering by ID (FR-1, FR-4.6)
 
 ## Correctness under load
 
 - [[postgresql-concurrency-control]]: row locks, lock ordering, deadlocks (FR-3)
 - [[spring-transaction-management]]: transaction boundaries and rollback (TQ-2)
+- [[testing-concurrency-in-java]]: latches, executors and real parallel tests (TQ-4)
 
-## Still to research (see [[stage-1-requirements]])
+## Integrity and audit
 
-- Tamper-evident logs / hash chains (FR-4.6)
-- Reversal vs. refund vs. adjustment patterns (FR-4.2)
-- Reconciliation techniques (FR-5)
+- [[flyway-migrations-append-only-triggers]]: append-only triggers and the role boundary (FR-4.1)
+- [[tamper-evident-logs-hash-chains]]: the per-wallet HMAC chain and its limits (FR-4.6)
+- [[ledger-reconciliation-strategies]]: full-scan checks in one snapshot (FR-5)
+
+## API input and errors
+
+- [[jakarta-bean-validation-request-input]]: request validation (NFR-SEC-1, NFR-SEC-2)
+- [[rfc-9457-problem-details]]: problem responses and error codes (NFR-USE-1)
+- [[admin-endpoint-protection]]: the admin token on reversals and reconciliation (NFR-SEC-4)
+
+## Decisions built on these notes
+
+ADR-0004 (money), ADR-0005 (schema and sign convention), ADR-0006 (concurrency), ADR-0007
+(idempotency), ADR-0008 (immutability and hash chain) and ADR-0009 (data access), in `docs/adr/`.

@@ -35,7 +35,8 @@ its data).
 | Env var | Default | Purpose |
 |---|---|---|
 | `PORT` | `8080` | HTTP port |
-| `DB_URL` / `DB_USERNAME` / `DB_PASSWORD` | local compose values | Database connection (when not using compose) |
+| `DB_URL` / `DB_USERNAME` / `DB_PASSWORD` | local compose values (`ledger_app`) | Database connection the API runs as (when not using compose) |
+| `DB_OWNER_USERNAME` / `DB_OWNER_PASSWORD` | `ledger_owner` | Role Flyway migrates as at startup; it owns the tables (ADR-0008 §2) |
 | `LEDGER_SUPPORTED_CURRENCIES` | `INR,USD,EUR` | ISO 4217 codes wallets may use; each gets a system funding account at startup (FR-1.2, FR-1.7) |
 | `ADMIN_TOKEN` | _none_ | Required for reversals and `/api/v1/admin/*` (from Stage 3) |
 | `LEDGER_HMAC_KEY` | fixed dev-only key for local runs and tests | Secret key for the ledger hash chain. Any other environment must set its own, or the API refuses to start (FR-4.6, NFR-PORT-1; from Stage 3) |
@@ -148,4 +149,5 @@ The shared environments contain only localhost URLs.
 | `Could not find a valid Docker environment` in tests | Start Docker Desktop or Colima |
 | `Connection refused` on port 5432 | Another PostgreSQL is using 5432. Stop it, or change the port mapping in `compose.yaml` and set `DB_URL` |
 | `Port 8080 already in use` | `PORT=8081 ./mvnw spring-boot:run` |
+| `password authentication failed for user "ledger_owner"` (or `"ledger_app"`) at startup | Your database volume predates the two roles, so they were never created (the PostgreSQL log says `Role "ledger_owner" does not exist`). Run `docker compose down -v` once (this deletes local data), then start again |
 | Spotless check failed | `./mvnw spotless:apply` |
