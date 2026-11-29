@@ -45,18 +45,24 @@ Before release, check the tested fix for each Stage 3 entry.
   Defect D-1 is recorded in the test plan.
 - [#116](https://github.com/pranavg18/ledger-wallet-api/issues/116) is recorded as defect D-2.
   [#117](https://github.com/pranavg18/ledger-wallet-api/pull/117) fixed the API dependency,
-  and ArchitectureTest passed with the unchanged rule from #77.
+  and ArchitectureTest passed with the unchanged rule from #77 in the
+  [combined verification checkout for #120](https://github.com/pranavg18/ledger-wallet-api/commit/0d1800dba508abf145ba697c5bcad20729c43ee8).
+  The required architecture gate still depends on #77 landing.
+
+Both issues labelled `bug` were closed and had a logged fix and regression
+reference at the 46a5902 checkpoint. Review any later defects before release.
 
 ## Evidence to collect
 
 | Evidence | Source | Remaining work |
 |---|---|---|
 | Stage 3 skill evaluations | [Skill results in the test plan](../../docs/testing.md#4-skill-evaluations-tq-7) | Record the Stage 3 results with the revision, evaluator, and outcome. |
+| Windows `local-check` preflight | [Main at 46a5902](https://github.com/pranavg18/ledger-wallet-api/commit/46a59021c0c945f1722162ae6416446aacf4787c) · [Windows run record in #110](https://github.com/pranavg18/ledger-wallet-api/pull/110) | Build 27 s, verify 93 s (218 tests), startup 12 s, health UP. The listener stopped. Repeat on the release candidate. |
 | Live `simulate-transfer` | [#61](https://github.com/pranavg18/ledger-wallet-api/issues/61) | Link Rudra's run against the implemented API. |
 | Transfer p95 | [#60](https://github.com/pranavg18/ledger-wallet-api/issues/60) | Link the measured p95 from a developer laptop with local PostgreSQL. |
 | Requirement coverage | [#63](https://github.com/pranavg18/ledger-wallet-api/issues/63) and [traceability matrix](../../docs/traceability.md) | Check that the implementation and test links point to the landed work. |
-| Stage 3 main checkpoint | [Passing CI on e6fbc85](https://github.com/pranavg18/ledger-wallet-api/actions/runs/46215678004) · [Merged evidence #106](https://github.com/pranavg18/ledger-wallet-api/pull/106) | Record a separate release-candidate run when ready. |
-| Reconciliation performance | [Merged PR #100](https://github.com/pranavg18/ledger-wallet-api/pull/100) · [100,000-entry results](../../docs/testing.md#reconciliation-performance-nfr-perf-2) | Run the API-level checks when the authenticated controller lands. |
+| Stage 3 main checkpoint | [Passing CI on 46a5902](https://github.com/pranavg18/ledger-wallet-api/actions/runs/46288475372) · [CI results log](../../docs/testing.md#ci-results-log) | Record a separate release-candidate run when ready. |
+| Reconciliation performance | [Merged PR #100](https://github.com/pranavg18/ledger-wallet-api/pull/100) · [100,000-entry results](../../docs/testing.md#reconciliation-performance-nfr-perf-2) | Repeat the full posted-ledger demo after the deposit and transfer endpoints land. |
 | Live reconciliation rehearsal | [Merged evidence #119](https://github.com/pranavg18/ledger-wallet-api/pull/119) | Repeat the full flow with posted deposits and transfers on the release candidate. |
 | Release candidate CI | [CI results log](../../docs/testing.md#ci-results-log) | Record the candidate commit, Actions run, and check outcomes. |
 
