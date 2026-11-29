@@ -175,7 +175,7 @@ implement behind it while the others code against it.
 |---|---|---|---|
 | `LedgerPostingService.post(PostingCommand)` | Aprajita | Deposits (Aprajita), transfers and reversals (Rudra) | Locks every wallet involved in ascending ID order, validates the balance rules, writes the transaction, entries and cached balances in the caller's DB transaction |
 | `EntryHasher` / `HashChainService` | Pranav | Posting engine (Aprajita), reconciliation (Pranav) | `hash(entry, previousHash)` is called inside the wallet lock; `verify(walletId)` walks a chain |
-| `IdempotencyService.execute(key, fingerprint, action)` | Rudra | Deposit (Aprajita), transfer and reversal (Rudra) controllers | Replays, rejects or runs the action, storing only what FR-2.6 says |
+| `IdempotencyService.execute(key, fingerprint, action)` | Rudra | Deposit (Aprajita), transfer and reversal (Rudra) controllers | Takes a validated key, 32-byte fingerprint and response-producing action; returns the exact status, content type and body with a replay flag. Stores only 201/404/409/422 responses in the same READ COMMITTED transaction as ledger writes (ADR-0006/0007) |
 | `ErrorCode` enum, `ApiException`, global exception handler | Pranav | Everyone | Every error is RFC 9457 with a catalogued code |
 | `AdminTokenFilter` | Pranav | Reversals (Rudra), reconciliation (Pranav) | Runs before anything else on admin routes |
 | `Clock`, `IdGenerator`, repository interfaces | Aprajita | Everyone | Provider interfaces (SE-6); tests swap in fakes, e.g. to pass the 24-hour purge |
