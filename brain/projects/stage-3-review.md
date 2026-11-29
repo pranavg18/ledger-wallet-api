@@ -52,7 +52,7 @@ Before release, check the tested fix for each Stage 3 entry.
 | Live `simulate-transfer` | [#61](https://github.com/pranavg18/ledger-wallet-api/issues/61) | Link Rudra's run against the implemented API. |
 | Transfer p95 | [#60](https://github.com/pranavg18/ledger-wallet-api/issues/60) | Link the measured p95 from a developer laptop with local PostgreSQL. |
 | Requirement coverage | [#63](https://github.com/pranavg18/ledger-wallet-api/issues/63) and [traceability matrix](../../docs/traceability.md) | Check that the implementation and test links point to the landed work. |
-| Stage 3 main checkpoint | [Passing CI on e6fbc85](https://github.com/pranavg18/ledger-wallet-api/actions/runs/46215678004) · [Evidence PR #106](https://github.com/pranavg18/ledger-wallet-api/pull/106) | Merge the checkpoint evidence. |
+| Stage 3 main checkpoint | [Passing CI on e6fbc85](https://github.com/pranavg18/ledger-wallet-api/actions/runs/46215678004) · [Merged evidence #106](https://github.com/pranavg18/ledger-wallet-api/pull/106) | Record a separate release-candidate run when ready. |
 | Reconciliation performance | [Merged PR #100](https://github.com/pranavg18/ledger-wallet-api/pull/100) · [100,000-entry results](../../docs/testing.md#reconciliation-performance-nfr-perf-2) | Run the API-level checks when the authenticated controller lands. |
 | Release candidate CI | [CI results log](../../docs/testing.md#ci-results-log) | Record the candidate commit, Actions run, and check outcomes. |
 

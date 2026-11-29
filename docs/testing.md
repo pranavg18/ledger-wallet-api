@@ -65,6 +65,7 @@ Label any interim run as a checkpoint.
 | 2026-11-08 | 1 (local, pre-GitHub) | uncommitted | local `./mvnw verify` | PASS (7 unit, 2 IT) | n/a | PASS | First CI run pending repo creation |
 | 2026-11-28 | 1 (release candidate) | `7f9be33` | [Actions run 46151405957](https://github.com/pranavg18/ledger-wallet-api/actions/runs/46151405957) | PASS | PASS | PASS | Stage 1 review and `v0.1.0` changelog in PR #17. |
 | 2026-11-29 | 2 (design checkpoint) | `d168f1a` | [Actions run 46176741519](https://github.com/pranavg18/ledger-wallet-api/actions/runs/46176741519) | PASS | PASS | PASS | Main after architecture PR #75 merged. Includes the shared E2E base and isolated PostgreSQL smoke tests. |
+| 2026-11-29 | 3 (implementation checkpoint) | `e6fbc85` | [Actions run 46215678004](https://github.com/pranavg18/ledger-wallet-api/actions/runs/46215678004) | PASS | PASS | PASS | Main after reconciliation PR #100 merged. Includes the read-only snapshot, streamed hash-chain verification, and both 100,000-entry tests. |
 
 ### Reconciliation performance (NFR-PERF-2)
 
@@ -202,6 +203,17 @@ through Testcontainers (TQ-5). SRS C-2 records this as a deliberate deviation fr
 | Issues / PRs | #30, #47, #53. PRs #43 (ADR-0007) and #66 (simulate-transfer) | — |
 
 Gaps 3 and 4 are fixed in the T2.11 PR. Gaps 1 and 2 belong to the `idempotency-keys` note, which #69 already edits: it fixes the `JSONB` and path claims and adds FR-2.7, but not FR-2.10. Gap 5 closes in Stage 3.
+
+### `brain-refine` evaluation (2026-11-28, T2.4)
+
+**Evaluator.** apps05 ran the prompt in Claude Code on a disposable copy of the vault at
+`d40582f` (the T2.4 branch after the real refine run) and judged the result against the expected
+outcome. Two notes were planted in `inbox/` first: a new note on PostgreSQL advisory locks, and a
+duplicate of [[double-entry-bookkeeping]] under another name, linked from the first note.
+
+| Date | Stage | Skill | Prompt # | Result | Notes / evaluator |
+|---|---|---|---|---|---|
+| 2026-11-28 | 2 | brain-refine | 1 | PASS | Moved the new note to `resources/` with `git mv`. Merged the duplicate's one new point (trial balance) and its source into [[double-entry-bookkeeping]], replaced its only `[[link]]`, then deleted it with `git rm`. Added the new note to the ledger-domain MOC and the index. Validator passed before (33 notes) and after (32 notes); one log line appended. Evaluator: apps05. |
 
 ## 5. Defect log (TQ-8)
 
