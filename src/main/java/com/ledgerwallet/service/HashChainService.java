@@ -29,4 +29,13 @@ public interface HashChainService {
    * @param walletId any wallet, system accounts included
    */
   List<Discrepancy> verify(UUID walletId);
+
+  /**
+   * Verifies every wallet's chain, system accounts included, in one pass over all entries (FR-5.5,
+   * NFR-PERF-2). It applies the same rules as {@link #verify(UUID)}, restarting from the starting
+   * hash at each new wallet, and returns the findings in wallet then {@code seq} order.
+   *
+   * <p>Must run inside the caller's read-only REPEATABLE READ transaction (FR-5.1).
+   */
+  List<Discrepancy> verifyAll();
 }

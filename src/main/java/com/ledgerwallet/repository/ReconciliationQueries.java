@@ -4,6 +4,7 @@ import com.ledgerwallet.domain.Discrepancy;
 import com.ledgerwallet.domain.EntryHashInput;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 /**
  * The read-only aggregate queries behind a reconciliation report (FR-5.2 to FR-5.6).
@@ -38,7 +39,11 @@ public interface ReconciliationQueries {
   /** Returns the totals of every currency that has entries. */
   List<CurrencyTotal> currencyTotals();
 
-  /** Returns an {@code UNBALANCED_TRANSACTION} discrepancy per transaction not summing to zero. */
+  /**
+   * Returns one {@code UNBALANCED_TRANSACTION} discrepancy per transaction whose entries don't sum
+   * to zero in some currency. A transaction unbalanced in several currencies appears once, with the
+   * signed sum of its first unbalanced currency in code order (NFR-INT-1, FR-5.3).
+   */
   List<Discrepancy> unbalancedTransactions();
 
   /** Returns a {@code BALANCE_MISMATCH} discrepancy per wallet whose cached balance is wrong. */
@@ -52,4 +57,12 @@ public interface ReconciliationQueries {
 
   /** Returns the wallet's entries joined to their transactions, ordered by {@code seq}. */
   List<StoredChainEntry> chainEntries(UUID walletId);
+
+  /**
+   * Streams every entry of every wallet, system accounts included, joined to its transaction, in
+   * {@code (wallet_id, seq)} order (FR-5.5). It is one query whatever the number of wallets, read
+   * in batches, so a full reconciliation's cost doesn't grow with the wallet count (NFR-PERF-2) and
+   * memory stays flat. Each wallet's entries arrive together, in {@code seq} order.
+   */
+  void forEachChainEntry(Consumer<StoredChainEntry> action);
 }
