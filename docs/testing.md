@@ -38,10 +38,10 @@ to create a fresh INR wallet and fund it through the API. The helper returns the
 | FR-2 | same key + same body → identical response, one transaction; same key + other body → 422; missing key → 400; fingerprint ignores JSON key order |
 | FR-3 | 50 parallel debits of 10 on a wallet holding 100 → 10 succeed, final 0; A→B and B→A in parallel → no deadlock; disjoint wallets don't block each other |
 | FR-4 | raw SQL `UPDATE`/`DELETE` on ledger tables fails; reversal mirrors entries; double reversal → 409; reversing a reversal → 422 |
-| FR-5 | clean ledger → BALANCED; manually corrupted balance → DISCREPANCY listing the wallet; no token → 401 |
+| FR-5 | clean ledger → BALANCED; manually corrupted balance → DISCREPANCY listing the wallet; no token → 401. Covered by [ReconciliationEndpointIT](../src/test/java/com/ledgerwallet/api/ReconciliationEndpointIT.java) and the [live rehearsal](#live-reconciliation-rehearsal-fr-5). The full posted-ledger E2E case remains open. |
 | TQ-2 | failure injected after the first entry insert → no entries, no balance change, no idempotency record |
 | TQ-4 | amount 0, −1, 10.5, "100", > Long.MAX → 400; malformed UUID → 400; insufficient funds → 422; same-wallet transfer → 422 |
-| TQ-6 | `MoneyTest` (exists); JSON with fractional amount rejected |
+| TQ-6 | [MoneyTest](../src/test/java/com/ledgerwallet/domain/MoneyTest.java) checks minor-unit money. [StrictJsonInputConfigurationTest](../src/test/java/com/ledgerwallet/config/StrictJsonInputConfigurationTest.java) checks fractional JSON input. Verify posting and persistence when the money-moving endpoints land. |
 
 ## 3. Continuous integration plan
 
@@ -66,6 +66,7 @@ Label any interim run as a checkpoint.
 | 2026-11-28 | 1 (release candidate) | `7f9be33` | [Actions run 46151405957](https://github.com/pranavg18/ledger-wallet-api/actions/runs/46151405957) | PASS | PASS | PASS | Stage 1 review and `v0.1.0` changelog in PR #17. |
 | 2026-11-29 | 2 (design checkpoint) | `d168f1a` | [Actions run 46176741519](https://github.com/pranavg18/ledger-wallet-api/actions/runs/46176741519) | PASS | PASS | PASS | Main after architecture PR #75 merged. Includes the shared E2E base and isolated PostgreSQL smoke tests. |
 | 2026-11-29 | 3 (implementation checkpoint) | `e6fbc85` | [Actions run 46215678004](https://github.com/pranavg18/ledger-wallet-api/actions/runs/46215678004) | PASS | PASS | PASS | Main after reconciliation PR #100 merged. Includes the read-only snapshot, streamed hash-chain verification, and both 100,000-entry tests. |
+| 2026-11-29 | 3 (implementation checkpoint) | `46a5902` | [Actions run 46288475372](https://github.com/pranavg18/ledger-wallet-api/actions/runs/46288475372) | PASS | PASS | PASS | Main after the live reconciliation rehearsal (#119) and stored idempotency error catalogue check (#123) merged. |
 
 ### Live reconciliation rehearsal (FR-5)
 
