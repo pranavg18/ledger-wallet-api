@@ -6,9 +6,11 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.Collections;
 import java.util.List;
+import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
 
 /** Validates and exposes the key before a money-moving request reaches its controller (FR-2.2). */
+@Component
 public final class IdempotencyKeyInterceptor implements HandlerInterceptor {
 
   /** Header shared by deposits, transfers and reversals (FR-2.2). */
