@@ -86,6 +86,15 @@ public operations and identifies the changed field. The docs CI job exercises th
 against matching and intentionally changed fixtures. The runtime gate will use the reviewed
 contract and a live description after the Stage 3 controllers are available.
 
+To diagnose the two running endpoints while the remaining controllers are being built:
+
+```bash
+python scripts/check_openapi_drift.py docs/openapi.yaml target/generated-openapi.json \
+  --operation "GET /actuator/health" --operation "GET /api/v1/admin/reconciliation"
+```
+
+Enable the required CI gate with the full comparison once all public operations are available.
+
 ### CI results log
 
 Record one row per stage submission and link the Actions run for its release candidate.

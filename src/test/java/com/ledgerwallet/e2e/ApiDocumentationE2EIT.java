@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.web.servlet.client.RestTestClient;
 
 /**
  * Checks the published contract and the runtime description needed for drift checks (NFR-DOC-1).
@@ -53,6 +54,40 @@ class ApiDocumentationE2EIT extends E2eTestBase {
         .isEqualTo("header")
         .jsonPath("$.components.securitySchemes.AdminToken.name")
         .isEqualTo("X-Admin-Token");
+  }
+
+  @Test
+  void generatedHealthDescribesTheDatabaseOutage() {
+    docs()
+        .jsonPath("$.paths['/actuator/health'].get.responses['503'].content['application/json']")
+        .exists();
+  }
+
+  @Test
+  void generatedReconciliationDescribesReportAndDiscrepancyConstraints() {
+    docs()
+        .jsonPath("$.components.schemas.ReconciliationResponse.required")
+        .isArray()
+        .jsonPath("$.components.schemas.Counts.properties.entries.minimum")
+        .isEqualTo(0)
+        .jsonPath("$.components.schemas.DiscrepancyBody.oneOf")
+        .isArray();
+  }
+
+  @Test
+  void generatedReconciliationDescribesTheProblemResponses() {
+    var result = docs();
+    String responses = "$.paths['/api/v1/admin/reconciliation'].get.responses";
+    for (String status : new String[] {"401", "406", "500"}) {
+      result
+          .jsonPath(responses + "['" + status + "'].content['application/problem+json']")
+          .exists();
+    }
+    result.jsonPath(responses + "['401'].headers['WWW-Authenticate']").exists();
+  }
+
+  private RestTestClient.BodyContentSpec docs() {
+    return http.get().uri("/v3/api-docs").exchange().expectStatus().isOk().expectBody();
   }
 
   @Test

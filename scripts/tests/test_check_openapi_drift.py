@@ -75,6 +75,22 @@ class OpenApiDriftTest(unittest.TestCase):
             ],
         )
 
+    def test_scoped_check_still_reports_a_missing_selected_operation(self):
+        del self.generated["paths"]["/actuator/health"]
+        del self.generated["paths"]["/api/v1/transfers"]
+        self.assertEqual(
+            compare(
+                self.expected,
+                self.generated,
+                operations=["GET /actuator/health"],
+            ),
+            ["GET /actuator/health: missing from generated contract"],
+        )
+
+    def test_scoped_check_rejects_an_unpublished_operation(self):
+        with self.assertRaisesRegex(ValueError, "operation not in the published contract"):
+            compare(self.expected, self.generated, operations=["GET /wrong-route"])
+
     def test_detects_changes_to_a_field_named_description(self):
         description = self.generated["components"]["schemas"]["TransferRequest"]["properties"][
             "description"
