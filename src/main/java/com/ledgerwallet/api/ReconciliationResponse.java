@@ -3,7 +3,6 @@ package com.ledgerwallet.api;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.ledgerwallet.domain.Discrepancy;
 import com.ledgerwallet.domain.DiscrepancyType;
-import com.ledgerwallet.repository.ReconciliationQueries.CurrencyTotal;
 import com.ledgerwallet.service.ReconciliationReport;
 import java.time.Instant;
 import java.util.List;
@@ -46,7 +45,7 @@ public record ReconciliationResponse(
   /** One currency's debits and credits, both as non-negative minor units (FR-5.2). */
   public record Total(String currency, long debitsMinor, long creditsMinor) {
 
-    static Total from(CurrencyTotal total) {
+    static Total from(ReconciliationReport.Total total) {
       return new Total(total.currency(), total.debitsMinor(), total.creditsMinor());
     }
   }
