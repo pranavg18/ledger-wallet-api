@@ -188,8 +188,9 @@ values out of the report.
 | 2026-11-28 | Codex on Tanuj's laptop | Windows, Git Bash | HMAC regression with stubbed Maven, Docker, Java, and curl | PASS. Both Maven steps and the server received the dev default for unset and empty values. A supplied value was preserved. The report omitted the key in all three cases. |
 | 2026-11-28 | Pranav Goyal (reported) | macOS 15.7.9, Apple Silicon, zsh with Bash 3.2.57 | Full `local-check` v1 run for PR #71 | PASS. Build 4 s, test suite 9 s, API startup 6 s on port 8080, health returned `{"status":"UP"}`. The API stopped afterwards and Compose PostgreSQL stayed up on port 5432. Docker 29.2.1, Compose 5.0.2, JDK 21. |
 | 2026-11-29 | Codex on Tanuj's laptop | Windows 11 x64, build 26200, Git Bash 5.2.26 | Full `local-check` v1 run at `d07b4ab` | PASS. Build 12 s, test suite 41 s, API startup 8 s on port 8080, and health returned `UP`. No API listener remained on port 8080 after exit. Compose PostgreSQL was still running. Docker Engine 29.9.3 (Linux on WSL 2), Compose 5.7.1, JDK 21.0.9. |
+| 2026-11-29 | Aprajita Agarwal | macOS 26.6.2, Apple Silicon, zsh with Bash 3.2.57 | Full `local-check` v1 run at `9b0743a` merged with `main` (`2f1e69d`) | PASS. Build 2 s, test suite 18 s, API startup 6 s on port 8080, health returned `UP`. The API stopped afterwards and Compose PostgreSQL stayed up. Colima with Docker 29.5.2, Compose 5.8.0, JDK 21.0.13. A native PostgreSQL 18 on port 5432 had to be stopped first. With it running, step 3 failed with `password authentication failed for user "ledger_owner"`. |
 
-Two full runs remain, from Aprajita and Rudra.
+One full run remains, from Rudra.
 
 ## 5. Defect log (TQ-8)
 
