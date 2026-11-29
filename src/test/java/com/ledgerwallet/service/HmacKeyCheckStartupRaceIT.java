@@ -86,7 +86,10 @@ class HmacKeyCheckStartupRaceIT {
               b.prepareStatement(
                   "SELECT id FROM wallets WHERE user_id IS NULL AND currency = 'INR'");
           java.sql.ResultSet rs = p.executeQuery()) {
-        rs.next();
+        if (!rs.next()) {
+          throw new IllegalStateException(
+              "no INR system account; SystemAccountInitializer should have created it (FR-1.7)");
+        }
         wallet = rs.getObject(1, UUID.class);
       }
       try (PreparedStatement p =
