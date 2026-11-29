@@ -65,6 +65,11 @@ INR): `10000` = ₹100.00.
 - When retrying the same operation within 24 hours of the first send, reuse the same key and
   request. A stored response is replayed with `Idempotent-Replayed: true`. Using a stored key
   with a different request returns HTTP 422 `IDEMPOTENCY_KEY_REUSED`.
+- If the API returns 409 `IDEMPOTENCY_REQUEST_IN_PROGRESS`, wait briefly and retry the
+  same operation with the same key and request. This response is not stored (FR-2.5).
+- Input validation (400), authentication (401), and rolled-back server failures (5xx) do
+  not leave a stored response. Correct the input or credentials, or wait for recovery, then
+  retry the intended operation with the same key within the retry window (FR-2.6).
 - Do not retry an operation more than 24 hours after first sending it. Once its record is purged,
   the same key can move money again. If the outcome is uncertain, check the ledger before
   deciding whether to initiate a new operation.
