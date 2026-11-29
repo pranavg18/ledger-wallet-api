@@ -65,7 +65,6 @@ class HmacKeyCheckStartupRaceIT {
 
   /** Instance B: stores its key check, then commits one entry, each on autocommit as ledger_app. */
   private void otherInstanceStartsAndPosts(byte[] keyCheck) {
-    UUID wallet = UUID.randomUUID();
     UUID tx = UUID.randomUUID();
     OffsetDateTime at = OffsetDateTime.ofInstant(NOW, ZoneOffset.UTC);
     try (Connection b =
@@ -81,12 +80,18 @@ class HmacKeyCheckStartupRaceIT {
         p.setObject(3, at);
         p.executeUpdate();
       }
+      // Post on the INR system account that SystemAccountInitializer created at startup (FR-1.7).
+      UUID wallet;
       try (PreparedStatement p =
-          b.prepareStatement(
-              "INSERT INTO wallets (id, user_id, currency, balance_minor, created_at)"
-                  + " VALUES (?, NULL, 'INR', 5, ?)")) {
+              b.prepareStatement(
+                  "SELECT id FROM wallets WHERE user_id IS NULL AND currency = 'INR'");
+          java.sql.ResultSet rs = p.executeQuery()) {
+        rs.next();
+        wallet = rs.getObject(1, UUID.class);
+      }
+      try (PreparedStatement p =
+          b.prepareStatement("UPDATE wallets SET balance_minor = 5 WHERE id = ?")) {
         p.setObject(1, wallet);
-        p.setObject(2, at);
         p.executeUpdate();
       }
       try (PreparedStatement p =
