@@ -1,6 +1,7 @@
 package com.ledgerwallet.service;
 
 import com.ledgerwallet.domain.DomainException;
+import com.ledgerwallet.domain.Entry;
 import com.ledgerwallet.domain.ErrorCode;
 import com.ledgerwallet.domain.Money;
 import com.ledgerwallet.domain.SupportedCurrencies;
@@ -11,6 +12,7 @@ import com.ledgerwallet.repository.LedgerRepository;
 import com.ledgerwallet.repository.LedgerRepository.StatementEntry;
 import com.ledgerwallet.repository.UserRepository;
 import com.ledgerwallet.repository.WalletRepository;
+import java.time.Instant;
 import java.util.Currency;
 import java.util.List;
 import java.util.OptionalLong;
@@ -28,12 +30,18 @@ public class WalletService {
    * @param entries at most the requested number of entries
    * @param nextBeforeSeq the cursor for the next page, empty on the last page
    */
-  public record StatementPage(List<StatementEntry> entries, OptionalLong nextBeforeSeq) {
+  public record StatementPage(List<StatementLine> entries, OptionalLong nextBeforeSeq) {
 
     public StatementPage {
       entries = List.copyOf(entries);
     }
   }
+
+  /**
+   * One line of a statement: an entry and its transaction's time. A service type, so the API layer
+   * never depends on {@code repository} (NFR-MNT-1).
+   */
+  public record StatementLine(Entry entry, Instant createdAt) {}
 
   private final WalletRepository wallets;
   private final UserRepository users;
@@ -101,11 +109,14 @@ public class WalletService {
   @Transactional(readOnly = true)
   public StatementPage statement(UUID walletId, long beforeSeq, int limit) {
     getWallet(walletId);
-    List<StatementEntry> rows = ledger.findStatementPage(walletId, beforeSeq, limit + 1);
+    List<StatementLine> rows =
+        ledger.findStatementPage(walletId, beforeSeq, limit + 1).stream()
+            .map((StatementEntry row) -> new StatementLine(row.entry(), row.createdAt()))
+            .toList();
     if (rows.size() <= limit) {
       return new StatementPage(rows, OptionalLong.empty());
     }
-    List<StatementEntry> page = rows.subList(0, limit);
+    List<StatementLine> page = rows.subList(0, limit);
     return new StatementPage(page, OptionalLong.of(page.getLast().entry().seq()));
   }
 }
