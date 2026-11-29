@@ -1,6 +1,5 @@
 package com.ledgerwallet.e2e;
 
-import com.ledgerwallet.domain.HmacSha256EntryHasher;
 import com.ledgerwallet.domain.Money;
 import com.ledgerwallet.domain.User;
 import com.ledgerwallet.domain.Wallet;
@@ -9,21 +8,19 @@ import com.ledgerwallet.repository.IdGenerator;
 import com.ledgerwallet.repository.LedgerRepository;
 import com.ledgerwallet.repository.UserRepository;
 import com.ledgerwallet.repository.WalletRepository;
-import com.ledgerwallet.service.DefaultLedgerPostingService;
 import com.ledgerwallet.service.DepositService;
 import com.ledgerwallet.service.TransactionService.TransactionView;
-import java.nio.charset.StandardCharsets;
 import java.util.Currency;
 import java.util.List;
 import java.util.UUID;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Transactions and statements over real HTTP, with deposits posted through the real engine until
- * {@code POST /api/v1/deposits} lands with T3.2 (FR-4.7, FR-1.5, FR-1.7, TQ-3).
+ * Transactions and statements over real HTTP, with deposits posted through the {@code
+ * DepositService} bean until {@code POST /api/v1/deposits} lands with T3.2 (FR-4.7, FR-1.5, FR-1.7,
+ * TQ-3).
  */
 class TransactionsE2eIT extends E2eTestBase {
 
@@ -33,21 +30,7 @@ class TransactionsE2eIT extends E2eTestBase {
   @Autowired Clock clock;
   @Autowired IdGenerator ids;
   @Autowired TransactionTemplate transactions;
-
-  private DepositService deposits;
-
-  @BeforeEach
-  void setUpDeposits() {
-    deposits =
-        new DepositService(
-            wallets,
-            new DefaultLedgerPostingService(
-                wallets,
-                ledger,
-                new HmacSha256EntryHasher("e2e-test-key".getBytes(StandardCharsets.UTF_8)),
-                clock,
-                ids));
-  }
+  @Autowired DepositService deposits;
 
   /** FR-4.7, FR-1.7: both entries come back, the system side marked, with the deposit's time. */
   @Test

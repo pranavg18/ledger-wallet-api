@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import org.springframework.stereotype.Service;
 
 /**
  * Deposits (FR-1.6): one transaction that debits the currency's system funding account and credits
@@ -22,10 +23,9 @@ import java.util.UUID;
  * <p>It runs inside the transaction {@code IdempotencyService} opens (ADR-0007 §3), so it opens
  * none itself. The engine refuses to run without one.
  *
- * <p>Not a Spring bean yet, like {@link DefaultLedgerPostingService}: both become beans once T3.4
- * (#95) provides the {@code EntryHasher}, and {@code POST /api/v1/deposits} is added with T3.2's
- * {@code IdempotencyService}.
+ * <p>{@code POST /api/v1/deposits} calls it once T3.2's {@code IdempotencyService} exists.
  */
+@Service
 public class DepositService {
 
   private final WalletRepository wallets;
