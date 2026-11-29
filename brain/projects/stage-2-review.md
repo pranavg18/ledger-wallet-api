@@ -132,8 +132,9 @@ Link the final Stage 2 results from [the test plan](../../docs/testing.md#4-skil
   [#79](https://github.com/pranavg18/ledger-wallet-api/pull/79), and
   [#66](https://github.com/pranavg18/ledger-wallet-api/pull/66).
 
-Add the final interface and laptop evidence before moving these entries into the release
-changelog and recording the release-candidate CI run.
+The draft [changelog](../../CHANGELOG.md#020) groups the Stage 2 entries under v0.2.0.
+Add any remaining Stage 2 entries and the release date after the interface freeze and
+laptop evaluation are complete, then record the release-candidate CI run.
 
 ## Release checks
 
@@ -142,6 +143,7 @@ changelog and recording the release-candidate CI run.
   Tanuj's E2E fixture is merged in [#72](https://github.com/pranavg18/ledger-wallet-api/pull/72).
   Rudra's idempotency contract merged in [#104](https://github.com/pranavg18/ledger-wallet-api/pull/104),
   and his design notes merged in [#80](https://github.com/pranavg18/ledger-wallet-api/pull/80).
+  Pranav's interfaces merged in [#88](https://github.com/pranavg18/ledger-wallet-api/pull/88).
   Aprajita's [#98](https://github.com/pranavg18/ledger-wallet-api/pull/98) is still open.
 - [ ] Verify the Stage 2 research contributions and record the Stage 2 skill evaluations.
 - [x] Collect all four team review contributions.
@@ -149,7 +151,7 @@ changelog and recording the release-candidate CI run.
   The local-check script fix merged in [#108](https://github.com/pranavg18/ledger-wallet-api/pull/108).
   The [laptop evaluation PR #71](https://github.com/pranavg18/ledger-wallet-api/pull/71)
   remains open for Rudra's run.
-- [ ] Move the Stage 2 changelog entries from Unreleased to `v0.2.0`.
+- [ ] Verify the prepared v0.2.0 changelog against the remaining Stage 2 merges and add the release date.
 - [ ] Record the release-candidate CI run and its results in the test plan.
 - [ ] Obtain independent review and green CI on the release PR, then merge it to `main`.
 - [ ] Tag the release merge commit with annotated `v0.2.0` and publish the matching GitHub release.
