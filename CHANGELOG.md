@@ -10,6 +10,9 @@ Each stage submission is tagged (`v0.1.0` = Stage 1, `v0.2.0` = Stage 2, `v0.3.0
 - OpenAPI 3.1 contract documents the error catalogue and the decisions for Stage 3 drift checks (T2.12).
 
 ### Added
+- T3.2 idempotency key validation, canonical request fingerprints, PostgreSQL response storage and
+  advisory locking, transactional replay and 24-hour purge, with unit and integration coverage
+  (FR-2.2 to FR-2.7, FR-2.10).
 - T2.16 idempotency repository, service and retry contracts (FR-2.2 to FR-2.7, FR-2.10, FR-3.4).
 - Flyway `V1` migration: the six ledger tables, every NFR-DB-2 constraint, append-only triggers,
   and separate owner and runtime database roles, with integration tests for each (T2.3).
