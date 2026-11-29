@@ -12,9 +12,11 @@ import com.ledgerwallet.repository.ReconciliationQueries.StoredChainEntry;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -149,6 +151,36 @@ class HmacHashChainServiceTest {
     assertThat(found.get(0).actual()).isEqualTo("0".repeat(64));
   }
 
+  /** NFR-PERF-2: the one-pass walk finds exactly what the per-wallet walk finds. */
+  @Test
+  void verifyAllMatchesThePerWalletWalk() {
+    UUID other = UUID.fromString("7c1e2a9e-1b4d-4c8e-9a7f-5d6e7f809a1b");
+    List<StoredChainEntry> ledger = new ArrayList<>(chainFor(WALLET, 4));
+    List<StoredChainEntry> tampered = chainFor(other, 4);
+    StoredChainEntry victim = tampered.get(1);
+    tampered.set(1, new StoredChainEntry(withAmount(victim.input(), 1), victim.storedHmac()));
+    ledger.addAll(tampered);
+    HmacHashChainService service = new HmacHashChainService(new FakeQueries(ledger), HASHER);
+
+    List<Discrepancy> all = service.verifyAll();
+
+    assertThat(ids(all)).containsExactly(victim.input().entryId());
+    assertThat(all)
+        .containsExactlyInAnyOrderElementsOf(
+            java.util.stream.Stream.concat(
+                    service.verify(WALLET).stream(), service.verify(other).stream())
+                .toList());
+  }
+
+  /** ADR-0008 §4: each wallet's chain starts again from genesis and seq 1. */
+  @Test
+  void verifyAllRestartsAtEachWallet() {
+    List<StoredChainEntry> ledger = new ArrayList<>(chainFor(WALLET, 3));
+    ledger.addAll(chainFor(UUID.fromString("7c1e2a9e-1b4d-4c8e-9a7f-5d6e7f809a1b"), 4));
+
+    assertThat(new HmacHashChainService(new FakeQueries(ledger), HASHER).verifyAll()).isEmpty();
+  }
+
   // --- helpers -----------------------------------------------------------------------------
 
   private static List<Discrepancy> verify(List<StoredChainEntry> chain) {
@@ -157,10 +189,16 @@ class HmacHashChainServiceTest {
 
   /** Builds a genuine chain of {@code length} entries for one wallet, seq 1 to length. */
   private static List<StoredChainEntry> chain(int length) {
+    return chainFor(WALLET, length);
+  }
+
+  /** Builds a genuine chain of {@code length} entries for {@code wallet}. */
+  private static List<StoredChainEntry> chainFor(UUID wallet, int length) {
     List<StoredChainEntry> chain = new ArrayList<>();
     byte[] previous = EntryHasher.genesis();
     for (int seq = 1; seq <= length; seq++) {
-      EntryHashInput input = input(seq, seq % 2 == 0 ? -100L * seq : 100L * seq, "key-" + seq);
+      EntryHashInput input =
+          inputFor(wallet, seq, seq % 2 == 0 ? -100L * seq : 100L * seq, "key-" + seq);
       byte[] hmac = HASHER.hash(input, previous);
       chain.add(new StoredChainEntry(input, hmac));
       previous = hmac;
@@ -169,9 +207,14 @@ class HmacHashChainServiceTest {
   }
 
   private static EntryHashInput input(long seq, long amount, String idempotencyKey) {
+    return inputFor(WALLET, seq, amount, idempotencyKey);
+  }
+
+  private static EntryHashInput inputFor(
+      UUID wallet, long seq, long amount, String idempotencyKey) {
     return new EntryHashInput(
         UUID.randomUUID(),
-        WALLET,
+        wallet,
         seq,
         "INR",
         amount,
@@ -228,7 +271,19 @@ class HmacHashChainServiceTest {
 
     @Override
     public List<StoredChainEntry> chainEntries(UUID walletId) {
-      return walletId.equals(WALLET) ? List.copyOf(chain) : List.of();
+      return chain.stream().filter(e -> e.input().walletId().equals(walletId)).toList();
+    }
+
+    /**
+     * Every wallet's entries together, as the real query's {@code (wallet_id, seq)} order gives.
+     */
+    @Override
+    public void forEachChainEntry(Consumer<StoredChainEntry> action) {
+      chain.stream()
+          .sorted(
+              Comparator.comparing((StoredChainEntry e) -> e.input().walletId().toString())
+                  .thenComparingLong(e -> e.input().seq()))
+          .forEach(action);
     }
 
     @Override

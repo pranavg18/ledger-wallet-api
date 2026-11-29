@@ -4,7 +4,7 @@ created: 2026-11-08
 author: claude-code
 tags: [postgresql, concurrency, database]
 requirements: [FR-3, NFR-CON-1, NFR-INT-5]
-sources: [https://www.postgresql.org/docs/current/mvcc.html, https://www.postgresql.org/docs/current/transaction-iso.html, https://www.postgresql.org/docs/current/explicit-locking.html]
+sources: [https://www.postgresql.org/docs/17/mvcc.html, https://www.postgresql.org/docs/17/transaction-iso.html, https://www.postgresql.org/docs/17/explicit-locking.html]
 ---
 
 # PostgreSQL concurrency control
@@ -46,9 +46,10 @@ lock wallets in a deterministic order (e.g. ascending UUID), whatever the transf
 
 ## Implications for our project
 
-- Proposed default for the Stage 2 ADR: READ COMMITTED + `SELECT … FOR UPDATE` on both wallets,
-  ordered by id, inside one transaction. Then check funds, insert entries and update the cached
-  balances (NFR-CON-1).
+- Decided in ADR-0006: READ COMMITTED + one `SELECT … FROM wallets WHERE id IN (…) ORDER BY id
+  FOR UPDATE` covering every wallet the transaction posts to. Then check funds, insert entries and
+  update the cached balances (NFR-CON-1). No `lock_timeout` is set, because a timeout would raise
+  `55P03`, which FR-3.4 doesn't retry.
 - Map `40P01` and `40001` to a bounded retry (FR-3.4). If retries run out, return 503.
 - Concurrency tests (TQ-4) must use real parallel threads (`ExecutorService` + `CountDownLatch`)
   against a real PostgreSQL (Testcontainers), not mocks.

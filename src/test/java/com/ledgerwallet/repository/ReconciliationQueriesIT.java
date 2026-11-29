@@ -193,6 +193,30 @@ class ReconciliationQueriesIT {
     assertThat(read.get(0).storedHmac()).hasSize(EntryHasher.HASH_LENGTH);
   }
 
+  /** FR-5.5, NFR-PERF-2: the streamed walk gives each wallet's entries together, in seq order. */
+  @Test
+  void streamsEveryChainGroupedByWalletInSeqOrder() {
+    String currency = uniqueCurrency();
+    UUID first = wallet(user(), currency, 0);
+    UUID second = wallet(user(), currency, 0);
+    chain(first, currency, 3);
+    chain(second, currency, 2);
+    List<StoredChainEntry> streamed = new ArrayList<>();
+
+    queries.forEachChainEntry(streamed::add);
+
+    for (UUID wallet : List.of(first, second)) {
+      List<StoredChainEntry> mine =
+          streamed.stream().filter(e -> e.input().walletId().equals(wallet)).toList();
+      assertThat(mine)
+          .extracting(StoredChainEntry::input)
+          .containsExactlyElementsOf(
+              queries.chainEntries(wallet).stream().map(StoredChainEntry::input).toList());
+      int start = streamed.indexOf(mine.get(0));
+      assertThat(streamed.subList(start, start + mine.size())).as("contiguous").isEqualTo(mine);
+    }
+  }
+
   /** FR-5.5: a genuine chain read from the database verifies with no discrepancies. */
   @Test
   void verifiesAGenuineChainEndToEnd() {
