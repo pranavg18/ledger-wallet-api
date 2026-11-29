@@ -27,6 +27,13 @@ and the same isolated PostgreSQL configuration. The existing health smoke test e
 setup. When the user, wallet and deposit endpoints land, use `fundedWallet(amountMinor)`
 to create a fresh INR wallet and fund it through the API. The helper returns the wallet UUID.
 
+- [DatabaseHealthE2EIT](../src/test/java/com/ledgerwallet/e2e/DatabaseHealthE2EIT.java) stops
+  its disposable PostgreSQL instance and checks that health changes from HTTP 200 to HTTP 503
+  with status `DOWN` (NFR-OBS-1).
+- [ApiDocumentationE2EIT](../src/test/java/com/ledgerwallet/e2e/ApiDocumentationE2EIT.java)
+  checks that Swagger UI serves the checked-in YAML and that the generated OpenAPI description
+  includes the health endpoint (NFR-DOC-1).
+
 **Traceability:** each test's Javadoc names the requirement IDs it verifies, e.g.
 `/** FR-2.3, TQ-4: replay with same key returns stored response. */`
 
@@ -53,7 +60,31 @@ Workflow: `.github/workflows/ci.yml`, triggered on every push and every pull req
 | `secret-scan` | gitleaks over the full git history | a secret pattern is found |
 | `validate-docs` | `scripts/validate_skills.py`, `scripts/validate_brain.py` | a SKILL.md breaks the spec or doesn't cite a note; brain frontmatter is invalid; a wikilink is broken; an ADR has no citation |
 
+Maven `verify` runs [`ArchitectureTest`](../src/test/java/com/ledgerwallet/ArchitectureTest.java)
+and checks JaCoCo line coverage from unit and integration tests. Each package in
+`com.ledgerwallet.domain` and `com.ledgerwallet.service`, including their subpackages, must have
+at least 80% line coverage when it contains executable code (NFR-MNT-1, NFR-MNT-3).
+CI archives the coverage report from `target/site/jacoco/` with the other test reports.
+
 Branch protection makes all three jobs required before merging to `main`.
+
+### OpenAPI drift comparison (NFR-DOC-1)
+
+`./mvnw verify` saves the live springdoc description to `target/generated-openapi.json`
+through `ApiDocumentationE2EIT`. CI uploads it with the test reports. Compare the
+checked-in contract to that generated description:
+
+```bash
+python scripts/check_openapi_drift.py docs/openapi.yaml target/generated-openapi.json
+```
+
+The comparator validates both documents as OpenAPI 3.1 before comparing them. It checks
+documented problem examples against the response schema and HTTP status. It expands local
+references and checks public operations, parameters, request
+and response schemas, headers, media types and security. It reports missing and undocumented
+public operations and identifies the changed field. The docs CI job exercises the comparator
+against matching and intentionally changed fixtures. The runtime gate will use the reviewed
+contract and a live description after the Stage 3 controllers are available.
 
 ### CI results log
 

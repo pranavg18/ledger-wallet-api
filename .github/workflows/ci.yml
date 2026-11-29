@@ -43,6 +43,8 @@ jobs:
           path: |
             target/surefire-reports/
             target/failsafe-reports/
+            target/site/jacoco/
+            target/generated-openapi.json
           if-no-files-found: ignore
 
   secret-scan:
