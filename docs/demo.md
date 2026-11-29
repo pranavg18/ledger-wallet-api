@@ -11,7 +11,10 @@ against the implemented API. The expected results below are rehearsal checks.
 2. Configure the admin token privately in the API environment and the corresponding local Bruno
    environment. Use the same development HMAC key for local-check and the demo app, since
    both use the same database. Leave both invocations on the project default or supply the same
-   local value to both. Keep the token and key out of the collection and screen recording.
+   local value to both. The Maven `spring-boot:run` configuration activates the `local`
+   profile. When starting the packaged JAR directly for the demo, activate that profile
+   explicitly to use the same default development key. Keep the token and key out of the
+   collection and screen recording.
 3. Leave port 8080 free for the live local-check run. Have the
    [OpenAPI contract](openapi.yaml), [traceability matrix](traceability.md), and
    [test plan](testing.md) open for the walkthrough.
@@ -63,6 +66,14 @@ request without a token returned 401 with `WWW-Authenticate`. A valid token with
 With `Accept: text/plain`, the same token returned 406. See the
 [live reconciliation evidence](testing.md#live-reconciliation-rehearsal-fr-5).
 Repeat the Bruno flow on the release candidate after posting deposits and transfers.
+
+## Bruno health rehearsal
+
+Bruno CLI 4.4.0 ran the checked-in health request from the `api-client` collection
+against [main at 46a5902](https://github.com/pranavg18/ledger-wallet-api/commit/46a59021c0c945f1722162ae6416446aacf4787c)
+with the `local-alt-port` environment and `baseUrl` set to `http://localhost:18099`.
+The request passed both assertions. It returned HTTP 200 with status UP.
+The API stopped and the disposable Compose database was removed after the check.
 
 ## Rehearsal record
 
