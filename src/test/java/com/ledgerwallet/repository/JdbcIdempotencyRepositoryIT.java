@@ -26,6 +26,14 @@ class JdbcIdempotencyRepositoryIT {
   @Autowired JdbcTemplate jdbc;
   @Autowired PlatformTransactionManager transactionManager;
 
+  /** FR-2.5: transaction-level locks must never be acquired in autocommit mode. */
+  @Test
+  void rejectsAdvisoryLockOutsideAnActiveTransaction() {
+    assertThatThrownBy(() -> repository.tryLock("no-transaction-" + UUID.randomUUID()))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessage("tryLock requires an active transaction");
+  }
+
   /** FR-2.5: the advisory lock is transaction-scoped and a second transaction cannot acquire it. */
   @Test
   void advisoryLockIsOwnedByTheTransactionAndContendersDoNotWait() {
