@@ -124,6 +124,14 @@ curl -s -X POST localhost:8080/api/v1/transfers -H 'Content-Type: application/js
 Read the original transaction and its entries by ID. An admin can correct it by posting a
 reversal with a reason, an admin token and a dedicated idempotency key (FR-4.2, FR-4.7).
 
+```bash
+curl -s localhost:8080/api/v1/transactions/<transactionId>
+```
+
+The response lists every entry with its signed `amountMinor`. The system funding account's side
+of a deposit is marked `systemAccount: true`; its wallet ID returns 404 on the wallet endpoints.
+An unknown transaction ID is 404 `TRANSACTION_NOT_FOUND`.
+
 ### Reconciliation
 
 An admin runs the read-only reconciliation report (FR-5). Set `ADMIN_TOKEN` locally before using
