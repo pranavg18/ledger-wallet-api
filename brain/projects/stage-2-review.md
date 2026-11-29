@@ -118,8 +118,14 @@ Link the final Stage 2 results from [the test plan](../../docs/testing.md#4-skil
 
 - [ ] Merge the remaining Stage 2 work and finish the shared
   [interface freeze (#41)](https://github.com/pranavg18/ledger-wallet-api/issues/41).
+  Tanuj's E2E fixture is merged in [#72](https://github.com/pranavg18/ledger-wallet-api/pull/72).
+  Aprajita's [#98](https://github.com/pranavg18/ledger-wallet-api/pull/98) and Rudra's
+  [#104](https://github.com/pranavg18/ledger-wallet-api/pull/104) are still open.
 - [ ] Verify the Stage 2 research contributions and record the Stage 2 skill evaluations.
-- [ ] Collect the four team review contributions and link the evaluation results above.
+- [x] Collect all four team review contributions.
+- [ ] Link the completed evaluation results above.
+  The local-check script prerequisite is tracked separately in
+  [#108](https://github.com/pranavg18/ledger-wallet-api/pull/108).
 - [ ] Move the Stage 2 changelog entries from Unreleased to `v0.2.0`.
 - [ ] Record the release-candidate CI run and its results in the test plan.
 - [ ] Obtain independent review and green CI on the release PR, then merge it to `main`.

@@ -1,0 +1,50 @@
+erDiagram
+    USERS |o--o{ WALLETS : "owns (user_id NULL = system account)"
+    WALLETS ||--o{ LEDGER_ENTRIES : "posted to (wallet_id, currency)"
+    LEDGER_TRANSACTIONS ||--|{ LEDGER_ENTRIES : "consists of (sum = 0)"
+    LEDGER_TRANSACTIONS |o--o| LEDGER_TRANSACTIONS : "reverses"
+    IDEMPOTENCY_KEYS |o..o| LEDGER_TRANSACTIONS : "same key, no FK"
+
+    USERS {
+        uuid id PK
+        text name
+        text email UK "unique on lower(email)"
+        timestamptz created_at
+    }
+    WALLETS {
+        uuid id PK "UNIQUE (id, currency)"
+        uuid user_id FK "NULL for system accounts"
+        char(3) currency "UNIQUE NULLS NOT DISTINCT (user_id, currency)"
+        bigint balance_minor "cached; >= 0 unless system account"
+        timestamptz created_at
+    }
+    LEDGER_TRANSACTIONS {
+        uuid id PK "UUID v7"
+        text type "DEPOSIT, TRANSFER or REVERSAL"
+        text description "nullable; reason for a reversal"
+        text idempotency_key "no FK, not unique"
+        uuid reverses_transaction_id FK, UK "set only on a REVERSAL"
+        timestamptz created_at
+    }
+    LEDGER_ENTRIES {
+        uuid id PK "UUID v7"
+        uuid transaction_id FK "indexed"
+        uuid wallet_id FK "FK (wallet_id, currency)"
+        char(3) currency FK
+        bigint amount_minor "signed, never 0"
+        bigint seq "UNIQUE (wallet_id, seq), from 1"
+        bytea hmac "32 bytes"
+    }
+    IDEMPOTENCY_KEYS {
+        varchar(255) idempotency_key PK
+        bytea request_fingerprint "32 bytes"
+        smallint response_status "201, 404, 409 or 422"
+        varchar(100) response_content_type
+        text response_body
+        timestamptz created_at "indexed for the 24 h purge"
+    }
+    LEDGER_METADATA {
+        text name PK
+        bytea value
+        timestamptz created_at
+    }
