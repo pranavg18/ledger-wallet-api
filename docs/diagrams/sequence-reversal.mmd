@@ -1,0 +1,59 @@
+sequenceDiagram
+    autonumber
+    actor Admin
+    participant Filter as AdminTokenFilter
+    participant MVC as Spring MVC +<br/>IdempotencyKeyInterceptor
+    participant Ctl as ReversalController
+    participant Retry as RetryOnConcurrencyFailure
+    participant Idem as IdempotencyService
+    participant Svc as ReversalService
+    participant Post as LedgerPostingService
+    participant DB as PostgreSQL 17
+
+    Admin->>Filter: POST /api/v1/transactions/{id}/reversals<br/>X-Admin-Token, Idempotency-Key: K, body with reason
+    alt token missing, repeated, wrong or not configured (NFR-SEC-4)
+        Filter-->>Admin: 401 ADMIN_TOKEN_INVALID (body never read, ADR-0011)
+    end
+    Filter->>MVC: continue the filter chain
+    Note over MVC: Then in ADR-0010 §4 order: route and media types,<br/>the Idempotency-Key header, the path ID, the body
+    alt header, path ID or reason invalid
+        MVC-->>Admin: 400 (IDEMPOTENCY_KEY_* or VALIDATION_FAILED), no record
+    end
+    MVC->>Ctl: reverse(id, K, reason)
+    Ctl->>Ctl: fingerprint = SHA-256(method, path, canonical body)
+    Ctl->>Retry: run(unit of work)
+
+    loop attempt 1 to 4 (ADR-0006 §4)
+        Retry->>Idem: execute(K, fingerprint, action)
+        Note over Idem,DB: Same as the transfer: BEGIN READ COMMITTED, pg_try_advisory_xact_lock,<br/>look up K, then 409 in progress, replay, 422 reused, or run the action
+        Idem->>DB: SAVEPOINT
+        Idem->>Svc: action.run()
+        Svc->>DB: SELECT the original transaction and its entries
+        alt no such transaction
+            Svc-->>Idem: DomainException 404 TRANSACTION_NOT_FOUND
+        else found
+            Svc->>Post: post(PostingCommand: REVERSAL of id, every entry with its sign flipped, reason)
+            Post->>DB: SELECT … FROM wallets WHERE id IN (every wallet in the original's entries)<br/>ORDER BY id FOR UPDATE
+            Note over Post,DB: Includes the system funding account when reversing a deposit.<br/>Same lock order as transfers, so a reversal beside a transfer can't deadlock (FR-3.3)
+            Post->>Post: under the lock, FR-4.3 (mutually exclusive):<br/>409 ALREADY_REVERSED or 422 CANNOT_REVERSE_REVERSAL
+            Post->>Post: then FR-4.4: 422 INSUFFICIENT_FUNDS if a user wallet would go negative
+            alt a business rule fails
+                Post-->>Idem: DomainException (409 or 422)
+            else all checks pass
+                Post->>DB: chain heads, EntryHasher, as for the transfer (ADR-0008)
+                Post->>DB: INSERT ledger_transactions (REVERSAL, reverses_transaction_id = id, description = reason)
+                Post->>DB: INSERT the mirrored ledger_entries, UPDATE wallets SET balance_minor
+                Post-->>Svc: LedgerTransaction
+                Svc-->>Idem: 201 response
+            end
+        end
+        opt INSERT violates UNIQUE (reverses_transaction_id) (backstop, NFR-DB-2)
+            Note over Idem: Mapped to 409 ALREADY_REVERSED (ADR-0010)
+        end
+        Note over Idem,DB: On any 404, 409 or 422: ROLLBACK TO SAVEPOINT, which undoes partial writes<br/>and releases the wallet locks but keeps the key lock (ADR-0007 §3)
+        Idem->>DB: INSERT idempotency_keys (K, fingerprint, status, content type, exact body)
+        Idem->>DB: COMMIT
+        Idem-->>Ctl: 201 Created, or the stored 404, 409 or 422
+    end
+    Note over Retry: 40001 or 40P01: retry after 10 to 50 ms. After 4 attempts: 503 CONCURRENCY_RETRY_EXHAUSTED
+    Ctl-->>Admin: response

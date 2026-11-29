@@ -42,6 +42,9 @@ Format: `- YYYY-MM-DD | skill/activity | who (driver) | what changed`
 - 2026-11-28 | brain-ingest | claude-code (rudra-shroff06) | Added [[postgresql-advisory-locks]] from the PostgreSQL 17 docs (explicit locking, advisory lock functions)
 - 2026-11-28 | brain-ingest | claude-code (rudra-shroff06) | Added [[postgresql-savepoints]] from the PostgreSQL 17 docs (SAVEPOINT, ROLLBACK TO, RELEASE) and the Spring SavepointManager Javadoc
 - 2026-11-28 | ai-session | claude-code (rudra-shroff06) | [[ai-session-2026-11-28-rudra-stage-2-design]]
+- 2026-11-28 | brain-ingest | codex | Added [[openapi-problem-examples-and-validation]] from the OpenAPI 3.1 specification and JSON Schema documentation
+- 2026-11-28 | brain-ingest | codex | Added [[local-check-compose-lifecycle]] from Docker's Compose command reference
 - 2026-11-29 | brain-ingest | claude-code (pranavg18) | Added [[jackson-3-strict-request-parsing]] from Jackson JSTEP-2, the Jackson 3.0 release notes, the Spring Boot 4 how-to and Boot 4.1.2's JacksonAutoConfiguration
 - 2026-11-29 | brain-ingest | claude-code (pranavg18) | Added [[hmac-sha256-in-java-jca]] from the JDK 21 Mac, SecretKeySpec, ByteBuffer and HexFormat Javadoc and the JCA reference guide
 - 2026-11-29 | ai-session | claude-code (Pranav Goyal) | [[ai-session-2026-11-29-pranav-stage-2-notes]]
+- 2026-11-29 | ai-session | claude-code (Pranav Goyal) | [[ai-session-2026-11-29-pranav-interface-freeze]]
