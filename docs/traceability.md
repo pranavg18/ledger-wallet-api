@@ -12,6 +12,17 @@ they become available. `—` indicates that the column has no linked evidence.
 IT means PostgreSQL integration test. E2E means end-to-end HTTP test.
 Brain notes use Obsidian wikilinks checked in CI.
 
+## Stage 4 traceability audit
+
+The baseline audit on 29 November 2026 used [main at 6deca0a](https://github.com/pranavg18/ledger-wallet-api/commit/6deca0a3a614a0c9fac4a5f0fd5ab9dd9efa67ec).
+All 109 SRS IDs have one matrix row and an issue link. Every local file link resolved.
+There were 45 rows without a PR link and 88 rows with planned or pending verification.
+
+Repeat the audit on the release candidate. For every requirement, check that the evidence
+points to the landed change, its tests or recorded verification, and the applicable ADR,
+skill or brain note. Record the release candidate and resolved gaps in the Stage 4 review
+before tagging v1.0.0.
+
 ## Constraints and assumptions
 
 | Requirement | Issue | PR | Test or verification | Skill | ADR | Brain note(s) |
