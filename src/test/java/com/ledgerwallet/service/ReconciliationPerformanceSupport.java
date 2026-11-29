@@ -215,7 +215,10 @@ abstract class ReconciliationPerformanceSupport {
             c.prepareStatement(
                 "SELECT id FROM wallets WHERE user_id IS NULL AND currency = 'INR'");
         java.sql.ResultSet rs = select.executeQuery()) {
-      rs.next();
+      if (!rs.next()) {
+        throw new IllegalStateException(
+            "no INR system account; SystemAccountInitializer should have created it (FR-1.7)");
+      }
       return rs.getObject(1, UUID.class);
     }
   }
