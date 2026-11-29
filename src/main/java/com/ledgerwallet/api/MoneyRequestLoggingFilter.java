@@ -26,8 +26,9 @@ public final class MoneyRequestLoggingFilter extends OncePerRequestFilter {
   private static final String TRANSACTION_ID = MoneyRequestLoggingFilter.class.getName() + ".id";
 
   /**
-   * Supplies the ID from the committed transaction, including on a successful replay (NFR-OBS-2).
-   * The API layer calls this after the service returns the committed result.
+   * Supplies the committed transaction ID for logging (NFR-OBS-2). Call this with the result ID for
+   * an original success. For a successful replay, read the transaction UUID from the stored 201
+   * response's `id` field. Leave the attribute unset for responses without a transaction.
    */
   public static void setTransactionId(HttpServletRequest request, UUID transactionId) {
     request.setAttribute(TRANSACTION_ID, transactionId);

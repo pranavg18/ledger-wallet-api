@@ -27,6 +27,13 @@ and the same isolated PostgreSQL configuration. The existing health smoke test e
 setup. When the user, wallet and deposit endpoints land, use `fundedWallet(amountMinor)`
 to create a fresh INR wallet and fund it through the API. The helper returns the wallet UUID.
 
+- [DatabaseHealthE2EIT](../src/test/java/com/ledgerwallet/e2e/DatabaseHealthE2EIT.java) stops
+  its disposable PostgreSQL instance and checks that health changes from HTTP 200 to HTTP 503
+  with status `DOWN` (NFR-OBS-1).
+- [ApiDocumentationE2EIT](../src/test/java/com/ledgerwallet/e2e/ApiDocumentationE2EIT.java)
+  checks that Swagger UI serves the checked-in YAML and that the generated OpenAPI description
+  includes the health endpoint (NFR-DOC-1).
+
 **Traceability:** each test's Javadoc names the requirement IDs it verifies, e.g.
 `/** FR-2.3, TQ-4: replay with same key returns stored response. */`
 
@@ -50,6 +57,30 @@ Do the same when returning a replay of a successful response. Leave the ID unset
 operation has no transaction. The filter logs the HTTP outcome around the normal request chain,
 including an admin rejection, without logging the URI, header values or payloads.
 
+### Transfer performance (NFR-PERF-1)
+
+Once the user, wallet, deposit and transfer endpoints are available, run the app against
+a disposable local PostgreSQL database on the developer laptop. The benchmark creates
+40 users and wallets and leaves their ledger history in that database.
+
+```bash
+python scripts/transfer_performance.py --base-url http://localhost:8080
+```
+
+The benchmark funds 20 distinct source wallets and gives each concurrent client one
+source–destination pair. It warms up with five transfers per client, then starts the timed
+phase together. With the defaults, it runs 50 timed requests per client for 1,000 samples.
+Each transfer has a fresh idempotency key. The timer covers the HTTP request and complete
+response, excluding setup and warm-up. A non-201 response, replay or incomplete run
+invalidates the measurement. The pass threshold is nearest-rank p95 strictly below 200 ms.
+
+Record the commit, CPU, RAM, operating system, JDK, Docker and PostgreSQL versions, sample
+count and measured p95 in the table after running against the implemented API.
+
+| Date | Commit | Laptop and software | Timed samples | Transfer p95 | Result |
+|---|---|---|---|---|---|
+| Pending | — | Developer laptop with local PostgreSQL | — | — | Awaiting the implemented API |
+
 ## 3. Continuous integration plan
 
 Workflow: `.github/workflows/ci.yml`, triggered on every push and every pull request.
@@ -60,7 +91,31 @@ Workflow: `.github/workflows/ci.yml`, triggered on every push and every pull req
 | `secret-scan` | gitleaks over the full git history | a secret pattern is found |
 | `validate-docs` | `scripts/validate_skills.py`, `scripts/validate_brain.py` | a SKILL.md breaks the spec or doesn't cite a note; brain frontmatter is invalid; a wikilink is broken; an ADR has no citation |
 
+Maven `verify` runs [`ArchitectureTest`](../src/test/java/com/ledgerwallet/ArchitectureTest.java)
+and checks JaCoCo line coverage from unit and integration tests. Each package in
+`com.ledgerwallet.domain` and `com.ledgerwallet.service`, including their subpackages, must have
+at least 80% line coverage when it contains executable code (NFR-MNT-1, NFR-MNT-3).
+CI archives the coverage report from `target/site/jacoco/` with the other test reports.
+
 Branch protection makes all three jobs required before merging to `main`.
+
+### OpenAPI drift comparison (NFR-DOC-1)
+
+`./mvnw verify` saves the live springdoc description to `target/generated-openapi.json`
+through `ApiDocumentationE2EIT`. CI uploads it with the test reports. Compare the
+checked-in contract to that generated description:
+
+```bash
+python scripts/check_openapi_drift.py docs/openapi.yaml target/generated-openapi.json
+```
+
+The comparator validates both documents as OpenAPI 3.1 before comparing them. It checks
+documented problem examples against the response schema and HTTP status. It expands local
+references and checks public operations, parameters, request
+and response schemas, headers, media types and security. It reports missing and undocumented
+public operations and identifies the changed field. The docs CI job exercises the comparator
+against matching and intentionally changed fixtures. The runtime gate will use the reviewed
+contract and a live description after the Stage 3 controllers are available.
 
 ### CI results log
 
