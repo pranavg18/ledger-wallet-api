@@ -40,7 +40,9 @@ Before release, check the tested fix for each Stage 3 entry.
 
 - [#105](https://github.com/pranavg18/ledger-wallet-api/issues/105) tracks the FR-4.6 startup race.
   [The #99 review](https://github.com/pranavg18/ledger-wallet-api/pull/99#pullrequestreview-6101059218)
-  records the reproduction. The regression test and fix are pending.
+  records the reproduction. The fix merged in [#99](https://github.com/pranavg18/ledger-wallet-api/pull/99)
+  with [HmacKeyCheckStartupRaceIT](../../src/test/java/com/ledgerwallet/service/HmacKeyCheckStartupRaceIT.java).
+  Defect D-1 is recorded in the test plan.
 
 ## Evidence to collect
 
