@@ -10,6 +10,9 @@ Each stage submission is tagged (`v0.1.0` = Stage 1, `v0.2.0` = Stage 2, `v0.3.0
 - OpenAPI 3.1 contract documents the error catalogue and the decisions for Stage 3 drift checks (T2.12).
 
 ### Added
+- Users and wallets (T3.6): create a user and a wallet, read a wallet's cached balance, page its
+  entries with an opaque cursor, and system funding accounts created at startup and hidden from
+  the API. JDBC implementations of the user, wallet and ledger repositories.
 - Interface freeze for the posting engine (T2.16): `LedgerPostingService`, `PostingCommand`, the ledger
   model (`LedgerTransaction`, `Entry`, `Wallet`, `User`, `BalancingRule`), the user, wallet and ledger
   repositories, and `Clock` and `IdGenerator` with their implementations, including an in-house UUID v7.
