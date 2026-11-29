@@ -8,5 +8,7 @@ Schema changes live here as versioned SQL files and run automatically on startup
 - Ledger tables are append-only (FR-4). Their migrations must also add the triggers that reject
   `UPDATE` and `DELETE` (see the Stage 2 ADR on ledger immutability).
 
-The first schema migration is a Stage 2 design deliverable; this folder is intentionally empty of SQL
-in Stage 1.
+`V1__create_ledger_schema.sql` creates the six tables of NFR-DB-1 with every NFR-DB-2 constraint,
+the append-only triggers and the grants for the runtime role (ADR-0005, ADR-0007, ADR-0008,
+ADR-0010). Flyway runs as `ledger_owner`; the application connects as `ledger_app`. A new table in
+a later migration must also `GRANT` what `ledger_app` needs, or the application can't see it.
