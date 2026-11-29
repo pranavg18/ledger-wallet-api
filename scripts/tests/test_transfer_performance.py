@@ -4,6 +4,7 @@ from contextlib import redirect_stdout
 from io import StringIO
 from pathlib import Path
 import sys
+from threading import Lock
 import unittest
 from unittest.mock import Mock, patch
 from uuid import UUID
@@ -50,6 +51,34 @@ class TransferPerformanceTest(unittest.TestCase):
 
         self.assertIn("Invalid benchmark run: HTTP 503", output.getvalue())
         self.assertNotIn("Transfer p95:", output.getvalue())
+
+    def test_all_twenty_pairs_finish_warmup_before_measurement(self):
+        pairs = [(f"source-{index}", f"destination-{index}") for index in range(20)]
+        counts = {pair: 0 for pair in pairs}
+        transfers = 2
+        lock = Lock()
+
+        def post_transfer(_connection, path, payload, *, idempotent):
+            pair = (payload["sourceWalletId"], payload["destinationWalletId"])
+            self.assertEqual(path, "/api/v1/transfers")
+            self.assertTrue(idempotent)
+            with lock:
+                if counts[pair] >= benchmark.WARMUP_TRANSFERS:
+                    self.assertTrue(
+                        all(count >= benchmark.WARMUP_TRANSFERS for count in counts.values())
+                    )
+                counts[pair] += 1
+            return b"{}", 1
+
+        with (
+            patch.object(benchmark, "prepare_pairs", return_value=pairs) as prepare,
+            patch.object(benchmark, "post", side_effect=post_transfer),
+        ):
+            samples = benchmark.run_benchmark("localhost", 8080, transfers)
+
+        prepare.assert_called_once_with("localhost", 8080, transfers)
+        self.assertEqual(len(samples), 40)
+        self.assertEqual(set(counts.values()), {benchmark.WARMUP_TRANSFERS + transfers})
 
     def test_p95_must_be_strictly_below_the_limit(self):
         samples = [1] * 18 + [benchmark.LIMIT_NS, benchmark.LIMIT_NS + 1]
