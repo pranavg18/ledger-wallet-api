@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
@@ -32,9 +33,10 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
  * written, so a business failure leaves the database unchanged and the caller's transaction usable
  * (FR-2.6). See {@link LedgerPostingService#post} for the contract.
  *
- * <p>Not a Spring bean yet: it needs an {@link EntryHasher} built from {@code LEDGER_HMAC_KEY},
- * which T3.4 (#95) provides. Until then tests construct it directly.
+ * <p>The application's one {@link LedgerPostingService} bean. Its {@link EntryHasher} is the bean
+ * {@code HashChainConfiguration} builds from {@code LEDGER_HMAC_KEY} (T3.4).
  */
+@Service
 public class DefaultLedgerPostingService implements LedgerPostingService {
 
   private final WalletRepository wallets;
