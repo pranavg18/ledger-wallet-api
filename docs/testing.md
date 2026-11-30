@@ -114,8 +114,16 @@ documented problem examples against the response schema and HTTP status. It expa
 references and checks public operations, parameters, request
 and response schemas, headers, media types and security. It reports missing and undocumented
 public operations and identifies the changed field. The docs CI job exercises the comparator
-against matching and intentionally changed fixtures. The runtime gate will use the reviewed
-contract and a live description after the Stage 3 controllers are available.
+against matching and intentionally changed fixtures. The build-and-test job compares the
+live health and reconciliation descriptions with the reviewed contract while the remaining
+controllers are being built. Run the same focused check locally:
+
+```bash
+python scripts/check_openapi_drift.py docs/openapi.yaml target/generated-openapi.json \
+  --operation "GET /actuator/health" --operation "GET /api/v1/admin/reconciliation"
+```
+
+Remove the two operation filters in [#118](https://github.com/pranavg18/ledger-wallet-api/issues/118) once all public operations are available so CI checks the full contract.
 
 ### CI results log
 
