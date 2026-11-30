@@ -1,0 +1,26 @@
+meta {
+  name: Create user
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/v1/users
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "name": "Asha",
+    "email": "asha-{{$timestamp}}@example.test"
+  }
+}
+
+script:post-response {
+  bru.setVar("userId", res.body.id);
+}
+
+assert {
+  res.status: eq 201
+}

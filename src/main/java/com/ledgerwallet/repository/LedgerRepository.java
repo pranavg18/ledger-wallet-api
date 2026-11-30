@@ -89,7 +89,10 @@ public interface LedgerRepository {
    */
   Optional<UUID> findReversalOf(UUID transactionId);
 
-  /** Returns the transaction with all its entries, if it exists (FR-4.7, FR-4.2). */
+  /**
+   * Returns the transaction with all its entries, if it exists (FR-4.7, FR-4.2). The table keeps no
+   * posting order, so entries come back debits first, then by ID.
+   */
   Optional<LedgerTransaction> findTransaction(UUID id);
 
   /**
