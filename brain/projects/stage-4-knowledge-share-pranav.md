@@ -79,21 +79,26 @@ to explain these pieces from this note.
   - a transaction unbalanced in two currencies was reported twice (fixed with `DISTINCT ON`);
   - the startup race (#105, D-1);
   - an `api` class depending on a `repository` type (#117, D-2);
-  - a test that could print the key.
+  - a test that could print the key;
+  - a key-check test that used whatever `LEDGER_HMAC_KEY` the developer had exported, now pinned
+    to two test keys (#128);
+  - a user-guide walkthrough that edited the ledger, now replaced by the tamper test's findings,
+    so the demo ledger stays intact (#129).
 
 ## My demo segment (T4.1)
 
-This follows the user guide's "Seeing tamper detection locally", and is checked on every build by
-`ReconciliationTamperDetectionIT` (#129):
-1. Run Bruno's **Run without a token**: 401 `ADMIN_TOKEN_INVALID`.
-2. Run **Run reconciliation**: 200 `BALANCED`.
-3. In `psql` as `ledger_owner`, try to `UPDATE` an entry: the trigger rejects it.
-4. Disable the trigger, add 100 to the entry, and enable the trigger again.
-5. Run **Run reconciliation**: `DISCREPANCY`, with four findings for one edited row.
-6. Finish with `docker compose down -v`.
-
-Go last in the walkthrough, because the edit can't be undone. This needs Tanuj's agreement on
-`docs/demo.md`, which currently shows test evidence instead.
+Every step only reads, so the demo ledger is left exactly as it was. This matches Pranav's row in
+`docs/demo.md` (#134), and Tanuj has run the three requests in Bruno:
+1. Run Bruno's **Run reconciliation**: 200 `BALANCED`, with the counts and totals of the deposits
+   and transfers posted so far in the demo.
+2. Run **Run without a token**: 401 `ADMIN_TOKEN_INVALID`, with `WWW-Authenticate`.
+3. Run **Run without JSON**: 406 `NOT_ACCEPTABLE`.
+4. Last, show the recorded result of `ReconciliationTamperDetectionIT` (#129) from the release
+   candidate's CI run: its report is in the run's `test-reports` artifact, under
+   `failsafe-reports/`. On its own throwaway database, the trigger stopped the owner's edit, and
+   one entry edited with the trigger off showed up as four findings: `CURRENCY_NOT_ZERO`,
+   `UNBALANCED_TRANSACTION`, `BALANCE_MISMATCH` and `HASH_CHAIN_BROKEN`. The user guide's "What a
+   discrepancy looks like" explains each one.
 
 ## `brain-query` rehearsal (T4.2), 2026-11-30
 
@@ -103,7 +108,7 @@ candidate.
 | Requirement | Brain notes | ADR | Code | Tests | Skill |
 |---|---|---|---|---|---|
 | FR-5 | [[double-entry-bookkeeping]], [[ledger-reconciliation-strategies]] | 0005, 0008, 0011 | `api/ReconciliationController` | `ReconciliationEndpointIT` | `simulate-transfer` step 5 |
-| FR-5.1 | [[ledger-reconciliation-strategies]], [[admin-endpoint-protection]] | 0006, 0009, 0011 | `service/ReconciliationService` | `ReconciliationServiceTest`, `ReconciliationServiceIT`, `ReconciliationEndpointIT` | none |
+| FR-5.1 | [[ledger-reconciliation-strategies]], [[admin-endpoint-protection]] | 0006, 0009, 0011 | `service/ReconciliationService` | `ReconciliationServiceTest`, `ReconciliationServiceIT`, `ReconciliationEndpointIT`, `ReconciliationDuringTransfersIT` (draft #132) | none |
 | FR-5.2 to FR-5.4 | [[double-entry-bookkeeping]], [[ledger-reconciliation-strategies]] | 0005, 0009 | `repository/JdbcReconciliationQueries` | `ReconciliationQueriesIT`, `ReconciliationTamperDetectionIT` (#129) | `simulate-transfer` |
 | FR-5.5 | [[tamper-evident-logs-hash-chains]], [[ledger-reconciliation-strategies]] | 0008 | `service/HmacHashChainService` | `HmacHashChainServiceTest`, `ReconciliationQueriesIT`, `ReconciliationTamperDetectionIT` (#129) | none |
 | FR-5.6 | [[ledger-reconciliation-strategies]] | 0005, 0010 | `service/ReconciliationReport`, `api/ReconciliationResponse` | `ReconciliationResponseTest`, `ReconciliationEndpointIT` | `simulate-transfer` |
@@ -118,8 +123,11 @@ names its FR-5 IDs in its Javadoc.
   - ADR-0011 for FR-5 and FR-5.1.
 
   It now names them (added to #129).
-- **Open: no test yet runs reconciliation during live transfers.** That's FR-5.1's acceptance
-  test, and [[ledger-reconciliation-strategies]] asks for it. It needs the transfer endpoint (#121).
+- **Implemented, pending merge: reconciliation during live transfers.** That's FR-5.1's
+  acceptance test, and [[ledger-reconciliation-strategies]] asks for it.
+  `ReconciliationDuringTransfersIT` in draft #132 runs reconciliation while four clients make
+  transfers, and needs every report to be `BALANCED`. It merges after Rudra's stack it builds
+  on: idempotency (#107), transfers (#121) and reversals (#122).
 - **Open: the skill is unverified.** `simulate-transfer` step 5 hasn't been run against the real
   API yet (T3.16).
 - **Open: NFR-PERF-2 doesn't cite its brain note.** [[jdbc-fetch-size-streaming]] (#130) can be
