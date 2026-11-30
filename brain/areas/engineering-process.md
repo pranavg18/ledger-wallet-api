@@ -24,6 +24,8 @@ This is an ongoing area: how the team builds, tests, documents and uses AI.
 - [[openapi-3-springdoc-contract]]: the API contract and how drift is detected (NFR-DOC-1)
 - [[openapi-problem-examples-and-validation]]: checking problem examples (NFR-DOC-1)
 - [[local-check-compose-lifecycle]]: what local-check stops and leaves running (SK-4)
+- [[bruno-collections-as-demo-scripts]]: chaining Bruno requests with runtime variables, and the CLI
+- [[secrets-on-the-command-line]]: why tokens go in environment files, not arguments (NFR-SEC-3)
 
 ## Stages
 
@@ -45,6 +47,7 @@ Stage 3:
 - [[ai-session-2026-11-30-rudra-t3-12-concurrency-rollback]]
 - [[ai-session-2026-12-01-rudra-stage-3-notes]]
 - [[ai-session-2026-12-01-rudra-t3-16-simulate-transfer]]
+- [[ai-session-2026-12-01-rudra-stage-4-prep]]
 
 Stage 2:
 
