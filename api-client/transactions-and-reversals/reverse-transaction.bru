@@ -5,7 +5,7 @@ meta {
 }
 
 post {
-  url: {{baseUrl}}/api/v1/transactions/{{transactionId}}/reversals
+  url: {{baseUrl}}/api/v1/transactions/{{transferId}}/reversals
   body: json
   auth: none
 }
@@ -24,5 +24,10 @@ body:json {
 assert {
   res.status: eq 201
   res.body.type: eq REVERSAL
-  res.body.reversesTransactionId: eq {{transactionId}}
+  res.body.reversesTransactionId: eq {{transferId}}
+}
+
+docs {
+  Reverses the transfer saved by "Transfer" as `transferId`, with a fresh key (FR-4.2). Needs
+  `adminToken`. The mirrored entries move 1,000 back: 3,000 and 7,000 become 4,000 and 6,000.
 }
