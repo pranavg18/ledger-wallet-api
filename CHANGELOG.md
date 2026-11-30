@@ -21,6 +21,8 @@ Each stage submission is tagged (`v0.1.0` = Stage 1, `v0.2.0` = Stage 2, `v0.3.0
   and funds-order checks, replay coverage and user-guide / Bruno examples (FR-4.2 to FR-4.4).
 - Ledger integrity test (T3.14): a seeded random mix of deposits, transfers and reversals checked
   step by step against a reference model and a full reconciliation.
+- Deposits retry the whole idempotency transaction after a deadlock or serialization failure, like
+  transfers, and return 503 `CONCURRENCY_RETRY_EXHAUSTED` after four attempts (FR-3.4).
 - Deposits and transaction reads (T3.7): `POST /api/v1/deposits`, idempotent through the T3.2
   service with byte-identical replays, and `GET /api/v1/transactions/{id}` with every entry and the
   `systemAccount` flag. Both are in CI's OpenAPI drift check, with a Bruno deposit and replay.
