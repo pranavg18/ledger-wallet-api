@@ -641,7 +641,7 @@ components:
         walletId: { type: string, format: uuid }
         amountMinor: { $ref: '#/components/schemas/AmountMinor' }
         currency: { $ref: '#/components/schemas/Currency' }
-        description: { type: [string, 'null'], maxLength: 255 }
+        description: { type: [string, 'null'], minLength: 0, maxLength: 255 }
     TransferRequest:
       type: object
       additionalProperties: false
@@ -651,7 +651,7 @@ components:
         destinationWalletId: { type: string, format: uuid }
         amountMinor: { $ref: '#/components/schemas/AmountMinor' }
         currency: { $ref: '#/components/schemas/Currency' }
-        description: { type: [string, 'null'], maxLength: 255 }
+        description: { type: [string, 'null'], minLength: 0, maxLength: 255 }
 
     Entry:
       type: object

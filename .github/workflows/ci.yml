@@ -50,6 +50,8 @@ jobs:
             --operation "POST /api/v1/users/{userId}/wallets" \
             --operation "GET /api/v1/wallets/{walletId}" \
             --operation "GET /api/v1/wallets/{walletId}/entries" \
+            --operation "GET /api/v1/transactions/{transactionId}" \
+            --operation "POST /api/v1/deposits" \
             --problem-response GET /api/v1/admin/reconciliation 401 target/reconciliation-401.json
 
       - name: Upload test reports

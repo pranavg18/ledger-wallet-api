@@ -13,6 +13,9 @@ Each stage submission is tagged (`v0.1.0` = Stage 1, `v0.2.0` = Stage 2, `v0.3.0
 - T3.2 rejects advisory-lock calls outside an active transaction and uses the repository-standard `JdbcClient` and UTC timestamp mapping (FR-2.5).
 
 ### Added
+- Deposits and transaction reads (T3.7): `POST /api/v1/deposits`, idempotent through the T3.2
+  service with byte-identical replays, and `GET /api/v1/transactions/{id}` with every entry and the
+  `systemAccount` flag. Both are in CI's OpenAPI drift check, with a Bruno deposit and replay.
 - Posting engine (T3.1): `DefaultLedgerPostingService` locks every wallet in one ordered statement,
   runs the FR-2.9 and FR-4.3/4.4 checks under the lock, chains each entry's HMAC and writes the
   transaction, entries and balances in the caller's transaction.
@@ -20,9 +23,9 @@ Each stage submission is tagged (`v0.1.0` = Stage 1, `v0.2.0` = Stage 2, `v0.3.0
   entries with an opaque cursor, and system funding accounts created at startup and hidden from
   the API. JDBC implementations of the user, wallet and ledger repositories. A query-plan test
   shows the balance read is one index lookup on `wallets` that never reads the ledger (NFR-PERF-3).
-- CI's OpenAPI drift check now covers the four user and wallet operations. Their generated
-  description lists each operation's problem responses (`@ProblemResponses`) and the DTO schema
-  rules, matching `docs/openapi.yaml` (NFR-DOC-1).
+- CI's OpenAPI drift check now covers the four user and wallet operations and
+  `GET /transactions/{transactionId}`. Their generated description lists each operation's problem
+  responses (`@ProblemResponses`) and the DTO schema rules, matching `docs/openapi.yaml` (NFR-DOC-1).
 - T3.2 idempotency key validation, canonical request fingerprints, PostgreSQL response storage and
   advisory locking, transactional replay and 24-hour purge, with unit and integration coverage
   (FR-2.2 to FR-2.7, FR-2.10).
