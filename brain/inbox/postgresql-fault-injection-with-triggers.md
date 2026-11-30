@@ -4,7 +4,7 @@ created: 2026-12-01
 author: rudra-shroff06
 tags: [postgresql, testing, concurrency, rollback]
 requirements: [FR-3.4, NFR-REL-1, TQ-2, TQ-4]
-sources: [https://www.postgresql.org/docs/17/plpgsql-errors-and-messages.html, https://www.postgresql.org/docs/17/functions-sequence.html, https://www.postgresql.org/docs/17/sql-createfunction.html, https://www.postgresql.org/docs/17/errcodes-appendix.html]
+sources: [https://www.postgresql.org/docs/17/plpgsql-errors-and-messages.html, https://www.postgresql.org/docs/17/transaction-iso.html, https://www.postgresql.org/docs/17/functions-sequence.html, https://www.postgresql.org/docs/17/sql-createfunction.html, https://www.postgresql.org/docs/17/errcodes-appendix.html]
 ---
 
 # Injecting database failures in tests with PL/pgSQL triggers
@@ -18,8 +18,10 @@ back.
 ## My takeaway
 
 For T3.12 I wanted the FR-3.4 retry tested against PostgreSQL, not a Java mock, because the retry
-depends on what the driver actually puts in the `SQLException`. Real `40001` errors only happen
-under SERIALIZABLE, and real deadlocks are hard to produce on demand. A trigger can raise either
+depends on what the driver actually puts in the `SQLException`. Real `40001` errors need REPEATABLE
+READ or SERIALIZABLE, for example a REPEATABLE READ transaction updating a row that another
+transaction changed and committed after it began. Our money movement runs at READ COMMITTED
+(ADR-0006), and real deadlocks are hard to produce on demand. A trigger can raise either
 code on exactly the request I choose and as many times as I choose. The part that surprised me:
 I first thought of counting attempts in a table, but every failed attempt rolls its insert back, so
 the count would never move. A sequence is the one counter that survives the rollback.
