@@ -21,11 +21,12 @@ import org.springframework.test.web.servlet.client.RestTestClient;
  * The T3.13 security and negative suite: hostile and malformed input is rejected before it can
  * change anything (TQ-9, TQ-4, NFR-SEC-1, NFR-SEC-2, NFR-SEC-4, NFR-SEC-6).
  *
- * <p>Every test that sends bad input snapshots the database first and checks afterwards that no row
- * was added or changed: not a user, wallet, transaction, entry, balance or idempotency record. The
- * feature owners' own ITs cover the cases specific to their endpoints (invalid emails, currencies,
- * statement parameters, the reversal check order). This class covers the parts that cut across
- * every endpoint.
+ * <p>Every test that sends bad input snapshots the database first and checks afterwards that the
+ * counts of users, wallets, transactions, entries and idempotency records, and every wallet
+ * balance, are unchanged. The API has no endpoint that edits a row in place, so any accepted write
+ * would change one of these. The feature owners' own ITs cover the cases specific to their
+ * endpoints (invalid emails, currencies, statement parameters, the reversal check order). This
+ * class covers the parts that cut across every endpoint.
  *
  * <p>Gets its own context and fresh database (the database property appears nowhere else), so the
  * snapshots only ever see this class's data.
@@ -66,7 +67,8 @@ class SecurityNegativeIT extends E2eTestBase {
 
   /**
    * NFR-SEC-2: zero, negative, fractional, quoted, oversized, overflowing, exponent, boolean, null
-   * and missing amounts are each 400 VALIDATION_FAILED on {@code amountMinor}, and change nothing.
+   * and missing amounts are each 400 VALIDATION_FAILED on {@code amountMinor}. No count or balance
+   * changes.
    */
   @Test
   void rejectsEveryInvalidAmount() {
@@ -111,7 +113,7 @@ class SecurityNegativeIT extends E2eTestBase {
 
   /**
    * NFR-SEC-1: a malformed ID in any path is 400 VALIDATION_FAILED naming the parameter, and one in
-   * a body names the field. Nothing changes.
+   * a deposit or transfer body names the field. No count or balance changes.
    */
   @Test
   void rejectsMalformedIdsInEveryPathAndBody() {
@@ -133,6 +135,11 @@ class SecurityNegativeIT extends E2eTestBase {
           .jsonPath("$.errors[0].parameter")
           .isEqualTo("transactionId");
     }
+    for (String bad : List.of("\"not-a-uuid\"", "42")) {
+      rejected(deposit("{\"walletId\":" + bad + ",\"amountMinor\":1,\"currency\":\"INR\"}"))
+          .jsonPath("$.errors[0].pointer")
+          .isEqualTo("#/walletId");
+    }
     rejected(
             transfer(
                 "{\"sourceWalletId\":\"not-a-uuid\",\"destinationWalletId\":\""
@@ -152,7 +159,7 @@ class SecurityNegativeIT extends E2eTestBase {
 
   /**
    * TQ-9, NFR-SEC-1: SQL-injection probes in paths, query parameters and body fields are answered
-   * with 400 or 404, never run, and the ledger is unchanged and still balanced afterwards.
+   * with 400 or 404, never run. No count or balance changes, and the ledger still reconciles.
    */
   @Test
   void sqlInjectionProbesChangeNothing() {
@@ -175,6 +182,8 @@ class SecurityNegativeIT extends E2eTestBase {
                       .build(probe))
               .exchange());
       rejectedOrNotFound(reversal(probe, "{\"reason\":\"Injection probe\"}"));
+      rejectedOrNotFound(
+          deposit("{\"walletId\":" + quoted(probe) + ",\"amountMinor\":1,\"currency\":\"INR\"}"));
       rejectedOrNotFound(
           json(
               http.post().uri("/api/v1/users/{id}/wallets", source),
@@ -218,6 +227,15 @@ class SecurityNegativeIT extends E2eTestBase {
   @Test
   void rejectsOverlongText() {
     Snapshot before = snapshot();
+    rejected(
+            deposit(
+                "{\"walletId\":\""
+                    + source
+                    + "\",\"amountMinor\":1,\"currency\":\"INR\",\"description\":\""
+                    + "d".repeat(256)
+                    + "\"}"))
+        .jsonPath("$.errors[0].pointer")
+        .isEqualTo("#/description");
     rejected(
             transfer(
                 "{"
@@ -264,6 +282,12 @@ class SecurityNegativeIT extends E2eTestBase {
   }
 
   // --- requests ------------------------------------------------------------------------------
+
+  private RestTestClient.ResponseSpec deposit(String body) {
+    return json(
+        http.post().uri("/api/v1/deposits").header("Idempotency-Key", UUID.randomUUID().toString()),
+        body);
+  }
 
   private RestTestClient.ResponseSpec transfer(String body) {
     return json(
@@ -328,7 +352,7 @@ class SecurityNegativeIT extends E2eTestBase {
 
   // --- data ----------------------------------------------------------------------------------
 
-  /** Row counts, balances and idempotency records: everything a request could change. */
+  /** Row counts, including idempotency records, and every wallet balance. */
   private record Snapshot(
       long users,
       long wallets,
@@ -378,7 +402,7 @@ class SecurityNegativeIT extends E2eTestBase {
         .id();
   }
 
-  /** Funds {@code wallet} the way the deposit endpoint will, through the idempotency service. */
+  /** Funds {@code wallet} the way the deposit endpoint does, through the idempotency service. */
   private UUID deposit(UUID wallet, long amount) {
     String key = UUID.randomUUID().toString();
     retry.execute(() ->
