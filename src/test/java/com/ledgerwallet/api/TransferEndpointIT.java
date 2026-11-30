@@ -10,12 +10,17 @@ import com.ledgerwallet.service.StoredResponseRenderer;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.client.EntityExchangeResult;
+import tools.jackson.databind.json.JsonMapper;
 
 /** Transfer HTTP contract, check order and idempotent response (FR-2.1 to FR-2.9, BR-3). */
+@ExtendWith(OutputCaptureExtension.class)
 @TestPropertySource(properties = "ledger.admin-token=transfer-it-admin-token")
 class TransferEndpointIT extends E2eTestBase {
 
@@ -23,9 +28,11 @@ class TransferEndpointIT extends E2eTestBase {
   @Autowired IdempotencyService idempotency;
   @Autowired RetryOnConcurrencyFailure retry;
   @Autowired StoredResponseRenderer renderer;
+  @Autowired JsonMapper jsonMapper;
 
+  /** Verifies the same transaction ID is logged for creation and replay (NFR-OBS-2). */
   @Test
-  void postsExactlyTwoEntriesAndReplaysTheSameResponse() {
+  void postsExactlyTwoEntriesAndReplaysTheSameResponse(CapturedOutput output) {
     UUID source = wallet("INR", 2_000);
     UUID destination = wallet("INR", 0);
     String key = UUID.randomUUID().toString();
@@ -65,6 +72,10 @@ class TransferEndpointIT extends E2eTestBase {
 
     assertThat(first.getResponseBodyContent()).isNotNull();
     assertThat(replay.getResponseBodyContent()).isEqualTo(first.getResponseBodyContent());
+    String id = jsonMapper.readTree(first.getResponseBodyContent()).path("id").asString();
+    String logLine = "money_request type=TRANSFER outcome=SUCCESS status=201 transactionId=" + id;
+    assertThat(output.getAll().lines().filter(line -> line.endsWith(logLine)).count()).isEqualTo(2);
+
     http.get()
         .uri("/api/v1/wallets/{id}", source)
         .exchange()
