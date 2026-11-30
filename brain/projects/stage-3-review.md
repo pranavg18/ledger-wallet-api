@@ -154,14 +154,17 @@ Before release, check the tested fix for each Stage 3 entry.
   applied, clean Maven verification and the architecture and retry tests passed.
   [#121](https://github.com/pranavg18/ledger-wallet-api/pull/121) brought the fix to main. #137 is closed.
 
-Verify the status of all three defect records before release.
+On 2026-12-01, both D-2 and D-3 issue links were checked as closed and their fix PRs as merged.
+On this draft after syncing main at `544bff9`, `ArchitectureTest` and
+`DefaultRetryOnConcurrencyFailureTest` passed all four tests. Recheck the defect log on the
+release candidate.
 
 ## Evidence to collect
 
 | Evidence | Source | Remaining work |
 |---|---|---|
-| Stage 3 skill evaluations | [Skill results in the test plan](../../docs/testing.md#4-skill-evaluations-tq-7) | Record the Stage 3 results with the revision, evaluator, and outcome. |
-| Windows `local-check` preflight | [Main at 46a5902](https://github.com/pranavg18/ledger-wallet-api/commit/46a59021c0c945f1722162ae6416446aacf4787c) · [Windows run record in #110](https://github.com/pranavg18/ledger-wallet-api/pull/110) | Build 27 s, verify 93 s (218 tests), startup 12 s, health UP. The listener stopped. Repeat on the release candidate. |
+| Stage 3 skill evaluations | [Skill results in the test plan](../../docs/testing.md#4-skill-evaluations-tq-7) | `brain-refine` is recorded. `brain-ingest` passed all three cases in [#155](https://github.com/pranavg18/ledger-wallet-api/pull/155). Collect `brain-query` and the live `simulate-transfer` evidence. |
+| Windows `local-check` | [Stage 3 evaluation](../../docs/testing.md#windows-local-check-evaluation-stage-3) · [Merged rehearsal #143](https://github.com/pranavg18/ledger-wallet-api/pull/143) | Build, verify, startup, health and listener shutdown passed on `45f80ba`. The Stage 4 live run uses the release candidate. |
 | Live `simulate-transfer` | [#61](https://github.com/pranavg18/ledger-wallet-api/issues/61) | Link Rudra's run against the implemented API. |
 | Transfer p95 | [#60](https://github.com/pranavg18/ledger-wallet-api/issues/60) | [#141](https://github.com/pranavg18/ledger-wallet-api/pull/141) records 69.56 ms p95 on main, below the 200 ms threshold. |
 | Requirement coverage | [#63](https://github.com/pranavg18/ledger-wallet-api/issues/63) and [traceability matrix](../../docs/traceability.md) | Check that the implementation and test links point to the landed work. |

@@ -314,6 +314,14 @@ duplicate of [[double-entry-bookkeeping]] under another name, linked from the fi
 |---|---|---|---|---|---|
 | 2026-11-28 | 2 | brain-refine | 1 | PASS | Moved the new note to `resources/` with `git mv`. Merged the duplicate's one new point (trial balance) and its source into [[double-entry-bookkeeping]], replaced its only `[[link]]`, then deleted it with `git rm`. Added the new note to the ledger-domain MOC and the index. Validator passed before (33 notes) and after (32 notes); one log line appended. Evaluator: apps05. |
 
+### Windows `local-check` evaluation (Stage 3)
+
+| Date | Revision | Evaluator | Result | Evidence |
+|---|---|---|---|---|
+| 2026-11-30 | Local integration stack `45f80ba` | Tanuj | PASS | Windows Git Bash. Build 6 s, Maven verify 128 s, startup 12 s, health UP on port 18105, and the API listener stopped. [Rehearsal and source revisions](demo.md#integrated-local-rehearsal), [merged PR #143](https://github.com/pranavg18/ledger-wallet-api/pull/143). |
+
+The Stage 4 live `local-check` uses the release candidate ([#114](https://github.com/pranavg18/ledger-wallet-api/issues/114)).
+
 ### `brain-refine` run (2026-11-30, Stage 3)
 
 **Evaluator.** apps05 ran the prompt in Claude Code on the real vault, in
