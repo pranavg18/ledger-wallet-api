@@ -131,9 +131,9 @@ their T2.16 PR.
 | `WalletRepository` | repository | Aprajita | `insert`, `insertSystemAccountIfAbsent`, `findById`, `findSystemAccount(Currency)`, `lockForPosting(Set<UUID>)` (the only locking method, ADR-0006 §2), `updateBalance` | `WalletService`, `SystemAccountInitializer`, deposits, `LedgerPostingService` |
 | `LedgerRepository` | repository | Aprajita | `insert`, `findChainHead` (`max(seq)` and its `hmac`), `findReversalOf`, `findTransaction`, `findStatementPage` | posting, reversal, `GET /transactions/{id}`, the statement |
 | `LedgerPostingService` | service | Aprajita | `LedgerTransaction post(PostingCommand)` inside the caller's transaction; checks under the lock in this order: 404 for a client-named wallet, `CURRENCY_MISMATCH`, `ALREADY_REVERSED`, `CANNOT_REVERSE_REVERSAL`, `INSUFFICIENT_FUNDS` | deposit, transfer, reversal |
-| `IdempotencyRepository` | repository | Rudra | try-lock key (`pg_try_advisory_xact_lock`), find by key, insert, delete older than | `IdempotencyService`, `IdempotencyPurgeJob` |
-| `IdempotencyService` | service | Rudra | `execute(key, fingerprint, action)` | money-moving controllers |
-| `RetryOnConcurrencyFailure` | service | Rudra | runs a unit of work with the FR-3.4 retries | money-moving controllers |
+| `IdempotencyRepository` | repository | Rudra | `tryLock(key)`, `findByKey(key)`, `insert(record)`, `deleteOlderThan(cutoff)` | `IdempotencyService`, `IdempotencyPurgeJob` |
+| `IdempotencyService` | service | Rudra | `execute(key, fingerprint, action)` returns `Result(Response, replayed)`; action supplies exact status, content type and body | money-moving controllers |
+| `RetryOnConcurrencyFailure` | service | Rudra | `<T> execute(Supplier<T> work)` retries a whole unit of work in a fresh transaction (FR-3.4) | money-moving controllers |
 | `EntryHasher` | domain | Pranav | `hash(entry, transaction, previousHash)` | `LedgerPostingService`, `HashChainService` |
 | `HashChainService` | service | Pranav | `verify(walletId)` → discrepancies | `ReconciliationService` |
 | `LedgerMetadataRepository` | repository | Pranav | find, insert if absent | `HmacKeyVerifier` |
