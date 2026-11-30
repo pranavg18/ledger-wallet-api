@@ -122,25 +122,20 @@ references and checks public operations, parameters, request
 and response schemas, headers, media types and security. It reports missing and undocumented
 public operations and identifies the changed field. The docs CI job exercises the comparator
 against matching and intentionally changed fixtures. The build-and-test job compares the
-live health, reconciliation, user, wallet, transaction-read and deposit descriptions with the reviewed contract while the
-remaining controllers are being built. Each controller method lists its problem responses with
-`@ProblemResponses`, money-moving ones mark their idempotency headers with `@IdempotentOperation`,
-and the DTOs carry the `@Schema` rules springdoc can't infer from the types. Run the same focused
-check locally:
-
-```bash
-python scripts/check_openapi_drift.py docs/openapi.yaml target/generated-openapi.json \
-  --operation "GET /actuator/health" --operation "GET /api/v1/admin/reconciliation" \
-  --operation "POST /api/v1/users" --operation "POST /api/v1/users/{userId}/wallets" \
-  --operation "GET /api/v1/wallets/{walletId}" --operation "GET /api/v1/wallets/{walletId}/entries" \
-  --operation "GET /api/v1/transactions/{transactionId}" --operation "POST /api/v1/deposits"
-```
+complete generated contract with the reviewed YAML. Each controller method lists its problem
+responses with `@ProblemResponses`, money-moving operations mark their idempotency headers with
+`@IdempotentOperation`, and the DTOs carry the `@Schema` rules springdoc cannot infer.
 
 The same CI step validates the body of a real unauthorized reconciliation response against
 the generated schema for HTTP 401. Maven captures the body as `target/reconciliation-401.json`
 after checking the status, media type, challenge header and error code.
 
-Remove the operation filters in [#118](https://github.com/pranavg18/ledger-wallet-api/issues/118) once all public operations are available so CI checks the full contract.
+After `./mvnw verify`, run the same comparison locally:
+
+```bash
+python scripts/check_openapi_drift.py docs/openapi.yaml target/generated-openapi.json \
+  --problem-response GET /api/v1/admin/reconciliation 401 target/reconciliation-401.json
+```
 
 ### CI results log
 
