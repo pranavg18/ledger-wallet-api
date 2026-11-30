@@ -40,18 +40,10 @@ jobs:
         with:
           python-version: "3.13"
 
-      - name: Compare implemented OpenAPI operations
+      - name: Compare the full OpenAPI contract
         run: |
           python -m pip install -r scripts/requirements.txt
           python scripts/check_openapi_drift.py docs/openapi.yaml target/generated-openapi.json \
-            --operation "GET /actuator/health" \
-            --operation "GET /api/v1/admin/reconciliation" \
-            --operation "POST /api/v1/users" \
-            --operation "POST /api/v1/users/{userId}/wallets" \
-            --operation "GET /api/v1/wallets/{walletId}" \
-            --operation "GET /api/v1/wallets/{walletId}/entries" \
-            --operation "GET /api/v1/transactions/{transactionId}" \
-            --operation "POST /api/v1/deposits" \
             --problem-response GET /api/v1/admin/reconciliation 401 target/reconciliation-401.json
 
       - name: Upload test reports

@@ -3,7 +3,6 @@ package com.ledgerwallet.api;
 import com.ledgerwallet.domain.DiscrepancyType;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;
-import io.swagger.v3.oas.models.headers.Header;
 import io.swagger.v3.oas.models.media.ArraySchema;
 import io.swagger.v3.oas.models.media.Content;
 import io.swagger.v3.oas.models.media.IntegerSchema;
@@ -81,10 +80,7 @@ final class PublicEndpointOpenApi implements OpenApiCustomizer {
                           new MediaType().schema(reference("Problem"))));
       if (type == ProblemType.ADMIN_TOKEN_INVALID) {
         response.addHeaderObject(
-            HttpHeaders.WWW_AUTHENTICATE,
-            new Header()
-                .required(true)
-                .schema(new StringSchema()._const(AdminTokenFilter.CHALLENGE)));
+            HttpHeaders.WWW_AUTHENTICATE, ProblemResponsesOpenApi.adminChallengeHeader());
       }
       operation.getResponses().addApiResponse(Integer.toString(type.status().value()), response);
     }
