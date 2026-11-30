@@ -2,6 +2,7 @@
 
 This is the planned live sequence for T4.1. Record the commit and observed results after a run
 against the implemented API. The expected results below are rehearsal checks.
+Tanuj's [quality and release outline](stage-4-quality-knowledge-share.md) covers the T4.4 knowledge share.
 
 ## Before the demo
 
@@ -31,7 +32,7 @@ against the implemented API. The expected results below are rehearsal checks.
 | Rudra | Transfer 1,000 from source to destination and resend the same request with the same key. | The original returns 201. The replay returns the stored response with Idempotent-Replayed true, and the balances remain 9,000 and 1,000. FR-2. |
 | Rudra | Send two transfers of 6,000 from the same source to the destination at the same time using two independent clients and fresh keys. | One returns 201, one returns 422 INSUFFICIENT_FUNDS, and balances are 3,000 and 7,000. FR-3. |
 | Rudra | Reverse the original 1,000 transfer with the admin token, a fresh key, and a reason. Submit the reversal again as a new operation with a different key. | Reversal returns 201 with mirrored entries. Balances become 4,000 and 6,000. The second operation returns 409 ALREADY_REVERSED. FR-4.2–FR-4.4. |
-| Pranav | Request reconciliation without a token, then with the valid token. Show the existing automated tamper-detection evidence on disposable test data. | The unauthenticated request returns 401. The authenticated report is BALANCED. The HMAC test evidence identifies the affected entry. FR-5. |
+| Pranav | Run the three Bruno reconciliation requests. Show the automated tamper-detection findings as the last demo step. | The requests return 200 with BALANCED, 401 with a challenge, and 406. The automated test shows how reconciliation reports a discrepancy. FR-5. |
 
 For the parallel-client step, start the two clients together and wait for both responses before
 reading the balances. A single Bruno request queue sends them sequentially. Retain both responses
@@ -65,6 +66,14 @@ request without a token returned 401 with `WWW-Authenticate`. A valid token with
 `Accept: application/json` returned 200 BALANCED with zero entries and no discrepancies.
 With `Accept: text/plain`, the same token returned 406. See the
 [live reconciliation evidence](testing.md#live-reconciliation-rehearsal-fr-5).
+On 30 November 2026, Bruno CLI 4.4.0 ran the three reconciliation requests from
+[PR #129 at f052975](https://github.com/pranavg18/ledger-wallet-api/pull/129/commits/f052975ba109e68cad6d5871923252be6a560fa4)
+against the local API at
+[46a5902](https://github.com/pranavg18/ledger-wallet-api/commit/46a59021c0c945f1722162ae6416446aacf4787c)
+with a fresh, disposable PostgreSQL database. The responses were 200, 401 with
+`WWW-Authenticate`, and 406. All four tests and five assertions passed, and the API
+listener and Compose resources were removed.
+
 Repeat the Bruno flow on the release candidate after posting deposits and transfers.
 
 ## Bruno health rehearsal

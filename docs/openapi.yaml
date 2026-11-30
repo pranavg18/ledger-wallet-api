@@ -72,7 +72,7 @@ paths:
       summary: List a wallet's ledger entries, newest first (FR-1.5)
       parameters:
         - { $ref: '#/components/parameters/WalletId' }
-        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+        - { name: limit, in: query, schema: { type: integer, format: int32, minimum: 1, maximum: 200, default: 50 } }
         - { name: cursor, in: query, schema: { type: string } }
       responses:
         '200':
@@ -641,7 +641,7 @@ components:
         walletId: { type: string, format: uuid }
         amountMinor: { $ref: '#/components/schemas/AmountMinor' }
         currency: { $ref: '#/components/schemas/Currency' }
-        description: { type: [string, 'null'], maxLength: 255 }
+        description: { type: [string, 'null'], minLength: 0, maxLength: 255 }
     TransferRequest:
       type: object
       additionalProperties: false
@@ -651,7 +651,7 @@ components:
         destinationWalletId: { type: string, format: uuid }
         amountMinor: { $ref: '#/components/schemas/AmountMinor' }
         currency: { $ref: '#/components/schemas/Currency' }
-        description: { type: [string, 'null'], maxLength: 255 }
+        description: { type: [string, 'null'], minLength: 0, maxLength: 255 }
 
     Entry:
       type: object

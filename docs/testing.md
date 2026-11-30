@@ -116,15 +116,25 @@ references and checks public operations, parameters, request
 and response schemas, headers, media types and security. It reports missing and undocumented
 public operations and identifies the changed field. The docs CI job exercises the comparator
 against matching and intentionally changed fixtures. The build-and-test job compares the
-live health and reconciliation descriptions with the reviewed contract while the remaining
-controllers are being built. Run the same focused check locally:
+live health, reconciliation, user, wallet, transaction-read and deposit descriptions with the reviewed contract while the
+remaining controllers are being built. Each controller method lists its problem responses with
+`@ProblemResponses`, money-moving ones mark their idempotency headers with `@IdempotentOperation`,
+and the DTOs carry the `@Schema` rules springdoc can't infer from the types. Run the same focused
+check locally:
 
 ```bash
 python scripts/check_openapi_drift.py docs/openapi.yaml target/generated-openapi.json \
-  --operation "GET /actuator/health" --operation "GET /api/v1/admin/reconciliation"
+  --operation "GET /actuator/health" --operation "GET /api/v1/admin/reconciliation" \
+  --operation "POST /api/v1/users" --operation "POST /api/v1/users/{userId}/wallets" \
+  --operation "GET /api/v1/wallets/{walletId}" --operation "GET /api/v1/wallets/{walletId}/entries" \
+  --operation "GET /api/v1/transactions/{transactionId}" --operation "POST /api/v1/deposits"
 ```
 
-Remove the two operation filters in [#118](https://github.com/pranavg18/ledger-wallet-api/issues/118) once all public operations are available so CI checks the full contract.
+The same CI step validates the body of a real unauthorized reconciliation response against
+the generated schema for HTTP 401. Maven captures the body as `target/reconciliation-401.json`
+after checking the status, media type, challenge header and error code.
+
+Remove the operation filters in [#118](https://github.com/pranavg18/ledger-wallet-api/issues/118) once all public operations are available so CI checks the full contract.
 
 ### CI results log
 
@@ -309,4 +319,4 @@ fix and passes after it.
 |---|---|---|---|---|---|---|
 | D-1 | 2026-11-29 | [#105](https://github.com/pranavg18/ledger-wallet-api/issues/105) | Concurrent startup could reject the matching HMAC key: instance A read no key check, B stored the same check and posted the first entry, then A saw the entry and refused to start. A now reads the key check again before refusing. Found by Tanuj in the #99 review | FR-4.6 | [HmacKeyCheckStartupRaceIT](../src/test/java/com/ledgerwallet/service/HmacKeyCheckStartupRaceIT.java), `HmacKeyVerifierTest`: two `…PostsBetweenTheChecks` tests | [#99](https://github.com/pranavg18/ledger-wallet-api/pull/99) |
 | D-2 | 2026-11-29 | [#116](https://github.com/pranavg18/ledger-wallet-api/issues/116) | The reconciliation API used repository count and total types, breaking the API-to-service layer rule when combined with #77. The service report now owns those values. | NFR-MNT-1 | [ArchitectureTest in #77](https://github.com/pranavg18/ledger-wallet-api/pull/77) failed before the fix and passed in the combined Maven run. | [#117](https://github.com/pranavg18/ledger-wallet-api/pull/117) |
-| D-3 | 2026-11-30 | [#137](https://github.com/pranavg18/ledger-wallet-api/issues/137) | The transfer retry implementation directly depended on JDBC from the service layer. The fix delegates PostgreSQL error classification to a repository provider and preserves the retry budget. | NFR-MNT-1, FR-3.4 | [ArchitectureTest](../src/test/java/com/ledgerwallet/ArchitectureTest.java) failed before the fix and passed after it on the same combined stack. The existing retry tests passed. | [#138](https://github.com/pranavg18/ledger-wallet-api/pull/138) (open) |
+| D-3 | 2026-11-30 | [#137](https://github.com/pranavg18/ledger-wallet-api/issues/137) | The transfer retry implementation directly depended on JDBC from the service layer. The fix delegates PostgreSQL error classification to a repository provider and preserves the retry budget. | NFR-MNT-1, FR-3.4 | [ArchitectureTest](../src/test/java/com/ledgerwallet/ArchitectureTest.java) failed before the fix and passed after it on the same combined stack. The existing retry tests passed. | [#138](https://github.com/pranavg18/ledger-wallet-api/pull/138) (merged to the transfer branch) |

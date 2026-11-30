@@ -10,11 +10,13 @@ import com.ledgerwallet.domain.DomainException;
  * posting transaction contract is merged, this renderer will also render successful ledger
  * transactions for the API response.
  */
-@FunctionalInterface
 public interface StoredResponseRenderer {
 
   /**
    * Renders a domain failure using the same writer and problem mapping as the live API response.
    */
   IdempotencyService.Response render(DomainException exception);
+
+  /** Renders a successful transaction with its system-account flags before it is stored. */
+  IdempotencyService.Response renderTransaction(TransactionService.TransactionView transaction);
 }
