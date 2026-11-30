@@ -38,7 +38,7 @@ its data).
 | `DB_URL` / `DB_USERNAME` / `DB_PASSWORD` | local compose values (`ledger_app`) | Database connection the API runs as (when not using compose) |
 | `DB_OWNER_USERNAME` / `DB_OWNER_PASSWORD` | `ledger_owner` | Role Flyway migrates as at startup; it owns the tables (ADR-0008 §2) |
 | `ADMIN_TOKEN` | _none_ | Required for reversals and `/api/v1/admin/*` (from Stage 3) |
-| `LEDGER_HMAC_KEY` | fixed dev-only key for local runs and tests | Secret key for the ledger hash chain. Any other environment must set its own, or the API refuses to start (FR-4.6, NFR-PORT-1; from Stage 3) |
+| `LEDGER_HMAC_KEY` | fixed dev-only key for local runs and tests | Secret key for the ledger hash chain. Any other environment must set its own, or the API refuses to start. Keep it the same for the life of a database: the first start records a check value, and a different key on that database stops startup (FR-4.6, NFR-PORT-1; from Stage 3) |
 
 ## 3. Run the tests
 
