@@ -30,7 +30,7 @@ This is an ongoing area: how the team builds, tests, documents and uses AI.
 - Stage 3 (implementation, testing and CI) is current; its tasks are T3.1 to T3.19 in `IMPLEMENTATION_PLAN.md`.
 - Stage 2 release closeout is in progress: [review and release checklist PR #76](https://github.com/pranavg18/ledger-wallet-api/pull/76); the four team contributions are present, with local-check evidence and release checks remaining.
 - Stage 2 (design) notes stay in `projects/` until `v0.2.0` is tagged.
-- Stage 4 preparation (T4.4): [[stage-4-knowledge-share-pranav]]
+- Stage 4 preparation (T4.4): [[stage-4-knowledge-share-pranav]], [[stage-4-knowledge-share-rudra]]
 - Stage 1 (archived): [[stage-1-requirements]] and [[stage-1-review]]
 
 ## AI sessions
