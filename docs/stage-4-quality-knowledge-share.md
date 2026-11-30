@@ -16,7 +16,8 @@ release candidate for any live command.
 3. **Show where OpenAPI drift is caught.** Open [ADR-0012](adr/0012-openapi-contract-and-drift.md),
    the [published contract](openapi.yaml), and the [HTTP test that exports the live description](../src/test/java/com/ledgerwallet/e2e/ApiDocumentationE2EIT.java).
    Swagger UI serves the reviewed contract. CI compares the generated health and reconciliation
-   operations. Full operation coverage is tracked in [#118](https://github.com/pranavg18/ledger-wallet-api/issues/118).
+   operations and validates a real reconciliation 401 body against the generated response
+   schema. Full operation coverage is tracked in [#118](https://github.com/pranavg18/ledger-wallet-api/issues/118).
 4. **Explain what goes in a request log.** Show the [HTTP redaction test](../src/test/java/com/ledgerwallet/api/MoneyRequestLoggingIT.java).
    The log has the operation, outcome, status, and transaction ID when available. The API supplies
    the committed ID, including from the stored response on a successful replay. Controller-level
