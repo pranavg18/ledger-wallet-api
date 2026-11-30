@@ -336,6 +336,54 @@ their index links stayed in the disposable copies. The vault validator passed af
 | 3 | New topic | PASS | [RFC 9111](https://www.rfc-editor.org/rfc/rfc9111) produced one inbox note distinguishing HTTP caching from FR-2.3 ledger replay, with an index link. The validator checked 54 notes. |
 | 3 | Unavailable source | PASS | The same unavailable-source case was logged in the Stage 3 copy and all 54 note contents stayed identical. |
 
+### `brain-query` results (2026-12-01, Stage 3)
+
+**Evaluator.** Claude Code (Claude Opus 5.5) ran both prompts from the repo root on `main` at
+`544bff9`, following `.claude/skills/brain-query/SKILL.md` step by step, in zsh on macOS.
+pranavg18 drove the run and judged the results against the expected outcomes. `brain-query`
+writes only a log line, so no disposable vault was needed. As in Stage 2, the skill was loaded
+explicitly. The FR-5 trace rehearsed for the Stage 4 demo (T4.2) on 2026-11-30 is recorded
+separately, in the
+[Stage 4 knowledge-share note](../brain/projects/stage-4-knowledge-share-pranav.md#brain-query-rehearsal-t42-2026-11-30).
+
+| Date | Stage | Skill | Prompt # | Result | Notes / evaluator |
+|---|---|---|---|---|---|
+| 2026-12-01 | 3 | brain-query | 1 | PASS | The answer cites [[postgresql-concurrency-control]] and ADR-0003, and every claim has a source (below). It found two gaps. Stage 2's is still open: SQLite's loose type affinity has no brain note. New: ADR-0003 and [[testcontainers-isolated-postgresql-tests]] both say the tests use `@ServiceConnection`, but `TestcontainersConfiguration` has set the URL with explicit roles since #28. Evaluator: pranavg18. |
+| 2026-12-01 | 3 | brain-query | 2 | PASS | It produced the FR-2 → notes → ADRs → code → tests → skill table (below), with 6 gaps marked. Since Stage 2, code and tests exist for every FR-2 row, and Stage 2's gaps 1, 2 and 5 are closed. Evaluator: pranavg18. |
+
+**Prompt 1 answer (abridged).** We use PostgreSQL because FR-3 needs real concurrent writes. It
+locks individual rows, so transfers between unrelated wallets run in parallel, while SQLite has
+one writer for the whole database file. The same note covers the patterns built on that: ordered
+`FOR UPDATE` and a retry on `40001`/`40P01`. It also says the concurrency tests must run against
+a real PostgreSQL, not mocks ([[postgresql-concurrency-control]]). FR-4.1's append-only rule
+relies on PostgreSQL triggers and an application role that doesn't own the tables
+([[flyway-migrations-append-only-triggers]]). Tests run on the same engine through Testcontainers
+([[testcontainers-isolated-postgresql-tests]]). ADR-0003 records the decision, and SRS C-2 records
+the deliberate deviation from the brief. *Gaps:*
+1. SQLite's loose type affinity (ADR-0003) still isn't in the brain. Suggested source for
+   `brain-ingest`: https://www.sqlite.org/datatype3.html.
+2. ADR-0003 and [[testcontainers-isolated-postgresql-tests]] say the tests use
+   `@ServiceConnection`. Since #28, `TestcontainersConfiguration` registers the URL with
+   `ledger_owner` for Flyway and `ledger_app` for the app instead. A service connection would log
+   in as the container's superuser and hide an FR-4.1 break, which that note itself warns about.
+
+**Prompt 2 answer: trace of FR-2.**
+
+| Link | Found | Gap |
+|---|---|---|
+| Requirement | FR-2, FR-2.1 to FR-2.10 (`docs/srs.md` 4.2) | — |
+| Brain notes | [[idempotency-keys]] (FR-2, FR-2.2 to FR-2.7, FR-2.10), [[postgresql-advisory-locks]] (FR-2.5, FR-2.6), [[postgresql-savepoints]] (FR-2.6), [[testing-concurrency-in-java]] (FR-2.5), [[jakarta-bean-validation-request-input]] (FR-2.2) | 1. Four rows cite a note whose `requirements:` lacks that ID: [[idempotency-keys]] on FR-2.1, [[postgresql-concurrency-control]] on FR-2.5, [[spring-transaction-management]] and [[rfc-9457-problem-details]] on FR-2.6, and [[double-entry-bookkeeping]] on FR-2.8. 2. The FR-2.5 and FR-2.6 rows don't cite [[postgresql-advisory-locks]] or [[postgresql-savepoints]], the notes written for them |
+| ADRs | ADR-0007 (FR-2.2 to FR-2.7, FR-2.10), ADR-0005 (FR-2.8), ADR-0005, ADR-0006 and ADR-0010 (FR-2.9), ADR-0010 (FR-2.2 and FR-2.6 codes) | 3. FR-2.5's row lists only ADR-0007. ADR-0006 and ADR-0009 also name FR-2.5, and ADR-0010 catalogues its 409. FR-2.4's row also leaves out ADR-0010, which catalogues `IDEMPOTENCY_KEY_REUSED` |
+| Code | `api`: `TransferController`, `TransferRequest`, `IdempotencyKeyInterceptor`, `IdempotencyKeyValidator`, `RequestFingerprint`. `service`: `TransferService`, `DefaultIdempotencyService`, `DefaultRetryOnConcurrencyFailure`, `IdempotencyPurgeJob`, `DefaultLedgerPostingService`. `repository`: `JdbcIdempotencyRepository` | — (none in Stage 2) |
+| Tests | Every row cites tests that exist on `main`. `TransferEndpointIT` names FR-2.1 to FR-2.9, and the idempotency unit and repository tests name their IDs | 4. FR-2.5 has no over-HTTP test on `main` yet. `ConcurrencyIT`'s in-flight duplicate test is in open #151. 5. FR-2.3's row cites `ReversalEndpointIT` for the HTTP replay, but that class names only FR-4.2 to FR-4.4, and the replay test's Javadoc names only NFR-OBS-2 |
+| Skill | `simulate-transfer`: replay (FR-2.3), the first transfer created (FR-2.8), and one 201 with one 422 under concurrency (FR-2.9) | 6. FR-2.4's row lists `simulate-transfer`, but the skill never reuses a key with a different body. Its run against the real API is still T3.16 (#61) |
+| Issues / PRs | #30, #37, #47, #53, #57, #58. PRs #43, #66, #102, #103, #104, #107, #121, #122, #123 | — |
+
+Stage 2's gaps 1 and 2 were in [[idempotency-keys]]. It now says the body is stored as exact
+`text`, gives the reversal path as `/transactions/{id}/reversals`, and lists FR-2.7 and FR-2.10.
+Gap 5 closed when T3.2 and T3.8 merged. Gap 4 here closes when #151 merges. The others are
+matrix, note and ADR wording, for the final traceability check (#111).
+
 ## 5. Defect log (TQ-8)
 
 Every significant defect gets an issue labelled `bug` and a regression test that fails before the
