@@ -27,6 +27,13 @@ and the same isolated PostgreSQL configuration. The existing health smoke test e
 setup. When the user, wallet and deposit endpoints land, use `fundedWallet(amountMinor)`
 to create a fresh INR wallet and fund it through the API. The helper returns the wallet UUID.
 
+- [DatabaseHealthE2EIT](../src/test/java/com/ledgerwallet/e2e/DatabaseHealthE2EIT.java) stops
+  its disposable PostgreSQL instance and checks that health changes from HTTP 200 to HTTP 503
+  with status `DOWN` (NFR-OBS-1).
+- [ApiDocumentationE2EIT](../src/test/java/com/ledgerwallet/e2e/ApiDocumentationE2EIT.java)
+  checks that Swagger UI serves the checked-in YAML and that the generated OpenAPI description
+  includes the health endpoint (NFR-DOC-1).
+
 **Traceability:** each test's Javadoc names the requirement IDs it verifies, e.g.
 `/** FR-2.3, TQ-4: replay with same key returns stored response. */`
 
@@ -42,6 +49,44 @@ to create a fresh INR wallet and fund it through the API. The helper returns the
 | TQ-2 | failure injected after the first entry insert → no entries, no balance change, no idempotency record |
 | TQ-4 | amount 0, −1, 10.5, "100", > Long.MAX → 400; malformed UUID → 400; insufficient funds → 422; same-wallet transfer → 422 |
 | TQ-6 | `MoneyTest` (exists); JSON with fractional amount rejected |
+| NFR-OBS-2 | [MoneyRequestLoggingFilterTest](../src/test/java/com/ledgerwallet/api/MoneyRequestLoggingFilterTest.java) covers all three routes, success, rejection, failure and omission of headers and bodies. [MoneyRequestLoggingIT](../src/test/java/com/ledgerwallet/api/MoneyRequestLoggingIT.java) verifies the admin-filter order and redaction over HTTP. Add controller-level checks after the money-moving endpoints land. |
+
+**Money-moving controller integration (T3.11).** After the service returns a committed
+transaction, pass its UUID to `MoneyRequestLoggingFilter.setTransactionId(request, id)`.
+Do the same when returning a replay of a successful response. Leave the ID unset when the
+operation has no transaction. The filter logs the HTTP outcome around the normal request chain,
+including an admin rejection, without logging the URI, header values or payloads.
+
+### Transfer performance (NFR-PERF-1)
+
+Once the user, wallet, deposit and transfer endpoints are available, run the app against
+a disposable local PostgreSQL database on the developer laptop. The benchmark creates
+40 users and wallets and leaves their ledger history in that database.
+
+```bash
+python scripts/transfer_performance.py --base-url http://localhost:8080
+```
+
+The benchmark funds 20 distinct source wallets and gives each concurrent client one
+source–destination pair. It warms up with five transfers per client, then starts the timed
+phase together. With the defaults, it runs 50 timed requests per client for 1,000 samples.
+Each transfer has a fresh idempotency key. The timer covers the HTTP request and complete
+response, excluding setup and warm-up. A non-201 response, replay or incomplete run
+invalidates the measurement. The pass threshold is nearest-rank p95 strictly below 200 ms.
+
+After running against the implemented API, record the commit, CPU, RAM, operating system,
+JDK, Docker and PostgreSQL versions, effective HikariCP maximum pool size, sample count, and
+measured p95. The pool size matters because clients can wait for a database connection.
+
+| Date | Commit | Laptop and software | Timed samples | Transfer p95 | Result |
+|---|---|---|---|---|---|
+| 2026-11-30 | [c34ddd2](https://github.com/pranavg18/ledger-wallet-api/commit/c34ddd2d21e749d5e7dcf11df440cb1c67506d78) | Windows 11 build 26200, Intel Core i7-13650HX, 23.7 GiB RAM, JDK 21.0.9, Python 3.13.0, Docker 29.9.3, PostgreSQL 17.12, HikariCP max pool 10 | 1,000 | 34.544200 ms | PASS on #121 candidate |
+| 2026-11-30 | [e5bf20d](https://github.com/pranavg18/ledger-wallet-api/commit/e5bf20d74151258b30ae3ee98dd713c0c0497dba) | Same developer laptop and local PostgreSQL 17.12, HikariCP max pool 10 | 1,000 | 69.561200 ms | PASS on main |
+
+The first run used [the #121 transfer candidate](https://github.com/pranavg18/ledger-wallet-api/pull/121).
+The second ran on main after #121 merged. Both used 20 clients with distinct wallet pairs,
+five warm-up transfers and 50 timed transfers per client. Each run used a fresh disposable
+database, and the API and database were stopped afterward.
 
 ## 3. Continuous integration plan
 
@@ -53,7 +98,44 @@ Workflow: `.github/workflows/ci.yml`, triggered on every push and every pull req
 | `secret-scan` | gitleaks over the full git history | a secret pattern is found |
 | `validate-docs` | `scripts/validate_skills.py`, `scripts/validate_brain.py` | a SKILL.md breaks the spec or doesn't cite a note; brain frontmatter is invalid; a wikilink is broken; an ADR has no citation |
 
+Maven `verify` runs [`ArchitectureTest`](../src/test/java/com/ledgerwallet/ArchitectureTest.java)
+and checks JaCoCo line coverage from unit and integration tests. Each package in
+`com.ledgerwallet.domain` and `com.ledgerwallet.service`, including their subpackages, must have
+at least 80% line coverage when it contains executable code (NFR-MNT-1, NFR-MNT-3).
+CI archives the coverage report from `target/site/jacoco/` with the other test reports.
+
 Branch protection makes all three jobs required before merging to `main`.
+
+### OpenAPI drift comparison (NFR-DOC-1)
+
+`./mvnw verify` saves the live springdoc description to `target/generated-openapi.json`
+through `ApiDocumentationE2EIT`. CI uploads it with the test reports. Compare the
+checked-in contract to that generated description:
+
+```bash
+python scripts/check_openapi_drift.py docs/openapi.yaml target/generated-openapi.json
+```
+
+The comparator validates both documents as OpenAPI 3.1 before comparing them. It checks
+documented problem examples against the response schema and HTTP status. It expands local
+references and checks public operations, parameters, request
+and response schemas, headers, media types and security. It reports missing and undocumented
+public operations and identifies the changed field. The docs CI job exercises the comparator
+against matching and intentionally changed fixtures. The build-and-test job compares the
+complete generated contract with the reviewed YAML. Each controller method lists its problem
+responses with `@ProblemResponses`, money-moving operations mark their idempotency headers with
+`@IdempotentOperation`, and the DTOs carry the `@Schema` rules springdoc cannot infer.
+
+The same CI step validates the body of a real unauthorized reconciliation response against
+the generated schema for HTTP 401. Maven captures the body as `target/reconciliation-401.json`
+after checking the status, media type, challenge header and error code.
+
+After `./mvnw verify`, run the same comparison locally:
+
+```bash
+python scripts/check_openapi_drift.py docs/openapi.yaml target/generated-openapi.json \
+  --problem-response GET /api/v1/admin/reconciliation 401 target/reconciliation-401.json
+```
 
 ### CI results log
 
@@ -226,6 +308,17 @@ duplicate of [[double-entry-bookkeeping]] under another name, linked from the fi
 | Date | Stage | Skill | Prompt # | Result | Notes / evaluator |
 |---|---|---|---|---|---|
 | 2026-11-28 | 2 | brain-refine | 1 | PASS | Moved the new note to `resources/` with `git mv`. Merged the duplicate's one new point (trial balance) and its source into [[double-entry-bookkeeping]], replaced its only `[[link]]`, then deleted it with `git rm`. Added the new note to the ledger-domain MOC and the index. Validator passed before (33 notes) and after (32 notes); one log line appended. Evaluator: apps05. |
+
+### `brain-refine` run (2026-11-30, Stage 3)
+
+**Evaluator.** apps05 ran the prompt in Claude Code on the real vault, in
+[#127](https://github.com/pranavg18/ledger-wallet-api/pull/127), and judged the result against the
+expected outcome. Unlike the Stage 2 evaluation, nothing was planted: the inbox held eight notes
+from teammates' `brain-ingest` runs.
+
+| Date | Stage | Skill | Prompt # | Result | Notes / evaluator |
+|---|---|---|---|---|---|
+| 2026-11-30 | 3 | brain-refine | 1 | PASS | Moved all eight inbox notes to `resources/` with `git mv` and linked each from the ledger-domain or engineering-process MOC and the index. Linked nine project notes that no MOC reached (seven Stage 2 AI sessions, two Stage 3 AI sessions and the Stage 4 knowledge-share note). Checked the two codex notes' claims against their sources (all correct) and four notes' implications against the merged code. No duplicates, so the merge step wasn't exercised. Validator passed with 0 problems before and after (50 notes after merging main); one log line. Evaluator: apps05. |
 
 ## 5. Defect log (TQ-8)
 

@@ -14,13 +14,14 @@ import java.util.Objects;
  * with a different fingerprint throws {@code IDEMPOTENCY_KEY_REUSED}; neither error is stored.
  * {@link RetryOnConcurrencyFailure} wraps this complete transaction from the outside.
  *
- * <p>A response with status 201, 404, 409 or 422 is stored with its exact body text and content
- * type (FR-2.3, FR-2.6). Business errors are thrown as {@link
- * com.ledgerwallet.domain.DomainException}; the service renders and stores only those whose {@link
- * ErrorCode} is listed by {@link #isStored(ErrorCode)}. Other statuses are returned without
- * storage. A replay returns the same status, content type and body, with {@link Result#replayed()}
- * set to {@code true}; the API layer uses that flag to add {@code Idempotent-Replayed: true}.
- * Records are retained for at least 24 hours (FR-2.7).
+ * <p>Only a returned response with status 201 is stored directly. A business rejection is stored
+ * only when the action throws a {@link com.ledgerwallet.domain.DomainException} whose {@link
+ * ErrorCode} is listed by {@link #isStored(ErrorCode)}; the service renders that error and stores
+ * the exact response body and content type (FR-2.3, FR-2.6). Returned 404, 409 and 422 responses
+ * are not stored. Other statuses are returned without storage. A replay returns the same status,
+ * content type and body, with {@link Result#replayed()} set to {@code true}; the API layer uses
+ * that flag to add {@code Idempotent-Replayed: true}. Records are retained for at least 24 hours
+ * (FR-2.7).
  */
 public interface IdempotencyService {
 
