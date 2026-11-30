@@ -34,14 +34,18 @@ requirements: [FR-2.8, FR-2.9, FR-3.4, FR-4.2, FR-4.3, FR-4.4]
 
 ## Human review
 
-- Review requested from Pranav (`@pranavg18`), Rudra's reviewer in the project ring.
-- PR #121 (T3.8) and stacked PR #122 (T3.9) are open and mergeable; CI is green on both. Both await review.
+- Reviewed in the project ring. Aprajita approved #121 after Pranav's review and it merged on
+  2026-11-30. Stacked PR [#122](https://github.com/pranavg18/ledger-wallet-api/pull/122) merged
+  the same day after main synchronization and re-review.
 
 ## Follow-ups
 
-- Keep T3.12 concurrency/rollback coverage for concurrent opposite-direction transfers and concurrent reversals in its assigned hardening task.
-- Merge after the ring review and required upstream interfaces/idempotency changes are in place.
-- The Docker CLI is not on PATH, though Docker Desktop's daemon is available to Testcontainers.
+- The transfer and reversal implementations are merged in #121 and #122.
+- T3.12 remains: concurrent opposite-direction transfers, two concurrent reversals yielding one
+  201 and one 409, the in-flight duplicate case, retry / rollback coverage, and the other
+  concurrency and recovery cases in the plan.
+- Docker Desktop was available to Testcontainers for the recorded Maven run; the separate
+  `local-check` script still requires its CLI pre-flight and a four-step health check.
 
 ## Related notes
 
