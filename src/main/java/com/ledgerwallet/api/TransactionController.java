@@ -1,5 +1,10 @@
 package com.ledgerwallet.api;
 
+import static com.ledgerwallet.api.ProblemType.INTERNAL_ERROR;
+import static com.ledgerwallet.api.ProblemType.NOT_ACCEPTABLE;
+import static com.ledgerwallet.api.ProblemType.TRANSACTION_NOT_FOUND;
+import static com.ledgerwallet.api.ProblemType.VALIDATION_FAILED;
+
 import com.ledgerwallet.service.TransactionService;
 import java.util.UUID;
 import org.springframework.http.MediaType;
@@ -21,6 +26,7 @@ public class TransactionController {
 
   /** Returns the transaction and all its entries: 200, or 404 {@code TRANSACTION_NOT_FOUND}. */
   @GetMapping("/{transactionId}")
+  @ProblemResponses({VALIDATION_FAILED, TRANSACTION_NOT_FOUND, NOT_ACCEPTABLE, INTERNAL_ERROR})
   public TransactionResponse get(@PathVariable UUID transactionId) {
     return TransactionResponse.of(transactions.getTransaction(transactionId));
   }

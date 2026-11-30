@@ -2,6 +2,8 @@ package com.ledgerwallet.api;
 
 import com.ledgerwallet.domain.LedgerTransaction;
 import com.ledgerwallet.service.TransactionService.TransactionView;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -13,12 +15,16 @@ import java.util.UUID;
  * @param description the description, or a reversal's reason
  * @param reversesTransactionId set only on a {@code REVERSAL}
  */
+@Schema(requiredProperties = {"id", "type", "entries", "createdAt"})
 public record TransactionResponse(
     UUID id,
-    String type,
-    String description,
-    UUID reversesTransactionId,
-    List<EntryResponse> entries,
+    @Schema(allowableValues = {"DEPOSIT", "TRANSFER", "REVERSAL"}) String type,
+    @Schema(types = {"string", "null"}) String description,
+    @Schema(
+            types = {"string", "null"},
+            format = "uuid")
+        UUID reversesTransactionId,
+    @ArraySchema(minItems = 2) List<EntryResponse> entries,
     Instant createdAt) {
 
   static TransactionResponse of(TransactionView view) {
