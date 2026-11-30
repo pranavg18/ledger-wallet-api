@@ -1,15 +1,31 @@
 package com.ledgerwallet.api;
 
+import static com.ledgerwallet.api.ProblemType.ADMIN_TOKEN_INVALID;
+import static com.ledgerwallet.api.ProblemType.ALREADY_REVERSED;
+import static com.ledgerwallet.api.ProblemType.CANNOT_REVERSE_REVERSAL;
+import static com.ledgerwallet.api.ProblemType.CONCURRENCY_RETRY_EXHAUSTED;
+import static com.ledgerwallet.api.ProblemType.IDEMPOTENCY_KEY_INVALID;
+import static com.ledgerwallet.api.ProblemType.IDEMPOTENCY_KEY_MISSING;
+import static com.ledgerwallet.api.ProblemType.IDEMPOTENCY_KEY_REUSED;
+import static com.ledgerwallet.api.ProblemType.IDEMPOTENCY_REQUEST_IN_PROGRESS;
+import static com.ledgerwallet.api.ProblemType.INSUFFICIENT_FUNDS;
+import static com.ledgerwallet.api.ProblemType.INTERNAL_ERROR;
+import static com.ledgerwallet.api.ProblemType.NOT_ACCEPTABLE;
+import static com.ledgerwallet.api.ProblemType.TRANSACTION_NOT_FOUND;
+import static com.ledgerwallet.api.ProblemType.UNSUPPORTED_MEDIA_TYPE;
+import static com.ledgerwallet.api.ProblemType.VALIDATION_FAILED;
+
 import com.ledgerwallet.service.IdempotencyService;
-import com.ledgerwallet.service.IdempotencyService.Response;
 import com.ledgerwallet.service.RetryOnConcurrencyFailure;
 import com.ledgerwallet.service.ReversalService;
 import com.ledgerwallet.service.StoredResponseRenderer;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
-import java.nio.charset.StandardCharsets;
 import java.util.UUID;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -50,6 +66,31 @@ public class ReversalController {
 
   /** Reverses the transaction and returns or replays the byte-identical 201 response. */
   @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
+  @SecurityRequirement(name = ReconciliationController.ADMIN_TOKEN_SCHEME)
+  @ApiResponse(
+      responseCode = "201",
+      description = "Created, or a replay of the original response",
+      content =
+          @Content(
+              mediaType = MediaType.APPLICATION_JSON_VALUE,
+              schema = @Schema(implementation = TransactionResponse.class)))
+  @IdempotentOperation(replayableStatuses = {201, 404, 409, 422})
+  @ProblemResponses({
+    VALIDATION_FAILED,
+    IDEMPOTENCY_KEY_MISSING,
+    IDEMPOTENCY_KEY_INVALID,
+    ADMIN_TOKEN_INVALID,
+    TRANSACTION_NOT_FOUND,
+    NOT_ACCEPTABLE,
+    IDEMPOTENCY_REQUEST_IN_PROGRESS,
+    ALREADY_REVERSED,
+    UNSUPPORTED_MEDIA_TYPE,
+    CANNOT_REVERSE_REVERSAL,
+    INSUFFICIENT_FUNDS,
+    IDEMPOTENCY_KEY_REUSED,
+    INTERNAL_ERROR,
+    CONCURRENCY_RETRY_EXHAUSTED
+  })
   public ResponseEntity<byte[]> reverse(
       @PathVariable UUID transactionId,
       @Valid @RequestBody ReversalRequest body,
@@ -65,14 +106,6 @@ public class ReversalController {
                 () ->
                     renderer.renderTransaction(
                         reversals.reverse(transactionId, body.reason(), key))));
-    Response response = result.response();
-    HttpHeaders headers = new HttpHeaders();
-    headers.setContentType(MediaType.parseMediaType(response.contentType()));
-    if (result.replayed()) {
-      headers.set("Idempotent-Replayed", "true");
-    }
-    return ResponseEntity.status(response.status())
-        .headers(headers)
-        .body(response.body().getBytes(StandardCharsets.UTF_8));
+    return MoneyMovementResponse.from(result, request, jsonMapper);
   }
 }
