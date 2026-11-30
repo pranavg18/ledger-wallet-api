@@ -25,8 +25,13 @@ body:json {
 
 assert {
   res.status: eq 201
-  res.headers["idempotent-replayed"]: eq true
   res.body.id: eq {{transactionId}}
+}
+
+tests {
+  test("the replay header is true (FR-2.3)", function () {
+    expect(res.getHeader("idempotent-replayed")).to.equal("true");
+  });
 }
 
 docs {
