@@ -30,13 +30,14 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * The tamper-detection walkthrough in the user guide, run for real over HTTP (FR-5.2 to FR-5.5,
- * FR-4.1, FR-4.6).
+ * An owner's edit of one entry, caught over HTTP as every kind of discrepancy (FR-5.2 to FR-5.5,
+ * FR-4.1, FR-4.6). The user guide's "What a discrepancy looks like" reports these findings, so that
+ * nobody has to edit a local or demo ledger to see them.
  *
  * <p>It builds one genuine deposit, with chained HMACs from the application's own hasher and
- * correct cached balances, and then does exactly what the guide tells a demo presenter to do as
- * {@code ledger_owner}: try to edit an entry, then switch the trigger off, add 100 to the entry and
- * switch it back on. One edited row must show up as all four kinds of discrepancy.
+ * correct cached balances. Then, as {@code ledger_owner}, it tries to edit an entry, and when the
+ * trigger stops that, switches the trigger off, adds 100 to the entry and switches it back on. One
+ * edited row must show up as all four kinds of discrepancy.
  *
  * <p>Gets its own context and fresh database (the property below appears nowhere else). The tests
  * run in order, because the edit can never be undone.
@@ -54,8 +55,8 @@ class ReconciliationTamperDetectionIT extends E2eTestBase {
   private static final Instant AT = Instant.parse("2026-11-30T09:00:00.123456Z");
   private static final long DEPOSIT = 10_000;
 
-  /** The guide's edit, word for word apart from the bound ID. */
-  private static final List<String> GUIDE_TAMPERING =
+  /** The owner's edit: trigger off, add 100 to one entry, trigger back on. */
+  private static final List<String> OWNER_TAMPERING =
       List.of(
           "ALTER TABLE ledger_entries DISABLE TRIGGER ledger_entries_reject_update_delete",
           "UPDATE ledger_entries SET amount_minor = amount_minor + 100 WHERE id = '%s'",
@@ -89,7 +90,7 @@ class ReconciliationTamperDetectionIT extends E2eTestBase {
   @Test
   @Order(2)
   void theTriggerStopsADirectEdit() {
-    assertThatThrownBy(() -> asOwner(List.of(GUIDE_TAMPERING.get(1))))
+    assertThatThrownBy(() -> asOwner(List.of(OWNER_TAMPERING.get(1))))
         .isInstanceOf(SQLException.class)
         .hasMessageContaining("ledger table ledger_entries is append-only: UPDATE rejected");
 
@@ -104,7 +105,7 @@ class ReconciliationTamperDetectionIT extends E2eTestBase {
   @Test
   @Order(3)
   void oneEditedEntryShowsAsEveryKindOfDiscrepancy() throws SQLException {
-    asOwner(GUIDE_TAMPERING);
+    asOwner(OWNER_TAMPERING);
 
     JsonNode report = reconcile();
 
@@ -150,7 +151,7 @@ class ReconciliationTamperDetectionIT extends E2eTestBase {
     return JSON.readTree(body);
   }
 
-  /** Runs {@code statements} in one transaction as {@code ledger_owner}, as the guide does. */
+  /** Runs {@code statements} in one transaction as {@code ledger_owner}. */
   private void asOwner(List<String> statements) throws SQLException {
     try (Connection owner =
         DriverManager.getConnection(
