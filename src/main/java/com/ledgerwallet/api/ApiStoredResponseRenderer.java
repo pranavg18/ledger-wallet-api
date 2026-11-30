@@ -5,18 +5,23 @@ import com.ledgerwallet.api.ProblemResponseWriter.Problem;
 import com.ledgerwallet.domain.DomainException;
 import com.ledgerwallet.service.IdempotencyService;
 import com.ledgerwallet.service.StoredResponseRenderer;
+import com.ledgerwallet.service.TransactionService.TransactionView;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
+import tools.jackson.databind.json.JsonMapper;
 
-/** Renders stored domain errors with the same RFC 9457 writer as live API errors (FR-2.6). */
+/** Renders the exact API bytes persisted by idempotency for successes and business errors. */
 @Component
 public final class ApiStoredResponseRenderer implements StoredResponseRenderer {
 
-  private final ProblemResponseWriter problemWriter;
+  private final ProblemResponseWriter problems;
+  private final JsonMapper jsonMapper;
 
-  public ApiStoredResponseRenderer(ProblemResponseWriter problemWriter) {
-    this.problemWriter = problemWriter;
+  public ApiStoredResponseRenderer(JsonMapper jsonMapper, ProblemResponseWriter problems) {
+    this.jsonMapper = jsonMapper;
+    this.problems = problems;
   }
 
   @Override
@@ -29,6 +34,14 @@ public final class ApiStoredResponseRenderer implements StoredResponseRenderer {
     return new IdempotencyService.Response(
         problem.status(),
         ProblemResponseWriter.PROBLEM_JSON.toString(),
-        new String(problemWriter.toBytes(problem), StandardCharsets.UTF_8));
+        new String(problems.toBytes(problem), StandardCharsets.UTF_8));
+  }
+
+  @Override
+  public IdempotencyService.Response renderTransaction(TransactionView transaction) {
+    return new IdempotencyService.Response(
+        201,
+        MediaType.APPLICATION_JSON_VALUE,
+        jsonMapper.writeValueAsString(TransactionResponse.of(transaction)));
   }
 }

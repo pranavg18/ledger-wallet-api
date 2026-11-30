@@ -1,0 +1,35 @@
+meta {
+  name: Replay deposit
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/v1/deposits
+  body: json
+  auth: none
+}
+
+headers {
+  Idempotency-Key: {{depositKey}}
+}
+
+body:json {
+  {
+    "walletId": "{{walletId}}",
+    "amountMinor": 10000,
+    "currency": "INR",
+    "description": "Salary"
+  }
+}
+
+assert {
+  res.status: eq 201
+  res.headers["idempotent-replayed"]: eq true
+  res.body.id: eq {{transactionId}}
+}
+
+docs {
+  Sends "Deposit" again with the same key and body. The API returns the stored response, marked
+  `Idempotent-Replayed: true`, and posts nothing (FR-2.3): the wallet's balance is unchanged.
+}

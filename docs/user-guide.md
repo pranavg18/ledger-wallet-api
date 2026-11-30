@@ -123,6 +123,16 @@ curl -s -X POST localhost:8080/api/v1/deposits -H 'Content-Type: application/jso
   -H "Idempotency-Key: $DEPOSIT_KEY" -d '{"walletId":"<walletId>","amountMinor":10000,"currency":"INR"}'
 ```
 
+- **201** returns the transaction with both entries: the wallet's credit, and the funding account's
+  debit marked `systemAccount: true`. An optional `description` of up to 255 characters is kept.
+- **Retrying** with the same key and body returns the first response again, with
+  `Idempotent-Replayed: true`, and moves no money. The same key with a different body is 422
+  `IDEMPOTENCY_KEY_REUSED`.
+- **Errors**, in the order they are checked: 400 `VALIDATION_FAILED` for a bad amount (1 to 10¹²
+  minor units) or a currency that isn't an ISO 4217 code; 404 `WALLET_NOT_FOUND` for an unknown
+  wallet or a funding account; 422 `CURRENCY_MISMATCH` for a currency other than the wallet's. The
+  404 and 422 are stored with the key, so a retry gets the same answer.
+
 ### Transfers
 
 Transfers move funds between wallets in the same currency (FR-2, FR-3). Replace `<a>` and `<b>`
