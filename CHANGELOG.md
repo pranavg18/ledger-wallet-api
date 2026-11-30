@@ -25,6 +25,8 @@ Each stage submission is tagged (`v0.1.0` = Stage 1, `v0.2.0` = Stage 2, `v0.3.0
   duplicate keys, overlong text and admin routes without a valid token are all rejected, with row
   counts and balances unchanged. Reconciliation during live transfers reports `BALANCED` every
   run (FR-5.1).
+- Deposits retry the whole idempotency transaction after a deadlock or serialization failure, like
+  transfers, and return 503 `CONCURRENCY_RETRY_EXHAUSTED` after four attempts (FR-3.4).
 - Deposits and transaction reads (T3.7): `POST /api/v1/deposits`, idempotent through the T3.2
   service with byte-identical replays, and `GET /api/v1/transactions/{id}` with every entry and the
   `systemAccount` flag. Both are in CI's OpenAPI drift check, with a Bruno deposit and replay.
