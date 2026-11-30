@@ -29,9 +29,14 @@ This is an ongoing area: how the team builds, tests, documents and uses AI.
 - Stage 3 (implementation, testing and CI) is current; its tasks are T3.1 to T3.19 in
   `IMPLEMENTATION_PLAN.md`.
 - Stage 2 (design) notes stay in `projects/` until `v0.2.0` is tagged, then move to `archive/`.
+- Stage 4 preparation (T4.4): [[stage-4-knowledge-share-pranav]]
 - Stage 1 (archived): [[stage-1-requirements]] and [[stage-1-review]]
 
 ## AI sessions
+
+Stage 3:
+
+- [[ai-session-2026-11-30-pranav-stage-3-integrity]]
 
 Stage 2:
 

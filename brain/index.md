@@ -48,6 +48,8 @@ Obsidian. Rules for writing notes: `_schema.md`. Every skill run is recorded in 
 - [[postgresql-savepoints]]
 - [[hmac-sha256-in-java-jca]]
 - [[jackson-3-strict-request-parsing]]
+- [[jdbc-fetch-size-streaming]]
+- [[spring-startup-checks-before-traffic]]
 
 ## Outside the vault
 
