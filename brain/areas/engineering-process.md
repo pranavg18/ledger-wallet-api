@@ -20,6 +20,7 @@ This is an ongoing area: how the team builds, tests, documents and uses AI.
 - [[github-actions-maven-gitleaks]]: the CI jobs, Maven verify and secret scanning (NFR-SEC-3)
 - [[testcontainers-isolated-postgresql-tests]]: throwaway PostgreSQL for integration tests (TQ-5)
 - [[testing-concurrency-in-java]]: how concurrency tests make requests really collide (TQ-4)
+- [[postgresql-fault-injection-with-triggers]]: making PostgreSQL raise a chosen SQLSTATE in tests (TQ-2)
 - [[openapi-3-springdoc-contract]]: the API contract and how drift is detected (NFR-DOC-1)
 - [[openapi-problem-examples-and-validation]]: checking problem examples (NFR-DOC-1)
 - [[local-check-compose-lifecycle]]: what local-check stops and leaves running (SK-4)
@@ -41,6 +42,7 @@ Stage 3:
 - [[ai-session-2026-11-30-pranav-stage-3-integrity]]
 - [[ai-session-2026-11-30-aprajita-stage-3-ledger]]
 - [[ai-session-2026-11-30-rudra-notes-audit]]
+- [[ai-session-2026-12-01-rudra-stage-3-notes]]
 
 Stage 2:
 
