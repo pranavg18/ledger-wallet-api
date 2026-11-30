@@ -72,3 +72,6 @@ Format: `- YYYY-MM-DD | skill/activity | who (driver) | what changed`
 - 2026-12-01 | ai-session | claude-code (rudra-shroff06) | [[ai-session-2026-12-01-rudra-stage-3-notes]]
 - 2026-12-01 | ai-session | claude-code (rudra-shroff06) | [[ai-session-2026-12-01-rudra-t3-16-simulate-transfer]]
 - 2026-12-01 | brain-query | claude-code (rudra-shroff06) | Prepared [[stage-4-knowledge-share-rudra]] (T4.4, T4.1, T4.2) from ADR-0006, ADR-0007, ADR-0011, the merged code and tests, and [[postgresql-advisory-locks]], [[postgresql-savepoints]], [[sqlstate-retry-classification]]; every class and test name checked against main
+- 2026-12-01 | brain-ingest | claude-code (rudra-shroff06) | Added [[bruno-collections-as-demo-scripts]] from the Bruno docs on variables, runtime variables and `bru run`
+- 2026-12-01 | brain-ingest | claude-code (rudra-shroff06) | Added [[secrets-on-the-command-line]] from proc_pid_cmdline(5), the Win32_Process class, the Bash HISTCONTROL docs, about_PSReadLine and the Bruno CLI docs
+- 2026-12-01 | ai-session | claude-code (rudra-shroff06) | [[ai-session-2026-12-01-rudra-stage-4-prep]]
