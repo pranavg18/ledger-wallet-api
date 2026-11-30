@@ -47,6 +47,14 @@ Add one observation per teammate with a PR, test, or evaluation that supports it
   OpenAPI contract (#118). The query-plan test is written up in
   [#144](https://github.com/pranavg18/ledger-wallet-api/pull/144).
 
+- (Tanuj) The disposable PostgreSQL benchmark measured 69.56 ms p95 across 1,000 transfers with
+  20 clients, below the 200 ms limit. Recording the tested commit, connection pool size and
+  environment made the result reproducible. [#141](https://github.com/pranavg18/ledger-wallet-api/pull/141)
+- (Tanuj) Checking the generated OpenAPI document against the reviewed YAML caught drift that
+  passing HTTP tests alone could miss. The full comparison rejected an omitted operation
+  and a transfer idempotency header marked optional.
+  [#148](https://github.com/pranavg18/ledger-wallet-api/pull/148)
+
 ## What did not work
 
 Capture defects or workflow problems and link any follow-up issue.
@@ -83,6 +91,13 @@ Capture defects or workflow problems and link any follow-up issue.
     Tanuj found it in a CLI run and fixed it in
     [#143](https://github.com/pranavg18/ledger-wallet-api/pull/143).
 
+- (Tanuj) The Bruno replay request compared a text response header with a boolean. The real CLI
+  run caught the mismatch and verified the corrected assertion.
+  [#143](https://github.com/pranavg18/ledger-wallet-api/pull/143)
+- (Tanuj) The first CI run on #146 read captured output before the server finished logging an
+  admin rejection. The expected log appeared in the failed job, and the same commit passed on
+  retry. [CI run](https://github.com/pranavg18/ledger-wallet-api/actions/runs/46459463361)
+
 ## What we will change next stage
 
 Name an action the team can verify in the Stage 4 demo or review.
@@ -100,12 +115,20 @@ Name an action the team can verify in the Stage 4 demo or review.
   the Java tests behind it. Check this in the Stage 4 review: each `.bru` file I add or change has
   a recorded CLI run in its PR.
 
+- (Tanuj) Run the full Bruno sequence and Windows `local-check` against the same release-candidate
+  commit. Check the Stage 4 review for the commit, Bruno results, health outcome and listener
+  shutdown. [#109](https://github.com/pranavg18/ledger-wallet-api/issues/109),
+  [#114](https://github.com/pranavg18/ledger-wallet-api/issues/114)
+- (Tanuj) Audit the traceability matrix against the release candidate before tagging. Check that
+  the Stage 4 review links its CI run and records any gaps with an owner.
+  [#111](https://github.com/pranavg18/ledger-wallet-api/issues/111)
+
 ## Team input
 
 - [x] Aprajita adds her review bullets.
 - [x] Pranav adds his review bullets.
 - [ ] Rudra adds his review bullets.
-- [ ] Tanuj adds his review bullets.
+- [x] Tanuj adds his review bullets.
 
 ## Defects and regression evidence
 
@@ -144,7 +167,7 @@ Verify the status of all three defect records before release.
 | Requirement coverage | [#63](https://github.com/pranavg18/ledger-wallet-api/issues/63) and [traceability matrix](../../docs/traceability.md) | Check that the implementation and test links point to the landed work. |
 | Stage 3 main checkpoint | [Passing CI on 1dbecd6](https://github.com/pranavg18/ledger-wallet-api/actions/runs/46352075850) · [CI results log](../../docs/testing.md#ci-results-log) | Record a separate release-candidate run when ready. |
 | Reconciliation performance | [Merged PR #100](https://github.com/pranavg18/ledger-wallet-api/pull/100) · [100,000-entry results](../../docs/testing.md#reconciliation-performance-nfr-perf-2) | Repeat the full posted-ledger demo after the deposit and transfer endpoints land. |
-| Live reconciliation rehearsal | [Merged evidence #119](https://github.com/pranavg18/ledger-wallet-api/pull/119) | Deposits and transfers are on main in #103 and #121. Repeat the full flow after reversals land. |
+| Live reconciliation rehearsal | [Merged rehearsal #143](https://github.com/pranavg18/ledger-wallet-api/pull/143) | Deposit replay, concurrent transfers, reversals and reconciliation passed on the integration stack. Repeat the full flow on the release candidate. |
 | Release candidate CI | [CI results log](../../docs/testing.md#ci-results-log) | Record the candidate commit, Actions run, and check outcomes. |
 
 ## Draft v0.3.0 changelog

@@ -25,8 +25,10 @@ This starts PostgreSQL from `compose.yaml` (port 5432), applies migrations, and 
 http://localhost:8080. Check it:
 
 ```bash
-curl -s localhost:8080/actuator/health      # {"status":"UP"}
+curl -s localhost:8080/actuator/health
 ```
+
+Check that the response has `"status":"UP"`. It can also include health groups.
 
 Stop the API with Ctrl+C. Stop the database with `docker compose down` (add `-v` to also delete
 its data).
@@ -55,8 +57,20 @@ JAR, select it explicitly to load the development HMAC key. If neither the profi
 `LEDGER_HMAC_KEY` is set, startup stops with an error about the missing key.
 
 To use reversal or reconciliation, set `ADMIN_TOKEN` in the shell before launching the JAR.
-Supply the same value in the client's `X-Admin-Token` header. Check
-`http://localhost:8080/actuator/health` for `{"status":"UP"}` before starting the demo.
+Replace `choose-a-local-value` with your chosen token. In Bash, set it for the Java process:
+
+```bash
+ADMIN_TOKEN=choose-a-local-value SPRING_PROFILES_ACTIVE=local java -jar target/ledger-wallet-api-*.jar
+```
+
+In PowerShell, set it before running the launch command above:
+
+```powershell
+$env:ADMIN_TOKEN = 'choose-a-local-value'
+```
+
+Supply the same value in the client's `X-Admin-Token` header. Before starting the demo, check that
+`http://localhost:8080/actuator/health` reports `"status":"UP"`.
 
 ### Configuration
 
