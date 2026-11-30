@@ -75,3 +75,4 @@ Format: `- YYYY-MM-DD | skill/activity | who (driver) | what changed`
 - 2026-12-01 | brain-ingest | claude-code (rudra-shroff06) | Added [[bruno-collections-as-demo-scripts]] from the Bruno docs on variables, runtime variables and `bru run`
 - 2026-12-01 | brain-ingest | claude-code (rudra-shroff06) | Added [[secrets-on-the-command-line]] from proc_pid_cmdline(5), the Win32_Process class, the Bash HISTCONTROL docs, about_PSReadLine and the Bruno CLI docs
 - 2026-12-01 | ai-session | claude-code (rudra-shroff06) | [[ai-session-2026-12-01-rudra-stage-4-prep]]
+- 2026-12-01 | ai-session | claude-code (Aprajita Agarwal) | [[stage-4-knowledge-share-aprajita]]: the FR-1 walkthrough (T4.3), the knowledge-share outline (T4.4) and the FR-1 demo segment script (T4.1)
