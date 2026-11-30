@@ -129,7 +129,7 @@ includes its unit, integration and end-to-end tests, its user-guide section and 
 | T3.1 | Domain model (`LedgerTransaction`, `Entry`, the balancing rule), `Clock` and `IdGenerator` providers, and `LedgerPostingService`. The service locks wallets in ascending ID order, checks balances, inserts the transaction and entries, updates cached balances in the same DB transaction, and calls Pranav's `EntryHasher`. | Aprajita | 5.0 | NFR-INT-1/2/4/5, FR-3.3, FR-4.5, NFR-CON-1, C-3, C-4, BR-1, NFR-SEC-6, TQ-1, TQ-6 |
 | T3.2 | `IdempotencyService`: header rules, global keys, fingerprint (method + path + canonical JSON), advisory lock for in-flight requests, stored first completed response, purge after 24 h | Rudra | 5.0 | FR-2.2 to FR-2.7, FR-2.10, TQ-1 |
 | T3.3 | Error model (RFC 9457, error-code catalogue, no stack traces), input validation (UUIDs, unknown fields, amount range, email syntax), and the admin-token filter (constant-time comparison, rejects every request if the token is unset) | Pranav | 4.0 | NFR-USE-1, NFR-SEC-1/2/4/5, BR-5 |
-| T3.4 | Hash chain: per-wallet HMAC on each entry, a key-check value in `ledger_metadata`, refusing to start without the right key, a fixed dev/test key, and a gitleaks allowlist entry for that dev key | Pranav | 4.0 | FR-4.6, NFR-PORT-1, NFR-SEC-3 |
+| T3.4 | Hash chain: per-wallet HMAC on each entry, a key-check value in `ledger_metadata`, refusing to start without the right key, and a fixed, obviously non-secret dev/test key, with no allowlist entry in the secret scan (ADR-0008 §5) | Pranav | 4.0 | FR-4.6, NFR-PORT-1, NFR-SEC-3 |
 | T3.5 | Test and CI infrastructure: shared end-to-end test base and fixtures (for example "funded wallet"), JaCoCo gate (≥ 80% on `domain` and `service`), ArchUnit layering test, OpenAPI drift check in CI, Swagger UI, health check includes the database | Tanuj | 4.5 | NFR-MNT-1/3, NFR-DOC-1, NFR-OBS-1, TQ-5 |
 
 **Wave B: features**
@@ -175,7 +175,7 @@ implement behind it while the others code against it.
 |---|---|---|---|
 | `LedgerPostingService.post(PostingCommand)` | Aprajita | Deposits (Aprajita), transfers and reversals (Rudra) | Locks every wallet involved in ascending ID order, validates the balance rules, writes the transaction, entries and cached balances in the caller's DB transaction |
 | `EntryHasher` / `HashChainService` | Pranav | Posting engine (Aprajita), reconciliation (Pranav) | `hash(entry, previousHash)` is called inside the wallet lock; `verify(walletId)` walks a chain |
-| `IdempotencyService.execute(key, fingerprint, action)` | Rudra | Deposit (Aprajita), transfer and reversal (Rudra) controllers | Replays, rejects or runs the action, storing only what FR-2.6 says |
+| `IdempotencyService.execute(key, fingerprint, action)` | Rudra | Deposit (Aprajita), transfer and reversal (Rudra) controllers | Takes a validated key, 32-byte fingerprint and action; owns a `REQUIRES_NEW`, READ COMMITTED transaction and returns the exact status, content type and body with a replay flag. `RetryOnConcurrencyFailure` wraps it outside. The action throws `DomainException` for business rejection; only codes explicitly selected by `IdempotencyService.isStored` are rendered by `StoredResponseRenderer` and stored (FR-2.6). `IDEMPOTENCY_REQUEST_IN_PROGRESS` and `IDEMPOTENCY_KEY_REUSED` are thrown, never returned as results or stored (ADR-0006/0007). |
 | `ErrorCode` enum, `ApiException`, global exception handler | Pranav | Everyone | Every error is RFC 9457 with a catalogued code |
 | `AdminTokenFilter` | Pranav | Reversals (Rudra), reconciliation (Pranav) | Runs before anything else on admin routes |
 | `Clock`, `IdGenerator`, repository interfaces | Aprajita | Everyone | Provider interfaces (SE-6); tests swap in fakes, e.g. to pass the 24-hour purge |
@@ -233,7 +233,7 @@ A task is done only when all of these are true. The PR template has most of them
 | Stage 3 bottleneck on the posting engine (T3.1) | Interfaces frozen in Stage 2 (T2.16); Rudra and Pranav code against them with fakes until it merges |
 | Docker or Testcontainers fails on a laptop | `local-check` on all four machines in Stage 2 (T2.14); Colima or WSL2 notes in the user guide |
 | Concurrency bugs that only show under load | Real parallel tests against PostgreSQL in CI (T3.12), not mocks |
-| The dev HMAC key trips gitleaks | Allowlist that one value in the same PR that adds it (T3.4) |
+| The dev HMAC key trips gitleaks | No allowlist: the pinned gitleaks (8.30.1) reports no leak for it. A version bump that changes this shows in that PR, and the team decides there (ADR-0008 §5) |
 | Uneven contributions | Ownership tables above, ring reviews, weekly `git shortlog` check |
 | AI-written code nobody understands | Mandatory human review, knowledge share in T4.4 |
 

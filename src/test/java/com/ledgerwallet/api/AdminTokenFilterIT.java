@@ -29,8 +29,9 @@ import org.springframework.web.bind.annotation.RestController;
  * Admin paths need the exact token, checked before anything else (NFR-SEC-4, BR-5, FR-4.2, TQ-9,
  * ADR-0011).
  *
- * <p>Uses test-only handlers on the real admin paths, because the reversal (T3.9) and
- * reconciliation (T3.10) endpoints don't exist yet. Each gets its own token tests when it lands.
+ * <p>Uses test-only handlers on the real admin paths, so the filter is tested on its own. The
+ * reconciliation endpoint has its own token tests in {@link ReconciliationEndpointIT}, and the
+ * reversal endpoint (T3.9) gets them when it lands.
  */
 @TestPropertySource(properties = "ledger.admin-token=" + AdminTokenFilterIT.TOKEN)
 class AdminTokenFilterIT extends E2eTestBase {

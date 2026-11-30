@@ -37,8 +37,9 @@ class ReconciliationServiceTest {
 
     assertThat(report.status()).isEqualTo(Status.BALANCED);
     assertThat(report.discrepancies()).isEmpty();
-    assertThat(report.totals()).isEqualTo(queries.totals);
-    assertThat(report.counts()).isEqualTo(queries.counts);
+    assertThat(report.totals())
+        .containsExactly(new ReconciliationReport.Total("INR", 1_300, 1_300));
+    assertThat(report.counts()).isEqualTo(new ReconciliationReport.Counts(2, 4, 3));
     assertThat(report.checkedAt()).isEqualTo(NOW);
   }
 
@@ -108,7 +109,7 @@ class ReconciliationServiceTest {
   /** FR-5.6: a report can't claim BALANCED while listing discrepancies, or the reverse. */
   @Test
   void rejectsAStatusThatContradictsTheFindings() {
-    ReconciliationQueries.LedgerCounts counts = new ReconciliationQueries.LedgerCounts(0, 0, 0);
+    ReconciliationReport.Counts counts = new ReconciliationReport.Counts(0, 0, 0);
     List<Discrepancy> one = List.of(Discrepancy.currencyNotZero("INR", 1));
 
     assertThatThrownBy(() -> new ReconciliationReport(Status.BALANCED, NOW, counts, List.of(), one))
