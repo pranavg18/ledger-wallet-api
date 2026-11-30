@@ -32,15 +32,18 @@ requirements: [FR-2.5, FR-2.6]
 
 ## What remains
 
-- Pranav opened #123 for the `ErrorCode` drift test; it remains his work. The T3.8 success renderer in #121 uses Aprajita's `TransactionView` for the 201 system-account flags.
-- HTTP replay/no-double-post coverage remains with T3.8/T3.9; the live in-flight duplicate scenario remains with T3.12.
+- The in-flight duplicate response and broader concurrent reversal / rollback cases are part of
+  T3.12, which has not started.
+- Pranav's `ErrorCode` drift-test PR [#123](https://github.com/pranavg18/ledger-wallet-api/pull/123)
+  has merged; that follow-up is complete.
 
 ## Human review
 
-- Reviewed by: Pranav Goyal (@pranavg18), per the review ring. He requested the transaction guard and retarget to `main`; both are being addressed. Clock consolidation is deferred pending alignment with Aprajita and merge of #98.
-- PR: [#107](https://github.com/pranavg18/ledger-wallet-api/pull/107)
+- Reviewed by: Pranav Goyal (@pranavg18), the assigned ring reviewer. His requested transaction
+  guard, `JdbcClient` consistency and traceability corrections were addressed before merge.
+- PR [#107](https://github.com/pranavg18/ledger-wallet-api/pull/107) merged on 2026-11-30.
 
 ## Follow-ups
 
-- #104 has merged. The renderer fix is on #107. Push the review corrections, retarget to `main`, rerun CI and ask Pranav to re-review.
-- Keep issue #47 open until the PR is approved and merged.
+- T3.2's implementation and review are complete in merged PR #107. Keep the remaining
+  cross-request concurrency and rollback scenarios in assigned task T3.12.
