@@ -27,8 +27,7 @@ transactions, concurrency, data integrity or the API's money-moving rules is lin
 - [[postgresql-savepoints]]: stored business errors and rollback boundaries (FR-2.6)
 - [[spring-transaction-management]]: transaction boundaries and rollback (TQ-2)
 - [[testing-concurrency-in-java]]: latches, executors and real parallel tests (TQ-4)
-- [[postgresql-advisory-locks]]: the no-wait idempotency key lock, transaction-scoped only (FR-2.5)
-- [[postgresql-savepoints]]: storing a rejection in the transaction that hit it (FR-2.6, FR-4.3)
+- [[ai-session-2026-11-30-rudra-t3-12-concurrency-rollback]]: real PostgreSQL concurrency, rollback and restart suite (T3.12)
 
 ## Integrity and audit
 

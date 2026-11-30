@@ -41,6 +41,7 @@ Stage 3:
 - [[ai-session-2026-11-30-pranav-stage-3-integrity]]
 - [[ai-session-2026-11-30-aprajita-stage-3-ledger]]
 - [[ai-session-2026-11-30-rudra-notes-audit]]
+- [[ai-session-2026-11-30-rudra-t3-12-concurrency-rollback]]
 
 Stage 2:
 
