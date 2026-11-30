@@ -80,7 +80,13 @@ measured p95. The pool size matters because clients can wait for a database conn
 
 | Date | Commit | Laptop and software | Timed samples | Transfer p95 | Result |
 |---|---|---|---|---|---|
-| Pending | — | Developer laptop with local PostgreSQL | — | — | Awaiting the implemented API |
+| 2026-11-30 | [c34ddd2](https://github.com/pranavg18/ledger-wallet-api/commit/c34ddd2d21e749d5e7dcf11df440cb1c67506d78) | Windows 11 build 26200, Intel Core i7-13650HX, 23.7 GiB RAM, JDK 21.0.9, Python 3.13.0, Docker 29.9.3, PostgreSQL 17.12, HikariCP max pool 10 | 1,000 | 34.544200 ms | PASS on #121 candidate |
+| 2026-11-30 | [e5bf20d](https://github.com/pranavg18/ledger-wallet-api/commit/e5bf20d74151258b30ae3ee98dd713c0c0497dba) | Same developer laptop and local PostgreSQL 17.12, HikariCP max pool 10 | 1,000 | 69.561200 ms | PASS on main |
+
+The first run used [the #121 transfer candidate](https://github.com/pranavg18/ledger-wallet-api/pull/121).
+The second ran on main after #121 merged. Both used 20 clients with distinct wallet pairs,
+five warm-up transfers and 50 timed transfers per client. Each run used a fresh disposable
+database, and the API and database were stopped afterward.
 
 ## 3. Continuous integration plan
 
@@ -116,25 +122,20 @@ references and checks public operations, parameters, request
 and response schemas, headers, media types and security. It reports missing and undocumented
 public operations and identifies the changed field. The docs CI job exercises the comparator
 against matching and intentionally changed fixtures. The build-and-test job compares the
-live health, reconciliation, user, wallet, transaction-read and deposit descriptions with the reviewed contract while the
-remaining controllers are being built. Each controller method lists its problem responses with
-`@ProblemResponses`, money-moving ones mark their idempotency headers with `@IdempotentOperation`,
-and the DTOs carry the `@Schema` rules springdoc can't infer from the types. Run the same focused
-check locally:
-
-```bash
-python scripts/check_openapi_drift.py docs/openapi.yaml target/generated-openapi.json \
-  --operation "GET /actuator/health" --operation "GET /api/v1/admin/reconciliation" \
-  --operation "POST /api/v1/users" --operation "POST /api/v1/users/{userId}/wallets" \
-  --operation "GET /api/v1/wallets/{walletId}" --operation "GET /api/v1/wallets/{walletId}/entries" \
-  --operation "GET /api/v1/transactions/{transactionId}" --operation "POST /api/v1/deposits"
-```
+complete generated contract with the reviewed YAML. Each controller method lists its problem
+responses with `@ProblemResponses`, money-moving operations mark their idempotency headers with
+`@IdempotentOperation`, and the DTOs carry the `@Schema` rules springdoc cannot infer.
 
 The same CI step validates the body of a real unauthorized reconciliation response against
 the generated schema for HTTP 401. Maven captures the body as `target/reconciliation-401.json`
 after checking the status, media type, challenge header and error code.
 
-Remove the operation filters in [#118](https://github.com/pranavg18/ledger-wallet-api/issues/118) once all public operations are available so CI checks the full contract.
+After `./mvnw verify`, run the same comparison locally:
+
+```bash
+python scripts/check_openapi_drift.py docs/openapi.yaml target/generated-openapi.json \
+  --problem-response GET /api/v1/admin/reconciliation 401 target/reconciliation-401.json
+```
 
 ### CI results log
 
@@ -307,6 +308,33 @@ duplicate of [[double-entry-bookkeeping]] under another name, linked from the fi
 | Date | Stage | Skill | Prompt # | Result | Notes / evaluator |
 |---|---|---|---|---|---|
 | 2026-11-28 | 2 | brain-refine | 1 | PASS | Moved the new note to `resources/` with `git mv`. Merged the duplicate's one new point (trial balance) and its source into [[double-entry-bookkeeping]], replaced its only `[[link]]`, then deleted it with `git rm`. Added the new note to the ledger-domain MOC and the index. Validator passed before (33 notes) and after (32 notes); one log line appended. Evaluator: apps05. |
+
+### `brain-refine` run (2026-11-30, Stage 3)
+
+**Evaluator.** apps05 ran the prompt in Claude Code on the real vault, in
+[#127](https://github.com/pranavg18/ledger-wallet-api/pull/127), and judged the result against the
+expected outcome. Unlike the Stage 2 evaluation, nothing was planted: the inbox held eight notes
+from teammates' `brain-ingest` runs.
+
+| Date | Stage | Skill | Prompt # | Result | Notes / evaluator |
+|---|---|---|---|---|---|
+| 2026-11-30 | 3 | brain-refine | 1 | PASS | Moved all eight inbox notes to `resources/` with `git mv` and linked each from the ledger-domain or engineering-process MOC and the index. Linked nine project notes that no MOC reached (seven Stage 2 AI sessions, two Stage 3 AI sessions and the Stage 4 knowledge-share note). Checked the two codex notes' claims against their sources (all correct) and four notes' implications against the merged code. No duplicates, so the merge step wasn't exercised. Validator passed with 0 problems before and after (50 notes after merging main); one log line. Evaluator: apps05. |
+
+### `brain-ingest` evaluations for Stages 2 and 3
+
+Ran both evaluations on 2026-12-01 with the skill loaded explicitly in Codex, using disposable
+copies of the Stage 2 draft at `8c2254c` and Stage 3 main at `544bff9`. The new-source cases used
+different topics because the RFC 9457 note already exists in both snapshots. Evaluation notes and
+their index links stayed in the disposable copies. The vault validator passed after each case.
+
+| Stage | Case | Result | Evidence |
+|---|---|---|---|
+| 2 | Existing topic | PASS | Extended `postgresql-concurrency-control` using the [PostgreSQL 17 locking documentation](https://www.postgresql.org/docs/17/explicit-locking.html). The note count stayed at 45. |
+| 2 | New topic | PASS | [SQLite type affinity](https://www.sqlite.org/datatype3.html) produced one inbox note linked from the index and tagged with TQ-5. The validator checked 46 notes. |
+| 2 | Unavailable source | PASS | The retrieval tool could not access [IEEE Xplore full text](https://ieeexplore.ieee.org/document/1137968). The failure was logged and all 46 note contents stayed identical. |
+| 3 | Existing topic | PASS | Extended the same PostgreSQL concurrency note with the lock-and-recheck implications for FR-3. The note count stayed at 53. |
+| 3 | New topic | PASS | [RFC 9111](https://www.rfc-editor.org/rfc/rfc9111) produced one inbox note distinguishing HTTP caching from FR-2.3 ledger replay, with an index link. The validator checked 54 notes. |
+| 3 | Unavailable source | PASS | The same unavailable-source case was logged in the Stage 3 copy and all 54 note contents stayed identical. |
 
 ## 5. Defect log (TQ-8)
 

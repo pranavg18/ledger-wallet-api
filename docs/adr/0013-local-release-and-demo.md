@@ -32,14 +32,22 @@ under [ADR-0003](0003-postgresql-flyway-testcontainers.md).
 
 Use one API instance on the developer or presenter laptop for release 1.0 and the course demo.
 Run the Java app with PostgreSQL 17 from [`compose.yaml`](../../compose.yaml) and use Bruno on
-the same machine. Use the existing Maven Wrapper and executable Spring Boot JAR. Start
-PostgreSQL with Compose before launching the packaged JAR, or use the development commands
-in the [user guide](../user-guide.md). This proposal records the deployment decision.
+the same machine. Build the executable Spring Boot JAR as described in the
+[user guide](../user-guide.md#packaged-jar-for-the-release-and-demo), then run from the repository root:
+
+```bash
+docker compose up -d
+SPRING_PROFILES_ACTIVE=local java -jar target/ledger-wallet-api-*.jar
+```
+
+The packaged JAR requires the explicit `local` profile to load the development HMAC key.
+The Maven `spring-boot:run` goal selects that profile automatically.
 TBD-3 remains open in SRS Appendix C pending an approved SRS revision.
 
 Use the project-provided development HMAC key for local runs and tests (NFR-PORT-1 and
-[ADR-0008](0008-ledger-immutability-and-hash-chain.md)). Configure the admin token locally
-when demonstrating reversal or reconciliation. Keep the Compose database in its named volume
+[ADR-0008](0008-ledger-immutability-and-hash-chain.md)). Set `ADMIN_TOKEN` in the launch shell
+before demonstrating reversal or reconciliation and send it in `X-Admin-Token` from Bruno.
+Keep the Compose database in its named volume
 for ordinary development. Run Maven verification against a separate disposable PostgreSQL
 instance in development and CI, and use [`/actuator/health`](../openapi.yaml) to check that the
 demo app can reach its database before the walkthrough (NFR-OBS-1, TQ-5).
