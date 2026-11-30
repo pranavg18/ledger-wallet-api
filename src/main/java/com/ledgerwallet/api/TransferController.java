@@ -1,14 +1,28 @@
 package com.ledgerwallet.api;
 
+import static com.ledgerwallet.api.ProblemType.CONCURRENCY_RETRY_EXHAUSTED;
+import static com.ledgerwallet.api.ProblemType.CURRENCY_MISMATCH;
+import static com.ledgerwallet.api.ProblemType.IDEMPOTENCY_KEY_INVALID;
+import static com.ledgerwallet.api.ProblemType.IDEMPOTENCY_KEY_MISSING;
+import static com.ledgerwallet.api.ProblemType.IDEMPOTENCY_KEY_REUSED;
+import static com.ledgerwallet.api.ProblemType.IDEMPOTENCY_REQUEST_IN_PROGRESS;
+import static com.ledgerwallet.api.ProblemType.INSUFFICIENT_FUNDS;
+import static com.ledgerwallet.api.ProblemType.INTERNAL_ERROR;
+import static com.ledgerwallet.api.ProblemType.NOT_ACCEPTABLE;
+import static com.ledgerwallet.api.ProblemType.SAME_WALLET;
+import static com.ledgerwallet.api.ProblemType.UNSUPPORTED_MEDIA_TYPE;
+import static com.ledgerwallet.api.ProblemType.VALIDATION_FAILED;
+import static com.ledgerwallet.api.ProblemType.WALLET_NOT_FOUND;
+
 import com.ledgerwallet.service.IdempotencyService;
-import com.ledgerwallet.service.IdempotencyService.Response;
 import com.ledgerwallet.service.RetryOnConcurrencyFailure;
 import com.ledgerwallet.service.StoredResponseRenderer;
 import com.ledgerwallet.service.TransferService;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
-import java.nio.charset.StandardCharsets;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -46,6 +60,29 @@ public class TransferController {
 
   /** Executes the transfer and returns or replays the byte-identical 201 response. */
   @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
+  @ApiResponse(
+      responseCode = "201",
+      description = "Created, or a replay of the original response",
+      content =
+          @Content(
+              mediaType = MediaType.APPLICATION_JSON_VALUE,
+              schema = @Schema(implementation = TransactionResponse.class)))
+  @IdempotentOperation(replayableStatuses = {201, 404, 422})
+  @ProblemResponses({
+    VALIDATION_FAILED,
+    IDEMPOTENCY_KEY_MISSING,
+    IDEMPOTENCY_KEY_INVALID,
+    WALLET_NOT_FOUND,
+    NOT_ACCEPTABLE,
+    IDEMPOTENCY_REQUEST_IN_PROGRESS,
+    UNSUPPORTED_MEDIA_TYPE,
+    SAME_WALLET,
+    CURRENCY_MISMATCH,
+    INSUFFICIENT_FUNDS,
+    IDEMPOTENCY_KEY_REUSED,
+    INTERNAL_ERROR,
+    CONCURRENCY_RETRY_EXHAUSTED
+  })
   public ResponseEntity<byte[]> transfer(
       @Valid @RequestBody TransferRequest body, HttpServletRequest request) {
     String key = (String) request.getAttribute(IdempotencyKeyInterceptor.REQUEST_ATTRIBUTE);
@@ -65,14 +102,6 @@ public class TransferController {
                             body.currency(),
                             body.description(),
                             key))));
-    Response response = result.response();
-    HttpHeaders headers = new HttpHeaders();
-    headers.setContentType(MediaType.parseMediaType(response.contentType()));
-    if (result.replayed()) {
-      headers.set("Idempotent-Replayed", "true");
-    }
-    return ResponseEntity.status(response.status())
-        .headers(headers)
-        .body(response.body().getBytes(StandardCharsets.UTF_8));
+    return MoneyMovementResponse.from(result, request, jsonMapper);
   }
 }

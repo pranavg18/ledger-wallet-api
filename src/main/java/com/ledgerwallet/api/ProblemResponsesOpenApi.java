@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
 import org.springdoc.core.customizers.OperationCustomizer;
+import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Component;
 import org.springframework.web.method.HandlerMethod;
 
@@ -66,6 +67,19 @@ final class ProblemResponsesOpenApi implements OperationCustomizer {
                                 new MediaType()
                                     .schema(
                                         new Schema<>().$ref("#/components/schemas/Problem"))))));
+    var invalidToken = ProblemType.ADMIN_TOKEN_INVALID;
+    if (Arrays.asList(problems.value()).contains(invalidToken)) {
+      operation
+          .getResponses()
+          .get(Integer.toString(invalidToken.status().value()))
+          .addHeaderObject(HttpHeaders.WWW_AUTHENTICATE, adminChallengeHeader());
+    }
+  }
+
+  static Header adminChallengeHeader() {
+    return new Header()
+        .required(true)
+        .schema(new StringSchema()._const(AdminTokenFilter.CHALLENGE));
   }
 
   private static void addIdempotencyHeaders(Operation operation, IdempotentOperation idempotent) {

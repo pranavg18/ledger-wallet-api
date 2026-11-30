@@ -1,7 +1,6 @@
 # User Guide
 
-How to run the Ledger Wallet API and use it. Business endpoints are added in Stage 3. Until then,
-only the health check works. Each section below is filled in as its feature lands.
+How to run the Ledger Wallet API and use its endpoints.
 
 ## 1. Prerequisites
 
@@ -14,6 +13,8 @@ only the health check works. Each section below is filled in as its feature land
 You don't need to install Maven: use `./mvnw` (or `mvnw.cmd` on Windows).
 
 ## 2. Run locally
+
+### Development with the Maven Wrapper
 
 ```bash
 git clone <repo-url> && cd ledger-wallet-api
@@ -30,6 +31,33 @@ curl -s localhost:8080/actuator/health      # {"status":"UP"}
 Stop the API with Ctrl+C. Stop the database with `docker compose down` (add `-v` to also delete
 its data).
 
+### Packaged JAR for the release and demo
+
+From the repository root, build the executable JAR, start PostgreSQL, and launch the app:
+
+```bash
+./mvnw clean package -DskipTests
+docker compose up -d
+SPRING_PROFILES_ACTIVE=local java -jar target/ledger-wallet-api-*.jar
+```
+
+In PowerShell, use these commands from the repository root:
+
+```powershell
+.\mvnw.cmd clean package -DskipTests
+docker compose up -d
+$env:SPRING_PROFILES_ACTIVE = 'local'
+java -jar (Get-Item target/ledger-wallet-api-*.jar).FullName
+```
+
+The Maven `spring-boot:run` goal selects the `local` profile automatically. When launching the
+JAR, select it explicitly to load the development HMAC key. If neither the profile nor
+`LEDGER_HMAC_KEY` is set, startup stops with an error about the missing key.
+
+To use reversal or reconciliation, set `ADMIN_TOKEN` in the shell before launching the JAR.
+Supply the same value in the client's `X-Admin-Token` header. Check
+`http://localhost:8080/actuator/health` for `{"status":"UP"}` before starting the demo.
+
 ### Configuration
 
 | Env var | Default | Purpose |
@@ -38,7 +66,7 @@ its data).
 | `DB_URL` / `DB_USERNAME` / `DB_PASSWORD` | local compose values (`ledger_app`) | Database connection the API runs as (when not using compose) |
 | `DB_OWNER_USERNAME` / `DB_OWNER_PASSWORD` | `ledger_owner` | Role Flyway migrates as at startup; it owns the tables (ADR-0008 §2) |
 | `LEDGER_SUPPORTED_CURRENCIES` | `INR,USD,EUR` | ISO 4217 codes wallets may use; each gets a system funding account at startup (FR-1.2, FR-1.7) |
-| `ADMIN_TOKEN` | _none_ | Required for reversals and `/api/v1/admin/*` (from Stage 3) |
+| `ADMIN_TOKEN` | _none_ | Required for reversals and reconciliation. Use the same value in the client's `X-Admin-Token` header |
 | `LEDGER_HMAC_KEY` | fixed dev-only key for local runs and tests | Secret key for the ledger hash chain. Any other environment must set its own, or the API refuses to start. Keep it the same for the life of a database: the first start records a check value, and a different key on that database stops startup (FR-4.6, NFR-PORT-1; from Stage 3) |
 
 ## 3. Run the tests
@@ -152,11 +180,21 @@ reversal with a reason, an admin token and a dedicated idempotency key (FR-4.2, 
 
 ```bash
 curl -s localhost:8080/api/v1/transactions/<transactionId>
+
+# Reverse it once; set ADMIN_TOKEN in the local environment
+REVERSAL_KEY=$(uuidgen)
+curl -s -X POST localhost:8080/api/v1/transactions/<transactionId>/reversals \
+  -H "X-Admin-Token: $ADMIN_TOKEN" -H "Idempotency-Key: $REVERSAL_KEY" \
+  -H 'Content-Type: application/json' -d '{"reason":"Correcting the original operation"}'
 ```
 
 The response lists every entry with its signed `amountMinor`. The system funding account's side
 of a deposit is marked `systemAccount: true`; its wallet ID returns 404 on the wallet endpoints.
 An unknown transaction ID is 404 `TRANSACTION_NOT_FOUND`.
+The reversal is a new immutable transaction with each original entry's sign flipped. A second
+reversal returns 409 `ALREADY_REVERSED`; reversing a reversal returns 422
+`CANNOT_REVERSE_REVERSAL`. If the original recipient has already spent the funds, the reversal
+returns 422 `INSUFFICIENT_FUNDS`. The original transaction remains readable.
 
 ### Reconciliation
 
