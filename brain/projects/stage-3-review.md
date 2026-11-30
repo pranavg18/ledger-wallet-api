@@ -30,6 +30,22 @@ Add one observation per teammate with a PR, test, or evaluation that supports it
   `ReconciliationServiceIT`, and that Aprajita's draft
   [#102](https://github.com/pranavg18/ledger-wallet-api/pull/102) passes with the startup key
   check now on `main`.
+- (Aprajita) Freezing the interfaces first.
+  [#98](https://github.com/pranavg18/ledger-wallet-api/pull/98) fixed `LedgerPostingService`, `PostingCommand` and the wallet and ledger repositories before
+  the engine existed, so Rudra's transfers and reversals and Pranav's hash chain were built against
+  them in parallel. The in-memory fakes from
+  [#101](https://github.com/pranavg18/ledger-wallet-api/pull/101) were reused in other services'
+  unit tests.
+- (Aprajita) Tests that pin the code to the contract, each checked by breaking the code first.
+  `PostingEngineIT` fails if the engine chains from genesis instead of the wallet's head; the
+  NFR-PERF-3 query-plan test fails if the balance is summed from `ledger_entries`;
+  `LedgerIntegrityIT` checks 400 seeded postings against a model
+  ([#125](https://github.com/pranavg18/ledger-wallet-api/pull/125)). The `@ProblemResponses` and
+  `@IdempotentOperation` annotations from #101 and #103 were reused for transfers and reversals
+  ([#142](https://github.com/pranavg18/ledger-wallet-api/pull/142),
+  [#148](https://github.com/pranavg18/ledger-wallet-api/pull/148)), so CI could compare the whole
+  OpenAPI contract (#118). The query-plan test is written up in
+  [#144](https://github.com/pranavg18/ledger-wallet-api/pull/144).
 
 ## What did not work
 
@@ -51,6 +67,21 @@ Capture defects or workflow problems and link any follow-up issue.
     that edited the ledger;
   - [#133](https://github.com/pranavg18/ledger-wallet-api/pull/133)'s ADR text claimed more about
     what gitleaks would catch than one scratch-file check showed.
+- (Aprajita) Stacking four PRs on an unmerged one cost more than it saved. #101, #102, #103 and
+  #125 waited on #98, then on each other. `main` had to be merged into all four several times,
+  mostly to resolve `docs/traceability.md` rows edited on both sides. #98, #101 and #103 each lost
+  an approval to a new commit or a base change, and needed another review round.
+- (Aprajita) Mistakes in my work that others or CI caught:
+  - the first system-account lookup in #101 read every system account, so CI failed when another
+    test's `QAA` currency shared the database; it now looks up one currency, with a regression
+    test, before #101 merged;
+  - #98 checked `CANNOT_REVERSE_REVERSAL` before the wallet lock, against ADR-0006 §3; Rudra
+    caught it in review;
+  - deposits reached `main` without the FR-3.4 retry wrapper, because its implementation was still
+    on #121 ([#152](https://github.com/pranavg18/ledger-wallet-api/pull/152) adds it);
+  - my Bruno `Replay deposit` request compared a header with a boolean, so it could never pass;
+    Tanuj found it in a CLI run and fixed it in
+    [#143](https://github.com/pranavg18/ledger-wallet-api/pull/143).
 
 ## What we will change next stage
 
@@ -62,10 +93,16 @@ Name an action the team can verify in the Stage 4 demo or review.
 - (Pranav) Keep demos read-only and claims to what was observed. My Stage 4 demo segment changes no
   data. It runs the three Bruno reconciliation requests, then shows the recorded result of the
   isolated tamper test ([#134](https://github.com/pranavg18/ledger-wallet-api/pull/134)).
+- (Aprajita) No PR stacked more than one deep. Land the shared piece on `main` first, then branch
+  each feature from `main`. Check this in the Stage 4 review: none of my PRs needs `main` merged in
+  more than once.
+- (Aprajita) Run every Bruno request I add with the Bruno CLI before asking for review, not only
+  the Java tests behind it. Check this in the Stage 4 review: each `.bru` file I add or change has
+  a recorded CLI run in its PR.
 
 ## Team input
 
-- [ ] Aprajita adds her review bullets.
+- [x] Aprajita adds her review bullets.
 - [x] Pranav adds his review bullets.
 - [ ] Rudra adds his review bullets.
 - [ ] Tanuj adds his review bullets.
