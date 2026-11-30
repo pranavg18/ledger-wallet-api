@@ -1,6 +1,5 @@
 package com.ledgerwallet.config;
 
-import com.ledgerwallet.domain.EntryHasher;
 import com.ledgerwallet.domain.HmacSha256EntryHasher;
 import java.nio.charset.StandardCharsets;
 import org.slf4j.Logger;
@@ -16,8 +15,8 @@ import org.springframework.context.annotation.Configuration;
  * application refuses to start (FR-4.6), and the error names the setting, never a value. Local runs
  * and tests use the {@code local} profile, which provides the fixed, non-secret {@link #DEV_KEY}
  * unless {@code LEDGER_HMAC_KEY} is set (NFR-PORT-1). A warning is logged whenever that key is in
- * use. The check against the key the ledger was created with ({@code ledger_metadata}) follows with
- * V1 (#28).
+ * use. The check against the key the ledger was created with ({@code ledger_metadata}) runs at
+ * startup, in {@link HmacKeyCheckConfiguration}.
  */
 @Configuration(proxyBeanMethods = false)
 public class HashChainConfiguration {
@@ -30,8 +29,9 @@ public class HashChainConfiguration {
 
   private static final Logger LOG = LoggerFactory.getLogger(HashChainConfiguration.class);
 
+  /** Declared as the HMAC type, so the startup key check can use its {@code mac} as well. */
   @Bean
-  EntryHasher entryHasher(@Value("${ledger.hmac-key:}") String key) {
+  HmacSha256EntryHasher entryHasher(@Value("${ledger.hmac-key:}") String key) {
     return create(key);
   }
 

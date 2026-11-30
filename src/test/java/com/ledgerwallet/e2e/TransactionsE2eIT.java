@@ -18,9 +18,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Transactions and statements over real HTTP, with deposits posted through the {@code
- * DepositService} bean until {@code POST /api/v1/deposits} lands with T3.2 (FR-4.7, FR-1.5, FR-1.7,
- * TQ-3).
+ * Transactions and statements over real HTTP (FR-4.7, FR-1.5, FR-1.7, TQ-3). Deposits are posted
+ * through the {@code DepositService} bean, so a test can post several in one transaction; {@code
+ * DepositsE2eIT} covers {@code POST /api/v1/deposits} itself.
  */
 class TransactionsE2eIT extends E2eTestBase {
 

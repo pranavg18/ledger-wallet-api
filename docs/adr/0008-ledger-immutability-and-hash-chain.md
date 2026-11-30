@@ -2,6 +2,8 @@
 
 - **Status:** Proposed
 - **Date:** 2026-11-28
+- **Revised:** 2026-11-30: no gitleaks allowlist entry for the dev key (§5,
+  [#49](https://github.com/pranavg18/ledger-wallet-api/issues/49))
 - **Deciders:** @pranavg18 (R3 owner); reviewed in the PR
 - **Requirements:** FR-4.1, FR-4.5, FR-4.6, FR-5.5, FR-5.6, NFR-INT-3, NFR-MNT-4, NFR-DB-1,
   NFR-DB-2, NFR-DB-3, NFR-PORT-1, NFR-SEC-3, FR-3.3, FR-3.5, TBD-5
@@ -270,10 +272,15 @@ neither reveals the key.
   4. **Present:** compare with `MessageDigest.isEqual`. A different value means a different key,
      so refuse to start.
 - **Dev and test key (NFR-PORT-1, NFR-SEC-3):** the project provides one fixed value for local runs
-  and tests only. It must read as obviously non-secret, and gitleaks allowlists it (T3.4). The
-  application logs a warning at startup when it is in use. Local runs and tests use the same
-  value, so there is one setting fewer to manage. They never share a database: tests use
-  throwaway Testcontainers databases (NFR-DB-3).
+  and tests only. It must read as obviously non-secret. The application logs a warning at startup
+  when it is in use. Local runs and tests use the same value, so there is one setting fewer to
+  manage. They never share a database: tests use throwaway Testcontainers databases (NFR-DB-3).
+- **No gitleaks exception for the dev key (NFR-SEC-3).** The secret scan has no allowlist entry for
+  it. With the version CI pins, gitleaks 8.30.1, and its default rules, a scan of the repository
+  with the dev key in place reports no leaks. The CI scan itself is unchanged: it covers the full
+  history and fails the build on any finding. If a later gitleaks version flags the dev key, that
+  shows in the PR that bumps the pinned version, and the team decides there. Real keys stay outside
+  the repository: a real `LEDGER_HMAC_KEY` comes only from the environment.
 
 ### 6. Where the code lives (T2.16, T3.4)
 
@@ -318,9 +325,10 @@ neither reveals the key.
     including one that tries `ALTER TABLE … DISABLE TRIGGER`.
   - **T3.1 (Aprajita):** truncate the `Clock` value to microseconds, and call `EntryHasher` under
     the wallet lock.
-  - **T3.4 (Pranav):** `EntryHasher`, the startup key check, the dev key and its gitleaks allowlist
-    entry. Add a unit test with a fixed key and fixed entry that pins the exact bytes and `hmac`,
-    so any later format change fails the build. Add a round-trip test (write, read back, verify).
+  - **T3.4 (Pranav):** `EntryHasher`, the startup key check and the dev key, with no gitleaks
+    allowlist (§5). Add a unit test with a fixed key and fixed entry that pins the exact bytes and
+    `hmac`, so any later format change fails the build. Add a round-trip test (write, read back,
+    verify).
   - **T3.10 (Pranav):** `HashChainService.verify` and one corruption test per row of the §4 table.
     Each test runs as `ledger_owner` and disables the named triggers in its own transaction before
     tampering. `DISABLE TRIGGER ALL` would also need a superuser for the foreign-key triggers.

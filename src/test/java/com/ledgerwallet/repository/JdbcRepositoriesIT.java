@@ -74,6 +74,35 @@ class JdbcRepositoriesIT {
   }
 
   /**
+   * NFR-PERF-3, FR-1.4: the balance read is an index lookup of one {@code wallets} row by its id,
+   * and never reads {@code ledger_entries} or {@code ledger_transactions}, so its cost doesn't grow
+   * with the ledger. With only a few rows the planner would scan the table's one page, so the test
+   * turns sequential scans off for its transaction: the plan then shows the index that serves the
+   * lookup. Either unique index that leads with {@code id} will do, so the test doesn't name one.
+   */
+  @Test
+  void theBalanceReadIsAnIndexLookupThatNeverReadsTheLedger() {
+    Wallet wallet = wallet("USD");
+
+    String plan =
+        transactions.execute(status -> {
+          jdbc.sql("SET LOCAL enable_seqscan = off").update();
+          return jdbc.sql("EXPLAIN (FORMAT JSON) " + JdbcWalletRepository.FIND_BY_ID)
+              .param("id", wallet.id())
+              .query(String.class)
+              .single();
+        });
+
+    assertThat(plan)
+        .contains("\"Node Type\": \"Index Scan\"")
+        .contains("\"Relation Name\": \"wallets\"")
+        .contains("\"Index Cond\": \"(id = ")
+        .contains("\"Plan Rows\": 1,")
+        .doesNotContain("ledger_entries")
+        .doesNotContain("ledger_transactions");
+  }
+
+  /**
    * FR-1.7: startup created one system account per supported currency, and repeating is a no-op.
    */
   @Test
@@ -124,7 +153,10 @@ class JdbcRepositoriesIT {
     assertThat(wallets.findById(a.id()).orElseThrow().balance().minorUnits()).isEqualTo(250);
   }
 
-  /** FR-4.5: a transaction and its entries read back field for field. */
+  /**
+   * FR-4.5: a transaction (type, UTC time, description, idempotency key) and its entries
+   * (transaction, wallet, signed amount, currency) read back field for field.
+   */
   @Test
   void transactionsReadBackExactly() {
     Wallet a = wallet("EUR");
@@ -136,6 +168,7 @@ class JdbcRepositoriesIT {
     assertThat(read.type()).isEqualTo(TransactionType.TRANSFER);
     assertThat(read.createdAt()).isEqualTo(AT);
     assertThat(read.description()).isEqualTo("Rent");
+    assertThat(read.idempotencyKey()).isEqualTo("key-" + tx.id());
     assertThat(read.entries()).containsExactlyInAnyOrderElementsOf(tx.entries());
     assertThat(read.entries().getFirst().amount().minorUnits()).isNegative();
     assertThat(ledger.findTransaction(UUID.randomUUID())).isEmpty();
