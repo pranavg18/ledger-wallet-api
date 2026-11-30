@@ -314,6 +314,17 @@ duplicate of [[double-entry-bookkeeping]] under another name, linked from the fi
 |---|---|---|---|---|---|
 | 2026-11-28 | 2 | brain-refine | 1 | PASS | Moved the new note to `resources/` with `git mv`. Merged the duplicate's one new point (trial balance) and its source into [[double-entry-bookkeeping]], replaced its only `[[link]]`, then deleted it with `git rm`. Added the new note to the ledger-domain MOC and the index. Validator passed before (33 notes) and after (32 notes); one log line appended. Evaluator: apps05. |
 
+### `brain-refine` run (2026-11-30, Stage 3)
+
+**Evaluator.** apps05 ran the prompt in Claude Code on the real vault, in
+[#127](https://github.com/pranavg18/ledger-wallet-api/pull/127), and judged the result against the
+expected outcome. Unlike the Stage 2 evaluation, nothing was planted: the inbox held eight notes
+from teammates' `brain-ingest` runs.
+
+| Date | Stage | Skill | Prompt # | Result | Notes / evaluator |
+|---|---|---|---|---|---|
+| 2026-11-30 | 3 | brain-refine | 1 | PASS | Moved all eight inbox notes to `resources/` with `git mv` and linked each from the ledger-domain or engineering-process MOC and the index. Linked nine project notes that no MOC reached (seven Stage 2 AI sessions, two Stage 3 AI sessions and the Stage 4 knowledge-share note). Checked the two codex notes' claims against their sources (all correct) and four notes' implications against the merged code. No duplicates, so the merge step wasn't exercised. Validator passed with 0 problems before and after (50 notes after merging main); one log line. Evaluator: apps05. |
+
 ## 5. Defect log (TQ-8)
 
 Every significant defect gets an issue labelled `bug` and a regression test that fails before the
