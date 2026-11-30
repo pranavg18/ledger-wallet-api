@@ -18,6 +18,7 @@ transactions, concurrency, data integrity or the API's money-moving rules is lin
 - [[idempotency-keys]]: safe retries for money-moving requests (FR-2)
 - [[reversals-refunds-adjustments]]: corrections are full reversals, never edits (FR-4.2)
 - [[uuid-v4-v7-sequential-ids]]: public IDs, v4 vs. v7, and never ordering by ID (FR-1, FR-4.6)
+- [[keyset-pagination-opaque-cursors]]: statements paged by `seq` with an opaque cursor (FR-1.5)
 
 ## Correctness under load
 
@@ -35,6 +36,7 @@ transactions, concurrency, data integrity or the API's money-moving rules is lin
 - [[spring-startup-checks-before-traffic]]: refusing a wrong key before the port opens (FR-4.6)
 - [[ledger-reconciliation-strategies]]: full-scan checks in one snapshot (FR-5)
 - [[jdbc-fetch-size-streaming]]: streaming the chain walk with a JDBC fetch size (NFR-PERF-2)
+- [[explain-plans-in-integration-tests]]: testing the balance read's query plan (NFR-PERF-3)
 
 ## API input and errors
 
