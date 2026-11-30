@@ -1,0 +1,27 @@
+meta {
+  name: Run without a token
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/v1/admin/reconciliation
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 401
+  res.body.code: eq ADMIN_TOKEN_INVALID
+}
+
+tests {
+  test("the 401 carries a challenge (NFR-SEC-4)", function () {
+    expect(res.getHeader("www-authenticate")).to.be.a("string");
+  });
+}
+
+docs {
+  The same request with no `X-Admin-Token` header. Admin routes reject it before anything else
+  runs (FR-5.1, NFR-SEC-4, ADR-0011).
+}
