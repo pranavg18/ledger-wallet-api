@@ -192,10 +192,15 @@ def check_local_references(value):
 
 
 def validate_problem_response(document, method, path, status, body):
-    operation = dereference(document, document["paths"][path])[method.lower()]
-    response = dereference(document, operation["responses"][status])
-    media = response["content"]["application/problem+json"]
     label = f"{method.upper()} {path} {status} live problem response"
+    operation = dereference(document, document["paths"][path])[method.lower()]
+    response = operation["responses"].get(status)
+    if response is None:
+        raise ValueError(f"{label}: missing response in the generated contract")
+    content = dereference(document, response).get("content", {})
+    media = content.get("application/problem+json", {})
+    if "schema" not in media:
+        raise ValueError(f"{label}: missing application/problem+json schema in the generated contract")
     validator = Draft202012Validator(schema(document, media["schema"]))
     errors = [error.message for error in validator.iter_errors(body)]
     if errors:
