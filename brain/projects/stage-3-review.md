@@ -195,6 +195,13 @@ release candidate.
   [#149 review](https://github.com/pranavg18/ledger-wallet-api/pull/149) reproduced the race
   with a temporary delay before the filter logs. [#156](https://github.com/pranavg18/ledger-wallet-api/pull/156)
   updates the three affected HTTP tests to wait for the expected log output before asserting it.
+- [#167](https://github.com/pranavg18/ledger-wallet-api/issues/167) records D-5. CI on
+  [#101](https://github.com/pranavg18/ledger-wallet-api/pull/101) failed when the system-account
+  lookup met a test-only `QAA` currency code in the shared test database. 2f45765 in #101 reads
+  only the requested currency's account, and
+  [JdbcRepositoriesIT](../../src/test/java/com/ledgerwallet/repository/JdbcRepositoriesIT.java)
+  `unknownCurrencySystemAccountsDontBreakTheLookup` fails with the pre-fix lookup. Logged after
+  the fix, on 2026-12-01.
 
 ## Evidence to collect
 
