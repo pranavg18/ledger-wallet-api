@@ -49,6 +49,13 @@ to create a fresh INR wallet and fund it through the API. The helper returns the
 | TQ-2 | failure injected after the first entry insert → no entries, no balance change, no idempotency record |
 | TQ-4 | amount 0, −1, 10.5, "100", > Long.MAX → 400; malformed UUID → 400; insufficient funds → 422; same-wallet transfer → 422 |
 | TQ-6 | `MoneyTest` (exists); JSON with fractional amount rejected |
+| NFR-OBS-2 | [MoneyRequestLoggingFilterTest](../src/test/java/com/ledgerwallet/api/MoneyRequestLoggingFilterTest.java) covers all three routes, success, rejection, failure and omission of headers and bodies. [MoneyRequestLoggingIT](../src/test/java/com/ledgerwallet/api/MoneyRequestLoggingIT.java) verifies the admin-filter order and redaction over HTTP. Add controller-level checks after the money-moving endpoints land. |
+
+**Money-moving controller integration (T3.11).** After the service returns a committed
+transaction, pass its UUID to `MoneyRequestLoggingFilter.setTransactionId(request, id)`.
+Do the same when returning a replay of a successful response. Leave the ID unset when the
+operation has no transaction. The filter logs the HTTP outcome around the normal request chain,
+including an admin rejection, without logging the URI, header values or payloads.
 
 ### Transfer performance (NFR-PERF-1)
 
@@ -67,8 +74,9 @@ Each transfer has a fresh idempotency key. The timer covers the HTTP request and
 response, excluding setup and warm-up. A non-201 response, replay or incomplete run
 invalidates the measurement. The pass threshold is nearest-rank p95 strictly below 200 ms.
 
-Record the commit, CPU, RAM, operating system, JDK, Docker and PostgreSQL versions, sample
-count and measured p95 in the table after running against the implemented API.
+After running against the implemented API, record the commit, CPU, RAM, operating system,
+JDK, Docker and PostgreSQL versions, effective HikariCP maximum pool size, sample count, and
+measured p95. The pool size matters because clients can wait for a database connection.
 
 | Date | Commit | Laptop and software | Timed samples | Transfer p95 | Result |
 |---|---|---|---|---|---|
@@ -107,8 +115,16 @@ documented problem examples against the response schema and HTTP status. It expa
 references and checks public operations, parameters, request
 and response schemas, headers, media types and security. It reports missing and undocumented
 public operations and identifies the changed field. The docs CI job exercises the comparator
-against matching and intentionally changed fixtures. The runtime gate will use the reviewed
-contract and a live description after the Stage 3 controllers are available.
+against matching and intentionally changed fixtures. The build-and-test job compares the
+live health and reconciliation descriptions with the reviewed contract while the remaining
+controllers are being built. Run the same focused check locally:
+
+```bash
+python scripts/check_openapi_drift.py docs/openapi.yaml target/generated-openapi.json \
+  --operation "GET /actuator/health" --operation "GET /api/v1/admin/reconciliation"
+```
+
+Remove the two operation filters in [#118](https://github.com/pranavg18/ledger-wallet-api/issues/118) once all public operations are available so CI checks the full contract.
 
 ### CI results log
 

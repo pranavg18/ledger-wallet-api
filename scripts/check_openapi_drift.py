@@ -165,9 +165,18 @@ def differences(expected, generated, location=""):
             yield f"{path}: expected {expected[key]!r}, generated {generated[key]!r}"
 
 
-def compare(expected, generated):
+def compare(expected, generated, *, operations=None):
     paths = expected["paths"]
-    return list(differences(public_operations(expected, paths), public_operations(generated, paths)))
+    expected_ops = public_operations(expected, paths)
+    generated_ops = public_operations(generated, paths)
+    if operations is not None:
+        selected = set(operations)
+        unknown = selected - expected_ops.keys()
+        if unknown:
+            raise ValueError("operation not in the published contract: " + ", ".join(sorted(unknown)))
+        expected_ops = {key: expected_ops[key] for key in selected}
+        generated_ops = {key: generated_ops[key] for key in selected if key in generated_ops}
+    return list(differences(expected_ops, generated_ops))
 
 
 def check_local_references(value):
@@ -224,9 +233,17 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("expected", type=Path)
     parser.add_argument("generated", type=Path)
+    parser.add_argument(
+        "--operation",
+        action="append",
+        metavar='"METHOD /path"',
+        help="check one published operation for local diagnosis; repeat to select several",
+    )
     args = parser.parse_args()
     try:
-        changes = compare(load_contract(args.expected), load_contract(args.generated))
+        changes = compare(
+            load_contract(args.expected), load_contract(args.generated), operations=args.operation
+        )
     except (OSError, ValueError, KeyError, TypeError, yaml.YAMLError) as error:
         print(f"Cannot compare OpenAPI documents: {error}", file=sys.stderr)
         return 2
