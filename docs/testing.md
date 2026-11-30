@@ -257,6 +257,41 @@ fail. Claude Code ran the script, driven by rudra-shroff06. The real-API evaluat
 | 2026-11-28 | 2 | simulate-transfer | T2.7 script, unsafe stub (no locking) | FAIL (expected) | Both concurrent transfers returned 201 and A ended at -3000. The concurrency, final-balance and no-negative checks failed, exit code 1. Reconciliation still read `BALANCED` because the entries sum correctly, which is why SK-5 checks for negative balances separately. |
 | 2026-11-28 | 2 | simulate-transfer | T2.7 script, `ADMIN_TOKEN` unset | Stopped (expected) | Exit code 2 before any data was created. The token is never printed. |
 
+### `simulate-transfer` against the real API (2026-12-01, T3.16)
+
+The skill ran end to end against the implemented API, on `main` at `ace5122` (after #151 and #159
+merged). The API ran from the packaged jar with the `local` profile, against a fresh Compose
+PostgreSQL 17 volume: Flyway applied `V1` as `ledger_owner`, the app connected as `ledger_app`, and
+the startup HMAC key check passed. `ADMIN_TOKEN` was a throwaway value generated for the run and
+never printed: none of the run outputs below contains it. Evaluator: Claude Code, driven by
+rudra-shroff06, on Windows 11 with Docker Desktop.
+
+```text
+python .claude/skills/simulate-transfer/scripts/simulate_transfer.py --base-url http://localhost:8080
+```
+
+| Date | Stage | Skill | Run | Result | Notes / evaluator |
+|---|---|---|---|---|---|
+| 2026-12-01 | 3 | simulate-transfer | Script from `main`, live API | PASS | All 12 checks passed. New wallets at 0, deposit 201, the replay returned the same 201 and body with `Idempotent-Replayed: true` and moved no money, exactly one concurrent transfer was 201 and the other 422 `INSUFFICIENT_FUNDS`, final A = 3000 and B = 7000, neither negative, reconciliation `BALANCED` (3 transactions, 6 entries, 5 wallets including the 3 system accounts; INR debits = credits = 17000). Exit code 0. |
+| 2026-12-01 | 3 | simulate-transfer | Same, run again on the same ledger | PASS | All 12 checks passed. Reconciliation covered both runs: 6 transactions, 12 entries, INR debits = credits = 34000, no discrepancies. The skill is safe to repeat. |
+| 2026-12-01 | 3 | simulate-transfer | `ADMIN_TOKEN` unset | Stopped (expected) | Exit code 2 before any request, so no data was created. |
+| 2026-12-01 | 3 | simulate-transfer | Wrong `ADMIN_TOKEN` | FAIL (expected) | The ledger checks passed and reconciliation returned 401 `ADMIN_TOKEN_INVALID`, so the run failed with exit code 1. The old script printed the detail as `HTTP 401 401`; it now prints `HTTP 401 code=ADMIN_TOKEN_INVALID`. |
+| 2026-12-01 | 3 | simulate-transfer | Fixed script, live API | PASS | All 12 checks passed again with the T3.16 fixes, exit code 0 (12 transactions, INR debits = credits = 68000, no discrepancies). |
+| 2026-12-01 | 3 | simulate-transfer | Fixed script, no server running | Stopped (expected) | Exit code 2 with `FATAL: the API is not reachable at http://localhost:8080 (…connection refused…)` and no traceback. Before the fix, a refused connection ended in a `URLError` traceback with exit code 1 (Pranav's note on #66). A server lost mid-run, including during step 4, also exits 2. |
+
+Regression tests are in `scripts/tests/test_simulate_transfer.py` (TQ-8), and CI runs them with
+`python3 -m unittest discover -s scripts/tests`:
+
+- **Failed against the old script, pass now:** an unreachable server exits 2 without a traceback
+  or the token in the output; a server lost during step 4's concurrent transfers exits 2 instead of
+  printing a thread traceback and exiting 1 (Pranav's review of #161); and a rejected
+  reconciliation is reported by its problem `code`.
+- **Already passed, kept as a guard:** an unset `ADMIN_TOKEN` stops before any request.
+
+What this run does not cover: FR-2.4 (a reused key with a different body) is not part of the SK-5
+workflow. It is tested by `DepositsE2eIT.storesRejectionsAndRefusesAReusedKey` and the
+idempotency service tests, not by this skill.
+
 ### `brain-query` results (2026-11-28, T2.11)
 
 **Evaluator.** Claude Code (Claude Opus 5.5) ran both prompts from the repo root on `main` at

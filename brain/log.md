@@ -70,3 +70,4 @@ Format: `- YYYY-MM-DD | skill/activity | who (driver) | what changed`
 - 2026-12-01 | brain-ingest | claude-code (rudra-shroff06) | Added [[postgresql-fault-injection-with-triggers]] from the PostgreSQL 17 PL/pgSQL errors, sequence functions, CREATE FUNCTION and error-code docs
 - 2026-12-01 | brain-ingest | claude-code (rudra-shroff06) | Added [[sqlstate-retry-classification]] from the JDK 21 SQLException Javadoc, Spring Framework 7.0.10's sql-error-codes.xml, SQLErrorCodeSQLExceptionTranslator and DAO exception Javadoc, and the PostgreSQL 17 error codes
 - 2026-12-01 | ai-session | claude-code (rudra-shroff06) | [[ai-session-2026-12-01-rudra-stage-3-notes]]
+- 2026-12-01 | ai-session | claude-code (rudra-shroff06) | [[ai-session-2026-12-01-rudra-t3-16-simulate-transfer]]

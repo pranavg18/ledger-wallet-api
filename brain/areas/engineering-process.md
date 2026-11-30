@@ -44,6 +44,7 @@ Stage 3:
 - [[ai-session-2026-11-30-rudra-notes-audit]]
 - [[ai-session-2026-11-30-rudra-t3-12-concurrency-rollback]]
 - [[ai-session-2026-12-01-rudra-stage-3-notes]]
+- [[ai-session-2026-12-01-rudra-t3-16-simulate-transfer]]
 
 Stage 2:
 
