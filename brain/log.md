@@ -50,3 +50,6 @@ Format: `- YYYY-MM-DD | skill/activity | who (driver) | what changed`
 - 2026-11-29 | ai-session | claude-code (Pranav Goyal) | [[ai-session-2026-11-29-pranav-interface-freeze]]
 - 2026-11-28 | brain-refine | apps05 (Aprajita Agarwal) | moved 12, merged 0, fixed 0 links; archived the 7 Stage 1 project notes; checked all 7 AI-written seed notes against their sources, the SRS and ADR-0005 to ADR-0009, and corrected 9 claims (details in #29); every note now reachable from [[index]]
 - 2026-11-29 | ai-session | codex (rudra-shroff06) | [[ai-session-2026-11-29-idempotency-review-fix]]
+- 2026-11-30 | brain-ingest | claude-code (pranavg18) | Added [[jdbc-fetch-size-streaming]] from the pgjdbc query documentation and the Spring 7.0.10 JdbcClient and RowCallbackHandler Javadoc
+- 2026-11-30 | brain-ingest | claude-code (pranavg18) | Added [[spring-startup-checks-before-traffic]] from the Spring 7.0.10 SmartInitializingSingleton, AbstractApplicationContext and SmartLifecycle Javadoc and the Spring Boot 4.1 SpringApplication and data-initialization docs
+- 2026-11-30 | ai-session | claude-code (Pranav Goyal) | [[ai-session-2026-11-30-pranav-stage-3-integrity]]
