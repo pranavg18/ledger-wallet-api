@@ -159,6 +159,11 @@ On this draft after syncing main at `544bff9`, `ArchitectureTest` and
 `DefaultRetryOnConcurrencyFailureTest` passed all four tests. Recheck the defect log on the
 release candidate.
 
+- [#157](https://github.com/pranavg18/ledger-wallet-api/issues/157) records D-4. The
+  [#149 review](https://github.com/pranavg18/ledger-wallet-api/pull/149) reproduced the race
+  with a temporary delay before the filter logs. [#156](https://github.com/pranavg18/ledger-wallet-api/pull/156)
+  updates the three affected HTTP tests to wait for the expected log output before asserting it.
+
 ## Evidence to collect
 
 | Evidence | Source | Remaining work |
