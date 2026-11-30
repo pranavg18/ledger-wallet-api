@@ -61,3 +61,4 @@ Format: `- YYYY-MM-DD | skill/activity | who (driver) | what changed`
 - 2026-11-30 | brain-ingest | claude-code (apps05) | Added [[keyset-pagination-opaque-cursors]] from the PostgreSQL 17 LIMIT and OFFSET docs and RFC 4648 (base64url, padding)
 - 2026-11-30 | brain-ingest | claude-code (apps05) | Added [[explain-plans-in-integration-tests]] from the PostgreSQL 17 EXPLAIN, Using EXPLAIN, planner-configuration and SET docs
 - 2026-11-30 | ai-session | claude-code (Aprajita Agarwal) | [[ai-session-2026-11-30-aprajita-stage-3-ledger]]
+- 2026-12-01 | ai-session | claude-code (Aprajita Agarwal) | [[stage-4-knowledge-share-aprajita]]: the FR-1 walkthrough (T4.3), the knowledge-share outline (T4.4) and the FR-1 demo segment script (T4.1)
