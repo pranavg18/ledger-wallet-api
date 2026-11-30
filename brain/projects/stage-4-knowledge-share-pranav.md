@@ -130,8 +130,10 @@ names its FR-5 IDs in its Javadoc.
   on: idempotency (#107), transfers (#121) and reversals (#122).
 - **Open: the skill is unverified.** `simulate-transfer` step 5 hasn't been run against the real
   API yet (T3.16).
-- **Open: NFR-PERF-2 doesn't cite its brain note.** [[jdbc-fetch-size-streaming]] (#130) can be
-  added to its row once #130 merges.
+- **Fixed after #130 merged: NFR-PERF-2 didn't cite its brain note.** Its row now cites
+  [[jdbc-fetch-size-streaming]], and so do FR-5.1 and FR-5.5, which that note also lists. The
+  same check found FR-4.6 and NFR-SEC-3 missing [[spring-startup-checks-before-traffic]], and
+  they now cite it too.
 - **Not in the brain:** ADR-0010 §5's table of discrepancy types. No note explains it, so the ADR
   is the only source.
 
