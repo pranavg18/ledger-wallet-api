@@ -47,13 +47,15 @@ pool. So we only use the `_xact_` form.
 
 - **FR-2.5 (ADR-0007 §3, step 2):** `IdempotencyService` calls
   `pg_try_advisory_xact_lock(lockId)`, where `lockId` is the first 8 bytes of SHA-256 of the key,
-  read as a signed `bigint`. `false` → 409 `IDEMPOTENCY_REQUEST_IN_PROGRESS`, nothing stored.
+  read as a signed `bigint`. If the try-lock returns `false`, the service throws
+  `IDEMPOTENCY_REQUEST_IN_PROGRESS`; it is never rendered or stored as a replayable response.
 - **Collisions are harmless.** Two different keys hashing to the same `lockId` only cause a
   spurious 409, which the client retries. Correctness rests on the `idempotency_keys` primary key,
   not on the lock ID.
-- **Take it before the savepoint.** Rolling back to the savepoint after a business rejection
-  (404/409/422) must keep the key locked while the record is stored. Locking first means the
-  savepoint rule above never applies.
+- **Take it before the savepoint.** When an action throws a stored business `DomainException`,
+  the service rolls back to the savepoint, checks the code with `isStored`, renders the response,
+  and stores it. Taking the key lock first keeps it held until that transaction commits or rolls
+  back; a rejected try-lock never reaches this stored-error path.
 - **No deadlock with wallet locks (FR-3.3).** The key lock is always taken first and never
   waits, so it can't be part of a wait cycle.
 - **Retries (FR-3.4).** Each attempt of `RetryOnConcurrencyFailure` is a new transaction, so the

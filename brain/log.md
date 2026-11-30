@@ -57,3 +57,6 @@ Format: `- YYYY-MM-DD | skill/activity | who (driver) | what changed`
 - 2026-11-30 | brain-query | claude-code (pranavg18) | Rehearsal for T4.2: trace FR-5 from brain note to test; cited [[ledger-reconciliation-strategies]], [[double-entry-bookkeeping]], [[admin-endpoint-protection]], [[tamper-evident-logs-hash-chains]], [[jdbc-fetch-size-streaming]]; found the FR-5 ADR column incomplete (fixed in #129)
 - 2026-11-30 | correction | claude-code (pranavg18) | [[tamper-evident-logs-hash-chains]]: no gitleaks allowlist for the dev key, which the pinned gitleaks doesn't report (ADR-0008 §5, #49)
 - 2026-11-29 | ai-session | codex (Rudra Hardik Shroff) | [[ai-session-2026-11-29-rudra-t3-8-t3-9]]
+
+- 2026-11-30 | brain-refine | codex (rudra-shroff06) | Filed [[postgresql-advisory-locks]] and [[postgresql-savepoints]] into resources, corrected post-#104 guidance and linked both from [[ledger-domain]]
+- 2026-11-30 | ai-session | codex (rudra-shroff06) | [[ai-session-2026-11-30-rudra-notes-audit]]
