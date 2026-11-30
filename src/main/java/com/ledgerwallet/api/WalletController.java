@@ -1,5 +1,13 @@
 package com.ledgerwallet.api;
 
+import static com.ledgerwallet.api.ProblemType.INTERNAL_ERROR;
+import static com.ledgerwallet.api.ProblemType.NOT_ACCEPTABLE;
+import static com.ledgerwallet.api.ProblemType.UNSUPPORTED_MEDIA_TYPE;
+import static com.ledgerwallet.api.ProblemType.USER_NOT_FOUND;
+import static com.ledgerwallet.api.ProblemType.VALIDATION_FAILED;
+import static com.ledgerwallet.api.ProblemType.WALLET_ALREADY_EXISTS;
+import static com.ledgerwallet.api.ProblemType.WALLET_NOT_FOUND;
+
 import com.ledgerwallet.service.WalletService;
 import com.ledgerwallet.service.WalletService.StatementPage;
 import jakarta.validation.Valid;
@@ -34,6 +42,14 @@ public class WalletController {
    */
   @PostMapping(path = "/users/{userId}/wallets", consumes = MediaType.APPLICATION_JSON_VALUE)
   @ResponseStatus(HttpStatus.CREATED)
+  @ProblemResponses({
+    VALIDATION_FAILED,
+    USER_NOT_FOUND,
+    NOT_ACCEPTABLE,
+    WALLET_ALREADY_EXISTS,
+    UNSUPPORTED_MEDIA_TYPE,
+    INTERNAL_ERROR
+  })
   public WalletResponse create(
       @PathVariable UUID userId, @Valid @RequestBody CreateWalletRequest request) {
     return WalletResponse.of(wallets.createWallet(userId, request.currency()));
@@ -41,12 +57,14 @@ public class WalletController {
 
   /** Returns a wallet and its cached balance (FR-1.4, NFR-PERF-3). */
   @GetMapping("/wallets/{walletId}")
+  @ProblemResponses({VALIDATION_FAILED, WALLET_NOT_FOUND, NOT_ACCEPTABLE, INTERNAL_ERROR})
   public WalletResponse get(@PathVariable UUID walletId) {
     return WalletResponse.of(wallets.getWallet(walletId));
   }
 
   /** Returns a page of the wallet's entries, newest first (FR-1.5). */
   @GetMapping("/wallets/{walletId}/entries")
+  @ProblemResponses({VALIDATION_FAILED, WALLET_NOT_FOUND, NOT_ACCEPTABLE, INTERNAL_ERROR})
   public EntryPageResponse entries(
       @PathVariable UUID walletId,
       @RequestParam(defaultValue = "50") @Min(1) @Max(200) int limit,
