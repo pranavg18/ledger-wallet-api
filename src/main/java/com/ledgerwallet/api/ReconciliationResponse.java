@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.ledgerwallet.domain.Discrepancy;
 import com.ledgerwallet.domain.DiscrepancyType;
 import com.ledgerwallet.service.ReconciliationReport;
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
 import java.util.List;
 
@@ -21,8 +22,9 @@ import java.util.List;
  * @param totals per currency, in currency order
  * @param discrepancies in check order (FR-5.2 to FR-5.5)
  */
+@Schema(requiredProperties = {"status", "checkedAt", "counts", "totals", "discrepancies"})
 public record ReconciliationResponse(
-    String status,
+    ReconciliationReport.Status status,
     Instant checkedAt,
     Counts counts,
     List<Total> totals,
@@ -31,7 +33,7 @@ public record ReconciliationResponse(
   /** Builds the body from the service's report. */
   public static ReconciliationResponse from(ReconciliationReport report) {
     return new ReconciliationResponse(
-        report.status().name(),
+        report.status(),
         report.checkedAt(),
         new Counts(
             report.counts().transactions(), report.counts().entries(), report.counts().wallets()),
@@ -40,10 +42,18 @@ public record ReconciliationResponse(
   }
 
   /** Row counts (FR-5.6). */
-  public record Counts(long transactions, long entries, long wallets) {}
+  @Schema(requiredProperties = {"transactions", "entries", "wallets"})
+  public record Counts(
+      @Schema(minimum = "0") long transactions,
+      @Schema(minimum = "0") long entries,
+      @Schema(minimum = "0") long wallets) {}
 
   /** One currency's debits and credits, both as non-negative minor units (FR-5.2). */
-  public record Total(String currency, long debitsMinor, long creditsMinor) {
+  @Schema(requiredProperties = {"currency", "debitsMinor", "creditsMinor"})
+  public record Total(
+      @Schema(pattern = "^[A-Z]{3}$") String currency,
+      @Schema(minimum = "0") long debitsMinor,
+      @Schema(minimum = "0") long creditsMinor) {
 
     static Total from(ReconciliationReport.Total total) {
       return new Total(total.currency(), total.debitsMinor(), total.creditsMinor());

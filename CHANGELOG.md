@@ -11,6 +11,9 @@ Each stage submission is tagged (`v0.1.0` = Stage 1, `v0.2.0` = Stage 2, `v0.3.0
 - T2.16 idempotency contract now stores only explicitly selected domain errors, rendered through the API boundary, and documents its transaction and savepoint requirements (FR-2.6).
 
 ### Added
+- Interface freeze for the posting engine (T2.16): `LedgerPostingService`, `PostingCommand`, the ledger
+  model (`LedgerTransaction`, `Entry`, `Wallet`, `User`, `BalancingRule`), the user, wallet and ledger
+  repositories, and `Clock` and `IdGenerator` with their implementations, including an in-house UUID v7.
 - T2.16 idempotency repository, service and retry contracts (FR-2.2 to FR-2.7, FR-2.10, FR-3.4).
 - Flyway `V1` migration: the six ledger tables, every NFR-DB-2 constraint, append-only triggers,
   and separate owner and runtime database roles, with integration tests for each (T2.3).

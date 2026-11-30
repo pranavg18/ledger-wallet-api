@@ -10,13 +10,32 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from check_openapi_drift import compare, load_contract  # noqa: E402
+from check_openapi_drift import compare, load_contract, validate_problem_response  # noqa: E402
 
 
 class OpenApiDriftTest(unittest.TestCase):
     def setUp(self):
         self.expected = load_contract(ROOT / "docs" / "openapi.yaml")
         self.generated = deepcopy(self.expected)
+
+    def test_live_problem_response_must_match_the_operation_schema_and_status(self):
+        path = "/api/v1/admin/reconciliation"
+        error = {
+            "type": "/problems/admin-token-invalid",
+            "title": "Invalid admin token",
+            "status": 401,
+            "detail": "A valid admin token is required.",
+            "code": "ADMIN_TOKEN_INVALID",
+        }
+        validate_problem_response(self.generated, "get", path, "401", error)
+
+        with self.assertRaisesRegex(ValueError, "401 live problem response.*code"):
+            validate_problem_response(
+                self.generated, "get", path, "401", {k: v for k, v in error.items() if k != "code"}
+            )
+
+        with self.assertRaisesRegex(ValueError, "expected status 401"):
+            validate_problem_response(self.generated, "get", path, "401", {**error, "status": 403})
 
     def test_ignores_reference_names_documentation_and_order(self):
         transfer = self.generated["paths"]["/api/v1/transfers"]["post"]
@@ -74,6 +93,22 @@ class OpenApiDriftTest(unittest.TestCase):
                 "GET /api/v1/transfers: only in generated contract",
             ],
         )
+
+    def test_scoped_check_still_reports_a_missing_selected_operation(self):
+        del self.generated["paths"]["/actuator/health"]
+        del self.generated["paths"]["/api/v1/transfers"]
+        self.assertEqual(
+            compare(
+                self.expected,
+                self.generated,
+                operations=["GET /actuator/health"],
+            ),
+            ["GET /actuator/health: missing from generated contract"],
+        )
+
+    def test_scoped_check_rejects_an_unpublished_operation(self):
+        with self.assertRaisesRegex(ValueError, "operation not in the published contract"):
+            compare(self.expected, self.generated, operations=["GET /wrong-route"])
 
     def test_detects_changes_to_a_field_named_description(self):
         description = self.generated["components"]["schemas"]["TransferRequest"]["properties"][
