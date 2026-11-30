@@ -56,3 +56,6 @@ Format: `- YYYY-MM-DD | skill/activity | who (driver) | what changed`
 - 2026-11-30 | ai-session | claude-code (Pranav Goyal) | [[ai-session-2026-11-30-pranav-stage-3-integrity]]
 - 2026-11-30 | brain-query | claude-code (pranavg18) | Rehearsal for T4.2: trace FR-5 from brain note to test; cited [[ledger-reconciliation-strategies]], [[double-entry-bookkeeping]], [[admin-endpoint-protection]], [[tamper-evident-logs-hash-chains]], [[jdbc-fetch-size-streaming]]; found the FR-5 ADR column incomplete (fixed in #129)
 - 2026-11-30 | correction | claude-code (pranavg18) | [[tamper-evident-logs-hash-chains]]: no gitleaks allowlist for the dev key, which the pinned gitleaks doesn't report (ADR-0008 §5, #49)
+- 2026-11-30 | brain-ingest | claude-code (apps05) | Added [[keyset-pagination-opaque-cursors]] from the PostgreSQL 17 LIMIT and OFFSET docs and RFC 4648 (base64url, padding)
+- 2026-11-30 | brain-ingest | claude-code (apps05) | Added [[explain-plans-in-integration-tests]] from the PostgreSQL 17 EXPLAIN, Using EXPLAIN, planner-configuration and SET docs
+- 2026-11-30 | ai-session | claude-code (Aprajita Agarwal) | [[ai-session-2026-11-30-aprajita-stage-3-ledger]]
