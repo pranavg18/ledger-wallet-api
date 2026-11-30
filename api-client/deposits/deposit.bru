@@ -1,0 +1,45 @@
+meta {
+  name: Deposit
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/v1/deposits
+  body: json
+  auth: none
+}
+
+headers {
+  Idempotency-Key: {{depositKey}}
+}
+
+body:json {
+  {
+    "walletId": "{{walletId}}",
+    "amountMinor": 10000,
+    "currency": "INR",
+    "description": "Salary"
+  }
+}
+
+script:pre-request {
+  // One key per deposit; "Replay deposit" reuses it (FR-2.2).
+  bru.setVar("depositKey", "deposit-" + Date.now());
+}
+
+script:post-response {
+  bru.setVar("transactionId", res.body.id);
+}
+
+assert {
+  res.status: eq 201
+  res.body.type: eq DEPOSIT
+  res.body.entries.length: eq 2
+}
+
+docs {
+  Funds the wallet from "Create INR wallet" with 10,000 paise from the INR system account
+  (FR-1.6). The entry on the system account's side has `systemAccount: true`. Run "Replay deposit"
+  next to send the same key again.
+}

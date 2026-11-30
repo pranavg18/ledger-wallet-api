@@ -1,5 +1,6 @@
 package com.ledgerwallet.api;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.List;
 
 /**
@@ -8,4 +9,6 @@ import java.util.List;
  * @param items the entries of this page
  * @param nextCursor pass as {@code cursor} for the next page; {@code null} on the last page
  */
-public record EntryPageResponse(List<EntryResponse> items, String nextCursor) {}
+@Schema(requiredProperties = {"items"})
+public record EntryPageResponse(
+    List<EntryResponse> items, @Schema(types = {"string", "null"}) String nextCursor) {}
