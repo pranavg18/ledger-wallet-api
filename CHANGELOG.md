@@ -9,8 +9,13 @@ Each stage submission is tagged (`v0.1.0` = Stage 1, `v0.2.0` = Stage 2, `v0.3.0
 ### Changed
 - OpenAPI 3.1 contract documents the error catalogue and the decisions for Stage 3 drift checks (T2.12).
 - T2.16 idempotency contract now stores only explicitly selected domain errors, rendered through the API boundary, and documents its transaction and savepoint requirements (FR-2.6).
+- T3.2 now wires the API `StoredResponseRenderer` to the shared RFC 9457 problem writer for stored domain rejections (FR-2.6).
+- T3.2 rejects advisory-lock calls outside an active transaction and uses the repository-standard `JdbcClient` and UTC timestamp mapping (FR-2.5).
 
 ### Added
+- T3.2 idempotency key validation, canonical request fingerprints, PostgreSQL response storage and
+  advisory locking, transactional replay and 24-hour purge, with unit and integration coverage
+  (FR-2.2 to FR-2.7, FR-2.10).
 - Interface freeze for the posting engine (T2.16): `LedgerPostingService`, `PostingCommand`, the ledger
   model (`LedgerTransaction`, `Entry`, `Wallet`, `User`, `BalancingRule`), the user, wallet and ledger
   repositories, and `Clock` and `IdGenerator` with their implementations, including an in-house UUID v7.
