@@ -80,7 +80,13 @@ measured p95. The pool size matters because clients can wait for a database conn
 
 | Date | Commit | Laptop and software | Timed samples | Transfer p95 | Result |
 |---|---|---|---|---|---|
-| Pending | — | Developer laptop with local PostgreSQL | — | — | Awaiting the implemented API |
+| 2026-11-30 | [c34ddd2](https://github.com/pranavg18/ledger-wallet-api/commit/c34ddd2d21e749d5e7dcf11df440cb1c67506d78) | Windows 11 build 26200, Intel Core i7-13650HX, 23.7 GiB RAM, JDK 21.0.9, Python 3.13.0, Docker 29.9.3, PostgreSQL 17.12, HikariCP max pool 10 | 1,000 | 34.544200 ms | PASS on #121 candidate |
+| Pending | — | Final transfer build on main | — | — | Repeat on the integrated candidate before release |
+
+The passing run used [the #121 transfer candidate](https://github.com/pranavg18/ledger-wallet-api/pull/121)
+with its merged deposit endpoint. It ran 20 clients with distinct wallet pairs, five warm-up
+transfers and 50 timed transfers per client. The disposable API and database were stopped
+afterward.
 
 ## 3. Continuous integration plan
 
