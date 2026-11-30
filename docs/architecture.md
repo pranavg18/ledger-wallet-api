@@ -133,7 +133,8 @@ their T2.16 PR.
 | `LedgerPostingService` | service | Aprajita | `LedgerTransaction post(PostingCommand)` inside the caller's transaction; checks under the lock in this order: 404 for a client-named wallet, `CURRENCY_MISMATCH`, `ALREADY_REVERSED`, `CANNOT_REVERSE_REVERSAL`, `INSUFFICIENT_FUNDS` | deposit, transfer, reversal |
 | `IdempotencyRepository` | repository | Rudra | `tryLock(key)`, `findByKey(key)`, `insert(record)`, `deleteOlderThan(cutoff)` | `IdempotencyService`, `IdempotencyPurgeJob` |
 | `IdempotencyService` | service | Rudra | `execute(key, fingerprint, action)` returns `Result(Response, replayed)`; action supplies exact status, content type and body | money-moving controllers |
-| `RetryOnConcurrencyFailure` | service | Rudra | `<T> execute(Supplier<T> work)` retries a whole unit of work in a fresh transaction (FR-3.4) | money-moving controllers |
+| `RetryOnConcurrencyFailure` / `DefaultRetryOnConcurrencyFailure` | service | Rudra | `<T> execute(Supplier<T> work)` retries SQLSTATE 40001/40P01 at most 3 times, 10 to 50 ms apart; every attempt calls the idempotency service, which opens a fresh transaction | money-moving controllers |
+| `StoredResponseRenderer` / `ApiStoredResponseRenderer` | service / api | Rudra | Renders stored RFC 9457 errors and `TransactionView` successes into the same bytes used for live responses | `DefaultIdempotencyService`, money-moving controllers |
 | `EntryHasher` | domain | Pranav | `hash(entry, transaction, previousHash)` | `LedgerPostingService`, `HashChainService` |
 | `HashChainService` | service | Pranav | `verify(walletId)` → discrepancies | `ReconciliationService` |
 | `LedgerMetadataRepository` | repository | Pranav | find, insert if absent | `HmacKeyVerifier` |

@@ -13,6 +13,8 @@ Each stage submission is tagged (`v0.1.0` = Stage 1, `v0.2.0` = Stage 2, `v0.3.0
 - T3.2 rejects advisory-lock calls outside an active transaction and uses the repository-standard `JdbcClient` and UTC timestamp mapping (FR-2.5).
 
 ### Added
+- T3.8 transfers: idempotent `POST /api/v1/transfers` with FR-2.9 rejection order, transaction-view
+  response rendering, SQLSTATE retry handling and endpoint coverage (FR-2.8, FR-2.9, FR-3.4).
 - Ledger integrity test (T3.14): a seeded random mix of deposits, transfers and reversals checked
   step by step against a reference model and a full reconciliation.
 - Deposits and transaction reads (T3.7): `POST /api/v1/deposits`, idempotent through the T3.2
