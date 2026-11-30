@@ -54,6 +54,17 @@ Add one observation per teammate with a PR, test, or evaluation that supports it
   passing HTTP tests alone could miss. The full comparison rejected an omitted operation
   and a transfer idempotency header marked optional.
   [#148](https://github.com/pranavg18/ledger-wallet-api/pull/148)
+- (Rudra) Turning each review finding into a failing test before fixing it. On [#107](https://github.com/pranavg18/ledger-wallet-api/pull/107), Pranav
+  found that `tryLock` worked outside a transaction, where `pg_try_advisory_xact_lock` returns
+  `true` and releases the lock at once, so FR-2.5 would only fail under real concurrency. The new
+  FR-2.5 regression test failed before the transaction guard and passed after it. The test for
+  returned 404/409/422 responses also failed before its fix.
+- (Rudra) Testing T3.12 against real PostgreSQL failures instead of mocks. `ConcurrencyIT` makes the
+  database raise `40001`, `40P01` and `P0001` from triggers, counts attempts with a sequence that
+  rollbacks don't undo, and restarts the application to prove a committed transfer survives
+  (NFR-REL-2). Pranav checked that removing `FOR UPDATE` makes both serial-outcome tests fail, so
+  the lock regression is caught. [#151](https://github.com/pranavg18/ledger-wallet-api/pull/151), notes in [#159](https://github.com/pranavg18/ledger-wallet-api/pull/159)
+
 
 ## What did not work
 
@@ -97,6 +108,17 @@ Capture defects or workflow problems and link any follow-up issue.
 - (Tanuj) The first CI run on #146 read captured output before the server finished logging an
   admin rejection. The expected log appeared in the failed job, and the same commit passed on
   retry. [CI run](https://github.com/pranavg18/ledger-wallet-api/actions/runs/46459463361)
+- (Rudra) My first contract and implementation PRs missed points we had already agreed, and each
+  cost a change-request round. [#104](https://github.com/pranavg18/ledger-wallet-api/pull/104) lacked the `StoredResponseRenderer` and the stored-or-not
+  rule agreed with Pranav for T3.3. [#107](https://github.com/pranavg18/ledger-wallet-api/pull/107)'s `tryLock` had no active-transaction guard, used
+  `JdbcTemplate` instead of ADR-0009's `JdbcClient`, and added a second `Clock` beside Aprajita's
+  provider.
+- (Rudra) Stacking and shared files slowed my reviews. [#121](https://github.com/pranavg18/ledger-wallet-api/pull/121) carried Aprajita's #98 to #103 and
+  [#122](https://github.com/pranavg18/ledger-wallet-api/pull/122) stacked on it, so approvals were dismissed by base changes. #121 also reached review
+  without the NFR-OBS-2 transaction ID in the money-request log and without transfers in the
+  OpenAPI drift check, which Aprajita caught. Later, [#151](https://github.com/pranavg18/ledger-wallet-api/pull/151) had to wait for [#149](https://github.com/pranavg18/ledger-wallet-api/pull/149) and
+  [#150](https://github.com/pranavg18/ledger-wallet-api/pull/150), because all three edited `docs/traceability.md` and the brain maps.
+
 
 ## What we will change next stage
 
@@ -122,12 +144,21 @@ Name an action the team can verify in the Stage 4 demo or review.
 - (Tanuj) Audit the traceability matrix against the release candidate before tagging. Check that
   the Stage 4 review links its CI run and records any gaps with an owner.
   [#111](https://github.com/pranavg18/ledger-wallet-api/issues/111)
+- (Rudra) Before asking for review, list in the PR description each point already agreed in an ADR
+  or a review thread, and where the change meets it. Check this in the Stage 4 review: no change
+  request on my PRs is about something agreed earlier.
+- (Rudra) Run `simulate-transfer` against the real API on the release-candidate commit (T3.16) and
+  rehearse it before the T4.2 live run, recording the commit and result. Also add the missing unit
+  test for a SQLSTATE that appears only on `getNextException()`
+  (see the note in [#159](https://github.com/pranavg18/ledger-wallet-api/pull/159)). Check both in the Stage 4 review.
+  [#61](https://github.com/pranavg18/ledger-wallet-api/issues/61)
+
 
 ## Team input
 
 - [x] Aprajita adds her review bullets.
 - [x] Pranav adds his review bullets.
-- [ ] Rudra adds his review bullets.
+- [x] Rudra adds his review bullets.
 - [x] Tanuj adds his review bullets.
 
 ## Defects and regression evidence
