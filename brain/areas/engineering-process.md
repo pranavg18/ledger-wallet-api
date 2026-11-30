@@ -36,6 +36,7 @@ This is an ongoing area: how the team builds, tests, documents and uses AI.
 
 Stage 3:
 
+- [[ai-session-2026-11-29-rudra-t3-8-t3-9]]
 - [[ai-session-2026-11-30-pranav-stage-3-integrity]]
 
 Stage 2:
