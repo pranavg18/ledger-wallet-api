@@ -21,6 +21,9 @@ Each stage submission is tagged (`v0.1.0` = Stage 1, `v0.2.0` = Stage 2, `v0.3.0
   and funds-order checks, replay coverage and user-guide / Bruno examples (FR-4.2 to FR-4.4).
 - Ledger integrity test (T3.14): a seeded random mix of deposits, transfers and reversals checked
   step by step against a reference model and a full reconciliation.
+- Security and negative suite (T3.13): invalid amounts, malformed IDs, SQL-injection probes,
+  duplicate keys, overlong text and admin routes without a valid token are all rejected without
+  changing anything. Reconciliation during live transfers reports `BALANCED` every run (FR-5.1).
 - Deposits and transaction reads (T3.7): `POST /api/v1/deposits`, idempotent through the T3.2
   service with byte-identical replays, and `GET /api/v1/transactions/{id}` with every entry and the
   `systemAccount` flag. Both are in CI's OpenAPI drift check, with a Bruno deposit and replay.
