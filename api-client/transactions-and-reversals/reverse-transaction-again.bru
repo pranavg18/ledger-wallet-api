@@ -1,0 +1,32 @@
+meta {
+  name: Reverse transaction again
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/v1/transactions/{{transferId}}/reversals
+  body: json
+  auth: none
+}
+
+headers {
+  X-Admin-Token: {{adminToken}}
+  Idempotency-Key: {{$randomUUID}}
+}
+
+body:json {
+  {
+    "reason": "Correcting the original operation"
+  }
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq ALREADY_REVERSED
+}
+
+docs {
+  A second, separate reversal of the same transfer, with a new key: 409 `ALREADY_REVERSED`
+  (FR-4.3). A transaction is reversed at most once, and nothing moves.
+}

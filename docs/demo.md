@@ -29,9 +29,9 @@ Tanuj's [quality and release outline](stage-4-quality-knowledge-share.md) covers
 | Tanuj | Run local-check first. When it stops its API process, start the demo app and send the health request from Bruno. | Build, suite, startup and health all pass. The health request to the demo instance returns UP. |
 | Aprajita | Create two users and one INR wallet for each. Read the source balance, deposit 10,000 paise into it, then read its entries and the deposit transaction. | The wallet starts at zero and becomes 10,000. The deposit contains a debit and credit, and the transaction identifies the system-account leg. FR-1 and FR-4.7. |
 | Aprajita | Walk through FR-1 from the double-entry-bookkeeping brain note linked in the matrix to ADR-0005, the merged code and test. Show the database immutability integration-test evidence. | The links resolve from the matrix. The evidence shows the application role cannot mutate the append-only ledger. FR-4.1. |
-| Rudra | Transfer 1,000 from source to destination and resend the same request with the same key. | The original returns 201. The replay returns the stored response with Idempotent-Replayed true, and the balances remain 9,000 and 1,000. FR-2. |
-| Rudra | Send two transfers of 6,000 from the same source to the destination at the same time using two independent clients and fresh keys. | One returns 201, one returns 422 INSUFFICIENT_FUNDS, and balances are 3,000 and 7,000. FR-3. |
-| Rudra | Reverse the original 1,000 transfer with the admin token, a fresh key, and a reason. Submit the reversal again as a new operation with a different key. | Reversal returns 201 with mirrored entries. Balances become 4,000 and 6,000. The second operation returns 409 ALREADY_REVERSED. FR-4.2–FR-4.4. |
+| Rudra | Transfer 1,000 from source to destination (Bruno **Transfer**), then resend it with the same key (**Replay transfer**). | The original returns 201. The replay returns the stored response with Idempotent-Replayed true, and the balances remain 9,000 and 1,000. FR-2. |
+| Rudra | Send two transfers of 6,000 from the same source to the destination at the same time using two independent clients and fresh keys (**Concurrent transfer**, from two clients started together). | One returns 201, one returns 422 INSUFFICIENT_FUNDS, and balances are 3,000 and 7,000. FR-3. |
+| Rudra | Reverse the original 1,000 transfer with the admin token, a fresh key, and a reason (**Reverse transaction**, which targets the saved `transferId`). Submit the reversal again as a new operation with a different key (**Reverse transaction again**). | Reversal returns 201 with mirrored entries. Balances become 4,000 and 6,000. The second operation returns 409 ALREADY_REVERSED. FR-4.2–FR-4.4. |
 | Pranav | Run the three Bruno reconciliation requests. Show the automated tamper-detection findings as the last demo step. | The requests return 200 with BALANCED, 401 with a challenge, and 406. The automated test shows how reconciliation reports a discrepancy. FR-5. |
 
 For the parallel-client step, start the two clients together and wait for both responses before
@@ -104,6 +104,25 @@ The database was disposable and was removed after the run.
 
 The rehearsal used unmerged transfer and reversal branches. Repeat it and record the final
 release-candidate SHA during the live walkthrough.
+
+## Bruno transfer and reversal rehearsal
+
+On 1 December 2026, Bruno CLI 4.4.0 ran the transfer and reversal requests against `main` at
+[b050251](https://github.com/pranavg18/ledger-wallet-api/commit/b050251) with the collection
+changes from this PR. The API ran from the packaged jar with the `local` profile on a fresh Compose
+PostgreSQL 17 volume. This replaces the local HTTP harness used in the integrated rehearsal above:
+before these changes, `Transfer` made a new key on every send, so it couldn't be replayed, and
+`Reverse transaction` targeted the deposit's `transactionId`.
+
+| Run | Requests | Result |
+| --- | --- | --- |
+| 1, one `bru run` | `Create user` and `Create INR wallet` twice, then `Deposit`, `Replay deposit`, `Transfer`, `Replay transfer` | All 8 passed, with every assertion and test. The second wallet became the source, so the transfer needed no IDs set by hand. The replay returned the same transaction with `Idempotent-Replayed: true`, and its body was identical to the original's. Balances were 9,000 and 1,000. |
+| 2, two `bru run` processes started together | `Concurrent transfer`, with the two wallet IDs passed in | One 201 (51 ms) and one 422 `INSUFFICIENT_FUNDS` (202 ms: it waited for the first transfer's wallet lock). Both tests passed. Balances were 3,000 and 7,000. |
+| 3, one `bru run` | `Reverse transaction`, `Reverse transaction again`, with the transfer ID passed in | 201 `REVERSAL` that `reversesTransactionId` the transfer, then 409 `ALREADY_REVERSED`. All assertions passed. Balances were 4,000 and 6,000. |
+
+Every balance matches the expected column of the walkthrough. In the Bruno app the requests share
+variables, so the IDs flow from one request to the next without being passed in. The CLI runs 2 and
+3 passed them in only because each `bru run` process starts empty.
 
 ## Rehearsal record
 

@@ -257,6 +257,41 @@ fail. Claude Code ran the script, driven by rudra-shroff06. The real-API evaluat
 | 2026-11-28 | 2 | simulate-transfer | T2.7 script, unsafe stub (no locking) | FAIL (expected) | Both concurrent transfers returned 201 and A ended at -3000. The concurrency, final-balance and no-negative checks failed, exit code 1. Reconciliation still read `BALANCED` because the entries sum correctly, which is why SK-5 checks for negative balances separately. |
 | 2026-11-28 | 2 | simulate-transfer | T2.7 script, `ADMIN_TOKEN` unset | Stopped (expected) | Exit code 2 before any data was created. The token is never printed. |
 
+### `simulate-transfer` against the real API (2026-12-01, T3.16)
+
+The skill ran end to end against the implemented API, on `main` at `ace5122` (after #151 and #159
+merged). The API ran from the packaged jar with the `local` profile, against a fresh Compose
+PostgreSQL 17 volume: Flyway applied `V1` as `ledger_owner`, the app connected as `ledger_app`, and
+the startup HMAC key check passed. `ADMIN_TOKEN` was a throwaway value generated for the run and
+never printed: none of the run outputs below contains it. Evaluator: Claude Code, driven by
+rudra-shroff06, on Windows 11 with Docker Desktop.
+
+```text
+python .claude/skills/simulate-transfer/scripts/simulate_transfer.py --base-url http://localhost:8080
+```
+
+| Date | Stage | Skill | Run | Result | Notes / evaluator |
+|---|---|---|---|---|---|
+| 2026-12-01 | 3 | simulate-transfer | Script from `main`, live API | PASS | All 12 checks passed. New wallets at 0, deposit 201, the replay returned the same 201 and body with `Idempotent-Replayed: true` and moved no money, exactly one concurrent transfer was 201 and the other 422 `INSUFFICIENT_FUNDS`, final A = 3000 and B = 7000, neither negative, reconciliation `BALANCED` (3 transactions, 6 entries, 5 wallets including the 3 system accounts; INR debits = credits = 17000). Exit code 0. |
+| 2026-12-01 | 3 | simulate-transfer | Same, run again on the same ledger | PASS | All 12 checks passed. Reconciliation covered both runs: 6 transactions, 12 entries, INR debits = credits = 34000, no discrepancies. The skill is safe to repeat. |
+| 2026-12-01 | 3 | simulate-transfer | `ADMIN_TOKEN` unset | Stopped (expected) | Exit code 2 before any request, so no data was created. |
+| 2026-12-01 | 3 | simulate-transfer | Wrong `ADMIN_TOKEN` | FAIL (expected) | The ledger checks passed and reconciliation returned 401 `ADMIN_TOKEN_INVALID`, so the run failed with exit code 1. The old script printed the detail as `HTTP 401 401`; it now prints `HTTP 401 code=ADMIN_TOKEN_INVALID`. |
+| 2026-12-01 | 3 | simulate-transfer | Fixed script, live API | PASS | All 12 checks passed again with the T3.16 fixes, exit code 0 (12 transactions, INR debits = credits = 68000, no discrepancies). |
+| 2026-12-01 | 3 | simulate-transfer | Fixed script, no server running | Stopped (expected) | Exit code 2 with `FATAL: the API is not reachable at http://localhost:8080 (…connection refused…)` and no traceback. Before the fix, a refused connection ended in a `URLError` traceback with exit code 1 (Pranav's note on #66). A server lost mid-run, including during step 4, also exits 2. |
+
+Regression tests are in `scripts/tests/test_simulate_transfer.py` (TQ-8), and CI runs them with
+`python3 -m unittest discover -s scripts/tests`:
+
+- **Failed against the old script, pass now:** an unreachable server exits 2 without a traceback
+  or the token in the output; a server lost during step 4's concurrent transfers exits 2 instead of
+  printing a thread traceback and exiting 1 (Pranav's review of #161); and a rejected
+  reconciliation is reported by its problem `code`.
+- **Already passed, kept as a guard:** an unset `ADMIN_TOKEN` stops before any request.
+
+What this run does not cover: FR-2.4 (a reused key with a different body) is not part of the SK-5
+workflow. It is tested by `DepositsE2eIT.storesRejectionsAndRefusesAReusedKey` and the
+idempotency service tests, not by this skill.
+
 ### `brain-query` results (2026-11-28, T2.11)
 
 **Evaluator.** Claude Code (Claude Opus 5.5) ran both prompts from the repo root on `main` at
@@ -319,6 +354,70 @@ from teammates' `brain-ingest` runs.
 | Date | Stage | Skill | Prompt # | Result | Notes / evaluator |
 |---|---|---|---|---|---|
 | 2026-11-30 | 3 | brain-refine | 1 | PASS | Moved all eight inbox notes to `resources/` with `git mv` and linked each from the ledger-domain or engineering-process MOC and the index. Linked nine project notes that no MOC reached (seven Stage 2 AI sessions, two Stage 3 AI sessions and the Stage 4 knowledge-share note). Checked the two codex notes' claims against their sources (all correct) and four notes' implications against the merged code. No duplicates, so the merge step wasn't exercised. Validator passed with 0 problems before and after (50 notes after merging main); one log line. Evaluator: apps05. |
+
+### `brain-ingest` evaluations for Stages 2 and 3
+
+Ran both evaluations on 2026-12-01 with the skill loaded explicitly in Codex, using disposable
+copies of the Stage 2 draft at `8c2254c` and Stage 3 main at `544bff9`. The new-source cases used
+different topics because the RFC 9457 note already exists in both snapshots. Evaluation notes and
+their index links stayed in the disposable copies. The vault validator passed after each case.
+
+| Stage | Case | Result | Evidence |
+|---|---|---|---|
+| 2 | Existing topic | PASS | Extended `postgresql-concurrency-control` using the [PostgreSQL 17 locking documentation](https://www.postgresql.org/docs/17/explicit-locking.html). The note count stayed at 45. |
+| 2 | New topic | PASS | [SQLite type affinity](https://www.sqlite.org/datatype3.html) produced one inbox note linked from the index and tagged with TQ-5. The validator checked 46 notes. |
+| 2 | Unavailable source | PASS | The retrieval tool could not access [IEEE Xplore full text](https://ieeexplore.ieee.org/document/1137968). The failure was logged and all 46 note contents stayed identical. |
+| 3 | Existing topic | PASS | Extended the same PostgreSQL concurrency note with the lock-and-recheck implications for FR-3. The note count stayed at 53. |
+| 3 | New topic | PASS | [RFC 9111](https://www.rfc-editor.org/rfc/rfc9111) produced one inbox note distinguishing HTTP caching from FR-2.3 ledger replay, with an index link. The validator checked 54 notes. |
+| 3 | Unavailable source | PASS | The same unavailable-source case was logged in the Stage 3 copy and all 54 note contents stayed identical. |
+
+### `brain-query` results (2026-12-01, Stage 3)
+
+**Evaluator.** Claude Code (Claude Opus 5.5) ran both prompts from the repo root on `main` at
+`544bff9`, following `.claude/skills/brain-query/SKILL.md` step by step, in zsh on macOS.
+pranavg18 drove the run and judged the results against the expected outcomes. `brain-query`
+writes only a log line, so no disposable vault was needed. As in Stage 2, the skill was loaded
+explicitly. The FR-5 trace rehearsed for the Stage 4 demo (T4.2) on 2026-11-30 is recorded
+separately, in the
+[Stage 4 knowledge-share note](../brain/projects/stage-4-knowledge-share-pranav.md#brain-query-rehearsal-t42-2026-11-30).
+
+| Date | Stage | Skill | Prompt # | Result | Notes / evaluator |
+|---|---|---|---|---|---|
+| 2026-12-01 | 3 | brain-query | 1 | PASS | The answer cites [[postgresql-concurrency-control]] and ADR-0003, and every claim has a source (below). It found two gaps. Stage 2's is still open: SQLite's loose type affinity has no brain note. New: ADR-0003 and [[testcontainers-isolated-postgresql-tests]] both say the tests use `@ServiceConnection`, but `TestcontainersConfiguration` has set the URL with explicit roles since #28. Evaluator: pranavg18. |
+| 2026-12-01 | 3 | brain-query | 2 | PASS | It produced the FR-2 → notes → ADRs → code → tests → skill table (below), with 6 gaps marked. Since Stage 2, code and tests exist for every FR-2 row, and Stage 2's gaps 1, 2 and 5 are closed. Evaluator: pranavg18. |
+
+**Prompt 1 answer (abridged).** We use PostgreSQL because FR-3 needs real concurrent writes. It
+locks individual rows, so transfers between unrelated wallets run in parallel, while SQLite has
+one writer for the whole database file. The same note covers the patterns built on that: ordered
+`FOR UPDATE` and a retry on `40001`/`40P01`. It also says the concurrency tests must run against
+a real PostgreSQL, not mocks ([[postgresql-concurrency-control]]). FR-4.1's append-only rule
+relies on PostgreSQL triggers and an application role that doesn't own the tables
+([[flyway-migrations-append-only-triggers]]). Tests run on the same engine through Testcontainers
+([[testcontainers-isolated-postgresql-tests]]). ADR-0003 records the decision, and SRS C-2 records
+the deliberate deviation from the brief. *Gaps:*
+1. SQLite's loose type affinity (ADR-0003) still isn't in the brain. Suggested source for
+   `brain-ingest`: https://www.sqlite.org/datatype3.html.
+2. ADR-0003 and [[testcontainers-isolated-postgresql-tests]] say the tests use
+   `@ServiceConnection`. Since #28, `TestcontainersConfiguration` registers the URL with
+   `ledger_owner` for Flyway and `ledger_app` for the app instead. A service connection would log
+   in as the container's superuser and hide an FR-4.1 break, which that note itself warns about.
+
+**Prompt 2 answer: trace of FR-2.**
+
+| Link | Found | Gap |
+|---|---|---|
+| Requirement | FR-2, FR-2.1 to FR-2.10 (`docs/srs.md` 4.2) | — |
+| Brain notes | [[idempotency-keys]] (FR-2, FR-2.2 to FR-2.7, FR-2.10), [[postgresql-advisory-locks]] (FR-2.5, FR-2.6), [[postgresql-savepoints]] (FR-2.6), [[testing-concurrency-in-java]] (FR-2.5), [[jakarta-bean-validation-request-input]] (FR-2.2) | 1. Four rows cite a note whose `requirements:` lacks that ID: [[idempotency-keys]] on FR-2.1, [[postgresql-concurrency-control]] on FR-2.5, [[spring-transaction-management]] and [[rfc-9457-problem-details]] on FR-2.6, and [[double-entry-bookkeeping]] on FR-2.8. 2. The FR-2.5 and FR-2.6 rows don't cite [[postgresql-advisory-locks]] or [[postgresql-savepoints]], the notes written for them |
+| ADRs | ADR-0007 (FR-2.2 to FR-2.7, FR-2.10), ADR-0005 (FR-2.8), ADR-0005, ADR-0006 and ADR-0010 (FR-2.9), ADR-0010 (FR-2.2 and FR-2.6 codes) | 3. FR-2.5's row lists only ADR-0007. ADR-0006 and ADR-0009 also name FR-2.5, and ADR-0010 catalogues its 409. FR-2.4's row also leaves out ADR-0010, which catalogues `IDEMPOTENCY_KEY_REUSED` |
+| Code | `api`: `TransferController`, `TransferRequest`, `IdempotencyKeyInterceptor`, `IdempotencyKeyValidator`, `RequestFingerprint`. `service`: `TransferService`, `DefaultIdempotencyService`, `DefaultRetryOnConcurrencyFailure`, `IdempotencyPurgeJob`, `DefaultLedgerPostingService`. `repository`: `JdbcIdempotencyRepository` | — (none in Stage 2) |
+| Tests | Every row cites tests that exist on `main`. `TransferEndpointIT` names FR-2.1 to FR-2.9, and the idempotency unit and repository tests name their IDs | 4. FR-2.5 has no over-HTTP test on `main` yet. `ConcurrencyIT`'s in-flight duplicate test is in open #151. 5. FR-2.3's row cites `ReversalEndpointIT` for the HTTP replay, but that class names only FR-4.2 to FR-4.4, and the replay test's Javadoc names only NFR-OBS-2 |
+| Skill | `simulate-transfer`: replay (FR-2.3), the first transfer created (FR-2.8), and one 201 with one 422 under concurrency (FR-2.9) | 6. FR-2.4's row lists `simulate-transfer`, but the skill never reuses a key with a different body. Its run against the real API is still T3.16 (#61) |
+| Issues / PRs | #30, #37, #47, #53, #57, #58. PRs #43, #66, #102, #103, #104, #107, #121, #122, #123 | — |
+
+Stage 2's gaps 1 and 2 were in [[idempotency-keys]]. It now says the body is stored as exact
+`text`, gives the reversal path as `/transactions/{id}/reversals`, and lists FR-2.7 and FR-2.10.
+Gap 5 closed when T3.2 and T3.8 merged. Gap 4 here closes when #151 merges. The others are
+matrix, note and ADR wording, for the final traceability check (#111).
 
 ## 5. Defect log (TQ-8)
 

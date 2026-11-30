@@ -23,6 +23,10 @@ CONCURRENT_TRANSFER = 6_000  # each fits in the remaining 9_000, but two togethe
 DESCRIPTION = "simulate-transfer"
 
 
+class Unreachable(Exception):
+    """The API could not be reached at all (connection refused, DNS failure, timeout)."""
+
+
 class Client:
     def __init__(self, base_url, admin_token):
         self.base_url = base_url.rstrip("/")
@@ -42,6 +46,8 @@ class Client:
                 return resp.status, _json(resp.read()), _headers(resp)
         except urllib.error.HTTPError as e:
             return e.code, _json(e.read()), _headers(e)
+        except (urllib.error.URLError, OSError) as e:
+            raise Unreachable(getattr(e, "reason", e)) from None
 
     def create_wallet(self, label):
         suffix = uuid.uuid4().hex[:8]
@@ -99,6 +105,13 @@ def _code(body):
     return (body or {}).get("code") if isinstance(body, dict) else None
 
 
+def _reconciliation_detail(status, body):
+    """The reconciliation status on 200, or the problem code on an error (never the raw body)."""
+    if status == 200:
+        return f"HTTP {status} {(body or {}).get('status')}"
+    return f"HTTP {status} code={_code(body)}"
+
+
 def _expect(status, wanted, what, body):
     if status != wanted:
         raise SystemExit(f"FATAL: {what} returned HTTP {status} (expected {wanted}): {body}")
@@ -116,6 +129,18 @@ def main():
         return 2
 
     api = Client(args.base_url, admin_token)
+    # Also before any data is created: a missing server is a precondition, not a failed check.
+    try:
+        hs, health, _ = api.call("GET", "/actuator/health")
+    except Unreachable as e:
+        print(
+            f"FATAL: the API is not reachable at {args.base_url} ({e}). "
+            "Start it first (local-check, or ./mvnw spring-boot:run)."
+        )
+        return 2
+    if hs != 200 or (health or {}).get("status") != "UP":
+        print(f"FATAL: the API at {args.base_url} is not healthy (HTTP {hs}, {health}).")
+        return 2
     checks = []
 
     def check(name, ok, detail=""):
@@ -155,16 +180,22 @@ def main():
     print("4. Two concurrent transfers that each fit, but not together (SRS 4.3.2)")
     barrier = threading.Barrier(2, timeout=10)
     results = [None, None]
+    lost = []  # a lost server in a worker thread is re-raised here, not printed as a thread traceback
 
     def fire(i):
         barrier.wait()
-        results[i] = api.transfer(a, b, CONCURRENT_TRANSFER, keys["concurrent"][i])
+        try:
+            results[i] = api.transfer(a, b, CONCURRENT_TRANSFER, keys["concurrent"][i])
+        except Unreachable as e:
+            lost.append(e)
 
     threads = [threading.Thread(target=fire, args=(i,)) for i in range(2)]
     for t in threads:
         t.start()
     for t in threads:
         t.join(timeout=30)
+    if lost:
+        raise lost[0]
     if any(r is None for r in results):
         check("both concurrent requests answered", False, "a request did not finish within 30 s")
         results = [r or (0, None, {}) for r in results]
@@ -184,7 +215,7 @@ def main():
     check("neither wallet went negative (FR-3.2, SK-5)", final["A"] >= 0 and final["B"] >= 0, str(final))
     rs, report, _ = api.reconcile()
     status_text = (report or {}).get("status")
-    check("reconciliation BALANCED (FR-5, SK-5)", rs == 200 and status_text == "BALANCED", f"HTTP {rs} {status_text}")
+    check("reconciliation BALANCED (FR-5, SK-5)", rs == 200 and status_text == "BALANCED", _reconciliation_detail(rs, report))
 
     passed = all(c["pass"] for c in checks)
     print(f"simulate-transfer: {'PASS' if passed else 'FAIL'}")
@@ -204,5 +235,16 @@ def main():
     return 0 if passed else 1
 
 
+def run():
+    """Entry point: main(), with a server lost mid-run reported as exit code 2."""
+    try:
+        return main()
+    except Unreachable as e:
+        # The server went away mid-run. Data may be half-created, but the run is still a
+        # precondition failure, not a ledger failure.
+        print(f"FATAL: the API stopped responding during the run ({e}).")
+        return 2
+
+
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(run())
