@@ -12,9 +12,15 @@ Obsidian. Rules for writing notes: `_schema.md`. Every skill run is recorded in 
 
 ## Now
 
-- Stage 2 (design): tasks T2.1 to T2.17 in `IMPLEMENTATION_PLAN.md`
-- Current Stage 3 work: [[ai-session-2026-11-29-rudra-t3-8-t3-9]]
+- Stage 2 release closeout remains open: the review and release checklist is in [PR #76](https://github.com/pranavg18/ledger-wallet-api/pull/76). Its four team contributions are present; local-check evidence and release checks remain.
+- Stage 3 is active. Rudra's T3.2, T3.8 and T3.9 implementations are merged; T3.12 is next and has not started.
 - Stage 1 is released (`v0.1.0`) and archived: [[stage-1-requirements]], [[stage-1-review]]
+
+## Current AI sessions
+
+- [[ai-session-2026-11-29-rudra-t3-2-idempotency]]
+- [[ai-session-2026-11-29-rudra-t3-8-t3-9]]
+- [[ai-session-2026-11-30-rudra-notes-audit]]
 
 ## Areas
 
@@ -27,6 +33,8 @@ Obsidian. Rules for writing notes: `_schema.md`. Every skill run is recorded in 
 - [[money-as-integer-minor-units]]
 - [[idempotency-keys]]
 - [[postgresql-concurrency-control]]
+- [[postgresql-advisory-locks]]
+- [[postgresql-savepoints]]
 - [[spring-transaction-management]]
 - [[agent-skills-format]]
 - [[para-second-brain]]
