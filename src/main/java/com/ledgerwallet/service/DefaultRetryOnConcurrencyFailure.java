@@ -2,7 +2,7 @@ package com.ledgerwallet.service;
 
 import com.ledgerwallet.domain.DomainException;
 import com.ledgerwallet.domain.ErrorCode;
-import java.sql.SQLException;
+import com.ledgerwallet.repository.ConcurrencyFailureClassifier;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Supplier;
 import org.springframework.stereotype.Component;
@@ -15,13 +15,19 @@ public final class DefaultRetryOnConcurrencyFailure implements RetryOnConcurrenc
   private static final String EXHAUSTED_DETAIL =
       "The operation could not complete due to contention.";
 
+  private final ConcurrencyFailureClassifier failures;
+
+  public DefaultRetryOnConcurrencyFailure(ConcurrencyFailureClassifier failures) {
+    this.failures = failures;
+  }
+
   @Override
   public <T> T execute(Supplier<T> work) {
     for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
       try {
         return work.get();
       } catch (RuntimeException exception) {
-        if (!isRetryable(exception)) {
+        if (!failures.isRetryable(exception)) {
           throw exception;
         }
         if (attempt == MAX_ATTEMPTS) {
@@ -31,19 +37,6 @@ public final class DefaultRetryOnConcurrencyFailure implements RetryOnConcurrenc
       }
     }
     throw new IllegalStateException("unreachable retry state");
-  }
-
-  private static boolean isRetryable(Throwable failure) {
-    for (Throwable current = failure; current != null; current = current.getCause()) {
-      if (current instanceof SQLException sqlException) {
-        for (SQLException sql = sqlException; sql != null; sql = sql.getNextException()) {
-          if ("40001".equals(sql.getSQLState()) || "40P01".equals(sql.getSQLState())) {
-            return true;
-          }
-        }
-      }
-    }
-    return false;
   }
 
   private static void pause() {

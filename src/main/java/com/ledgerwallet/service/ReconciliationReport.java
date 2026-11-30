@@ -34,7 +34,7 @@ public record ReconciliationReport(
   /** Row counts from the reconciliation snapshot (FR-5.6). */
   public record Counts(long transactions, long entries, long wallets) {}
 
-  /** Debit and credit totals for one currency (FR-5.6). */
+  /** Non-negative debit and credit totals for one currency (FR-5.6). */
   public record Total(String currency, long debitsMinor, long creditsMinor) {}
 
   /**

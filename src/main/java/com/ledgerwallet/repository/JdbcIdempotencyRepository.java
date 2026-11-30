@@ -6,14 +6,15 @@ import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.sql.Timestamp;
 import java.time.Instant;
-import java.util.List;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.Optional;
 import org.springframework.dao.DuplicateKeyException;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /** PostgreSQL implementation of advisory locking and stored-response persistence (ADR-0007). */
 @Repository
@@ -27,47 +28,54 @@ public class JdbcIdempotencyRepository implements IdempotencyRepository {
               result.getInt("response_status"),
               result.getString("response_content_type"),
               result.getString("response_body"),
-              result.getTimestamp("created_at").toInstant());
+              result.getObject("created_at", OffsetDateTime.class).toInstant());
 
-  private final JdbcTemplate jdbc;
+  private final JdbcClient jdbc;
 
-  public JdbcIdempotencyRepository(JdbcTemplate jdbc) {
+  public JdbcIdempotencyRepository(JdbcClient jdbc) {
     this.jdbc = jdbc;
   }
 
   @Override
   public boolean tryLock(String key) {
+    if (!TransactionSynchronizationManager.isActualTransactionActive()) {
+      throw new IllegalStateException("tryLock requires an active transaction");
+    }
     Long lockId = advisoryLockId(key);
     Boolean acquired =
-        jdbc.queryForObject("SELECT pg_try_advisory_xact_lock(?)", Boolean.class, lockId);
+        jdbc.sql("SELECT pg_try_advisory_xact_lock(:lockId)")
+            .param("lockId", lockId)
+            .query(Boolean.class)
+            .single();
     return Boolean.TRUE.equals(acquired);
   }
 
   @Override
   public Optional<IdempotencyRecord> findByKey(String key) {
-    List<IdempotencyRecord> rows =
-        jdbc.query(
+    return jdbc.sql(
             "SELECT idempotency_key, request_fingerprint, response_status, "
                 + "response_content_type, response_body, created_at "
-                + "FROM idempotency_keys WHERE idempotency_key = ?",
-            RECORD_MAPPER,
-            key);
-    return rows.stream().findFirst();
+                + "FROM idempotency_keys WHERE idempotency_key = :key")
+        .param("key", key)
+        .query(RECORD_MAPPER)
+        .optional();
   }
 
   @Override
   public void insert(IdempotencyRecord record) {
     try {
-      jdbc.update(
-          "INSERT INTO idempotency_keys "
-              + "(idempotency_key, request_fingerprint, response_status, "
-              + "response_content_type, response_body, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-          record.key(),
-          record.requestFingerprint(),
-          record.responseStatus(),
-          record.responseContentType(),
-          record.responseBody(),
-          Timestamp.from(record.createdAt()));
+      jdbc.sql(
+              "INSERT INTO idempotency_keys "
+                  + "(idempotency_key, request_fingerprint, response_status, "
+                  + "response_content_type, response_body, created_at) "
+                  + "VALUES (:key, :fingerprint, :status, :contentType, :body, :createdAt)")
+          .param("key", record.key())
+          .param("fingerprint", record.requestFingerprint())
+          .param("status", record.responseStatus())
+          .param("contentType", record.responseContentType())
+          .param("body", record.responseBody())
+          .param("createdAt", utc(record.createdAt()))
+          .update();
     } catch (DuplicateKeyException exception) {
       throw new IdempotencyRecordAlreadyExistsException(exception);
     }
@@ -75,7 +83,13 @@ public class JdbcIdempotencyRepository implements IdempotencyRepository {
 
   @Override
   public int deleteOlderThan(Instant cutoff) {
-    return jdbc.update("DELETE FROM idempotency_keys WHERE created_at < ?", Timestamp.from(cutoff));
+    return jdbc.sql("DELETE FROM idempotency_keys WHERE created_at < :cutoff")
+        .param("cutoff", utc(cutoff))
+        .update();
+  }
+
+  private static OffsetDateTime utc(Instant instant) {
+    return OffsetDateTime.ofInstant(instant, ZoneOffset.UTC);
   }
 
   private static long advisoryLockId(String key) {

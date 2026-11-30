@@ -80,8 +80,8 @@ What each part does:
 | `IdempotencyKeyInterceptor` | api | Validates the `Idempotency-Key` header on the three money-moving `POST`s, before the body is read | ADR-0007, ADR-0010 §4 |
 | Controllers | api | Map HTTP to a service call and back. No logic, no transactions | NFR-MNT-1 |
 | `GlobalExceptionHandler`, `ProblemResponseWriter`, `ProblemType` | api | Turn every failure into a catalogued RFC 9457 problem. `ProblemType` maps each `ErrorCode` to its status, title and type | ADR-0010 §6 |
-| `RetryOnConcurrencyFailure` / `DefaultRetryOnConcurrencyFailure` | service | Rudra | `<T> execute(Supplier<T> work)` retries SQLSTATE 40001/40P01 at most 3 times, 10–50 ms apart; each attempt enters a fresh idempotency transaction | money-moving controllers |
-| `IdempotencyService` | service | Rudra | `execute(key, fingerprint, action)` returns `Result(Response, replayed)`; action supplies exact status, content type and body | money-moving controllers |
+| `RetryOnConcurrencyFailure` | service | Retries `40001`/`40P01` up to 3 times, outside the transaction, then 503 | ADR-0006 §4 |
+| `IdempotencyService` | service | Opens the READ COMMITTED transaction, takes the key lock, looks up the key, runs the action in a savepoint, stores the response | ADR-0007 |
 | `DepositService`, `TransferService`, `ReversalService` | service | Check what needs no rows, build a `PostingCommand`, call the posting engine | FR-1.6, FR-2, FR-4 |
 | `LedgerPostingService` | service | Locks every wallet in one ordered statement, checks under the lock, assigns `seq`, calls `EntryHasher`, writes entries and balances | ADR-0005, ADR-0006 §3, ADR-0008 §6 |
 | `UserService`, `WalletService` | service | Users, wallets, the statement and balance reads | FR-1 |
@@ -133,10 +133,10 @@ their T2.16 PR.
 | `LedgerPostingService` | service | Aprajita | `LedgerTransaction post(PostingCommand)` inside the caller's transaction; checks under the lock in this order: 404 for a client-named wallet, `CURRENCY_MISMATCH`, `ALREADY_REVERSED`, `CANNOT_REVERSE_REVERSAL`, `INSUFFICIENT_FUNDS` | deposit, transfer, reversal |
 | `IdempotencyRepository` | repository | Rudra | `tryLock(key)`, `findByKey(key)`, `insert(record)`, `deleteOlderThan(cutoff)` | `IdempotencyService`, `IdempotencyPurgeJob` |
 | `IdempotencyService` | service | Rudra | `execute(key, fingerprint, action)` returns `Result(Response, replayed)`; action supplies exact status, content type and body | money-moving controllers |
-| `RetryOnConcurrencyFailure` / `DefaultRetryOnConcurrencyFailure` | service | Rudra | `<T> execute(Supplier<T> work)` retries SQLSTATE 40001/40P01 at most 3 times, 10–50 ms apart; every attempt calls the idempotency service, which opens a fresh transaction | money-moving controllers |
+| `RetryOnConcurrencyFailure` / `DefaultRetryOnConcurrencyFailure` | service | Rudra | `<T> execute(Supplier<T> work)` retries SQLSTATE 40001/40P01 at most 3 times, 10 to 50 ms apart; every attempt calls the idempotency service, which opens a fresh transaction | money-moving controllers |
 | `StoredResponseRenderer` / `ApiStoredResponseRenderer` | service / api | Rudra | Renders stored RFC 9457 errors and `TransactionView` successes into the same bytes used for live responses | `DefaultIdempotencyService`, money-moving controllers |
-| `EntryHasher` | domain | Pranav | `hash(entry, transaction, previousHash)` | `LedgerPostingService`, `HashChainService` |
-| `HashChainService` | service | Pranav | `verify(walletId)` → discrepancies | `ReconciliationService` |
+| `EntryHasher` | domain | Pranav | `byte[] hash(EntryHashInput entry, byte[] previousHash)`; static `genesis()` (32 zero bytes, a chain's starting hash); `HmacSha256EntryHasher` | `LedgerPostingService`, `HashChainService` |
+| `HashChainService` | service | Pranav | `List<Discrepancy> verifyAll()`, every wallet in one streamed pass (FR-5.5, NFR-PERF-2); `List<Discrepancy> verify(UUID walletId)`, one wallet; `HmacHashChainService` | `ReconciliationService` (`verifyAll`) |
 | `LedgerMetadataRepository` | repository | Pranav | find, insert if absent | `HmacKeyVerifier` |
 | `ReconciliationQueries` | repository | Pranav | the FR-5.2 to FR-5.4 aggregates | `ReconciliationService` |
 | `ErrorCode`, `DomainException`, `FieldViolation` | domain | Pranav | the service-facing error identifiers, and the exception services and repositories throw | everyone |

@@ -5,13 +5,16 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.ledgerwallet.domain.DomainException;
 import com.ledgerwallet.domain.ErrorCode;
+import com.ledgerwallet.repository.PostgresConcurrencyFailureClassifier;
 import java.sql.SQLException;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 
+/** Verifies the retry budget and PostgreSQL failure classification (FR-3.4). */
 class DefaultRetryOnConcurrencyFailureTest {
 
-  private final DefaultRetryOnConcurrencyFailure retry = new DefaultRetryOnConcurrencyFailure();
+  private final DefaultRetryOnConcurrencyFailure retry =
+      new DefaultRetryOnConcurrencyFailure(new PostgresConcurrencyFailureClassifier());
 
   @Test
   void retriesSerializationFailuresWithFreshWorkUntilSuccess() {
