@@ -7,14 +7,15 @@ import com.ledgerwallet.service.DepositService;
 import com.ledgerwallet.service.IdempotencyService;
 import com.ledgerwallet.service.RetryOnConcurrencyFailure;
 import com.ledgerwallet.service.StoredResponseRenderer;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.ThreadLocalRandom;
-import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -51,6 +52,9 @@ class ReconciliationDuringTransfersIT extends E2eTestBase {
   private static final int CLIENTS = 4;
   private static final int TRANSFERS_PER_CLIENT = 40;
 
+  /** How long the clients may take. The reconciliation loop fails the test once it passes. */
+  private static final Duration TRANSFERS_DEADLINE = Duration.ofMinutes(1);
+
   @LocalServerPort int port;
   @Autowired DepositService deposits;
   @Autowired IdempotencyService idempotency;
@@ -67,21 +71,28 @@ class ReconciliationDuringTransfersIT extends E2eTestBase {
       wallets.add(wallet);
     }
 
-    ExecutorService clients = Executors.newFixedThreadPool(CLIENTS);
-    List<Future<Integer>> sent = new ArrayList<>();
-    for (int c = 0; c < CLIENTS; c++) {
-      sent.add(clients.submit(() -> transferRandomly(wallets)));
-    }
-    clients.shutdown();
-
     List<JsonNode> reports = new ArrayList<>();
-    while (!clients.isTerminated()) {
-      reports.add(reconcile());
-    }
-    assertThat(clients.awaitTermination(1, TimeUnit.MINUTES)).isTrue();
     int created = 0;
-    for (Future<Integer> f : sent) {
-      created += f.get();
+    ExecutorService clients = Executors.newFixedThreadPool(CLIENTS, daemon());
+    try {
+      List<Future<Integer>> sent = new ArrayList<>();
+      for (int c = 0; c < CLIENTS; c++) {
+        sent.add(clients.submit(() -> transferRandomly(wallets)));
+      }
+      clients.shutdown();
+
+      long deadline = System.nanoTime() + TRANSFERS_DEADLINE.toNanos();
+      while (!clients.isTerminated()) {
+        assertThat(System.nanoTime() - deadline)
+            .as("all transfers finished within %s", TRANSFERS_DEADLINE)
+            .isNegative();
+        reports.add(reconcile());
+      }
+      for (Future<Integer> f : sent) {
+        created += f.get();
+      }
+    } finally {
+      clients.shutdownNow();
     }
     reports.add(reconcile());
 
@@ -113,6 +124,15 @@ class ReconciliationDuringTransfersIT extends E2eTestBase {
 
   private static long transactions(JsonNode report) {
     return report.get("counts").get("transactions").asLong();
+  }
+
+  /** Daemon threads, so a client stuck on a request can't keep the test JVM alive. */
+  private static ThreadFactory daemon() {
+    return task -> {
+      Thread thread = new Thread(task, "live-transfer-client");
+      thread.setDaemon(true);
+      return thread;
+    };
   }
 
   /** One client: transfers of 1 between random distinct wallets, each with a fresh key. */
