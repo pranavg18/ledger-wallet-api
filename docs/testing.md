@@ -277,12 +277,16 @@ python .claude/skills/simulate-transfer/scripts/simulate_transfer.py --base-url 
 | 2026-12-01 | 3 | simulate-transfer | `ADMIN_TOKEN` unset | Stopped (expected) | Exit code 2 before any request, so no data was created. |
 | 2026-12-01 | 3 | simulate-transfer | Wrong `ADMIN_TOKEN` | FAIL (expected) | The ledger checks passed and reconciliation returned 401 `ADMIN_TOKEN_INVALID`, so the run failed with exit code 1. The old script printed the detail as `HTTP 401 401`; it now prints `HTTP 401 code=ADMIN_TOKEN_INVALID`. |
 | 2026-12-01 | 3 | simulate-transfer | Fixed script, live API | PASS | All 12 checks passed again with the T3.16 fixes, exit code 0 (12 transactions, INR debits = credits = 68000, no discrepancies). |
-| 2026-12-01 | 3 | simulate-transfer | Fixed script, no server running | Stopped (expected) | Exit code 2 with `FATAL: the API is not reachable at http://localhost:8080 (…connection refused…)` and no traceback. Before the fix, a refused connection ended in a `URLError` traceback with exit code 1 (Pranav's note on #66). |
+| 2026-12-01 | 3 | simulate-transfer | Fixed script, no server running | Stopped (expected) | Exit code 2 with `FATAL: the API is not reachable at http://localhost:8080 (…connection refused…)` and no traceback. Before the fix, a refused connection ended in a `URLError` traceback with exit code 1 (Pranav's note on #66). A server lost mid-run, including during step 4, also exits 2. |
 
-Regression tests for the two script fixes are in `scripts/tests/test_simulate_transfer.py` (TQ-8).
-They failed against the old script and pass now: an unreachable server exits 2 without a traceback
-or the token in the output, an unset token stops before any request, and the reconciliation detail
-shows the problem `code`. CI runs them with `python3 -m unittest discover -s scripts/tests`.
+Regression tests are in `scripts/tests/test_simulate_transfer.py` (TQ-8), and CI runs them with
+`python3 -m unittest discover -s scripts/tests`:
+
+- **Failed against the old script, pass now:** an unreachable server exits 2 without a traceback
+  or the token in the output; a server lost during step 4's concurrent transfers exits 2 instead of
+  printing a thread traceback and exiting 1 (Pranav's review of #161); and a rejected
+  reconciliation is reported by its problem `code`.
+- **Already passed, kept as a guard:** an unset `ADMIN_TOKEN` stops before any request.
 
 What this run does not cover: FR-2.4 (a reused key with a different body) is not part of the SK-5
 workflow. It is tested by `DepositsE2eIT.storesRejectionsAndRefusesAReusedKey` and the
