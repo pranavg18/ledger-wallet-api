@@ -6,6 +6,8 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.client.RestTestClient;
 
 /**
@@ -84,6 +86,27 @@ class ApiDocumentationE2EIT extends E2eTestBase {
           .exists();
     }
     result.jsonPath(responses + "['401'].headers['WWW-Authenticate']").exists();
+  }
+
+  @Test
+  void capturesLiveUnauthorizedReconciliationProblem() throws IOException {
+    byte[] body =
+        http.get()
+            .uri("/api/v1/admin/reconciliation")
+            .exchange()
+            .expectStatus()
+            .isUnauthorized()
+            .expectHeader()
+            .exists(HttpHeaders.WWW_AUTHENTICATE)
+            .expectHeader()
+            .contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON)
+            .expectBody()
+            .jsonPath("$.code")
+            .isEqualTo("ADMIN_TOKEN_INVALID")
+            .returnResult()
+            .getResponseBodyContent();
+    assertThat(body).isNotEmpty();
+    Files.write(Path.of("target", "reconciliation-401.json"), body);
   }
 
   private RestTestClient.BodyContentSpec docs() {
