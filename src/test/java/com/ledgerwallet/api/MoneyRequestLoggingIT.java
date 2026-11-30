@@ -1,8 +1,10 @@
 package com.ledgerwallet.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 
 import com.ledgerwallet.e2e.E2eTestBase;
+import java.time.Duration;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -35,8 +37,11 @@ class MoneyRequestLoggingIT extends E2eTestBase {
         .jsonPath("$.code")
         .isEqualTo("ADMIN_TOKEN_INVALID");
 
-    assertThat(output.getAll())
-        .contains("money_request type=REVERSAL outcome=REJECTED status=401 transactionId=-")
-        .doesNotContain(token, key, body);
+    // The client can finish reading the response before the outer filter logs its outcome.
+    String expected = "money_request type=REVERSAL outcome=REJECTED status=401 transactionId=-";
+    await()
+        .atMost(Duration.ofSeconds(5))
+        .untilAsserted(() -> assertThat(output.getAll()).contains(expected));
+    assertThat(output.getAll()).doesNotContain(token, key, body);
   }
 }
