@@ -1,5 +1,7 @@
 package com.ledgerwallet.api;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import com.ledgerwallet.e2e.E2eTestBase;
 import com.ledgerwallet.service.DepositService;
 import com.ledgerwallet.service.IdempotencyService;
@@ -8,13 +10,17 @@ import com.ledgerwallet.service.StoredResponseRenderer;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.client.EntityExchangeResult;
 import tools.jackson.databind.json.JsonMapper;
 
 /** Admin reversals preserve the ledger and obey the FR-4.2 to FR-4.4 contract. */
+@ExtendWith(OutputCaptureExtension.class)
 @TestPropertySource(properties = "ledger.admin-token=reversal-it-admin-token")
 class ReversalEndpointIT extends E2eTestBase {
 
@@ -26,8 +32,9 @@ class ReversalEndpointIT extends E2eTestBase {
   @Autowired StoredResponseRenderer renderer;
   @Autowired JsonMapper jsonMapper;
 
+  /** Verifies the same transaction ID is logged for creation and replay (NFR-OBS-2). */
   @Test
-  void reversesEntriesAndKeepsTheOriginalReadable() {
+  void reversesEntriesAndKeepsTheOriginalReadable(CapturedOutput output) {
     UUID wallet = wallet("INR", 1_000);
     UUID originalId = deposit(wallet, 300);
     String key = UUID.randomUUID().toString();
@@ -54,8 +61,10 @@ class ReversalEndpointIT extends E2eTestBase {
             .valueEquals("Idempotent-Replayed", "true")
             .expectBody()
             .returnResult();
-    org.assertj.core.api.Assertions.assertThat(replay.getResponseBodyContent())
-        .isEqualTo(first.getResponseBodyContent());
+    assertThat(replay.getResponseBodyContent()).isEqualTo(first.getResponseBodyContent());
+    String id = jsonMapper.readTree(first.getResponseBodyContent()).path("id").asString();
+    String logLine = "money_request type=REVERSAL outcome=SUCCESS status=201 transactionId=" + id;
+    assertThat(output.getAll().lines().filter(line -> line.endsWith(logLine)).count()).isEqualTo(2);
 
     http.get()
         .uri("/api/v1/transactions/{id}", originalId)
