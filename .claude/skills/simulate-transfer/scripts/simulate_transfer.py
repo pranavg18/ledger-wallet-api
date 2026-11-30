@@ -180,16 +180,22 @@ def main():
     print("4. Two concurrent transfers that each fit, but not together (SRS 4.3.2)")
     barrier = threading.Barrier(2, timeout=10)
     results = [None, None]
+    lost = []  # a lost server in a worker thread is re-raised here, not printed as a thread traceback
 
     def fire(i):
         barrier.wait()
-        results[i] = api.transfer(a, b, CONCURRENT_TRANSFER, keys["concurrent"][i])
+        try:
+            results[i] = api.transfer(a, b, CONCURRENT_TRANSFER, keys["concurrent"][i])
+        except Unreachable as e:
+            lost.append(e)
 
     threads = [threading.Thread(target=fire, args=(i,)) for i in range(2)]
     for t in threads:
         t.start()
     for t in threads:
         t.join(timeout=30)
+    if lost:
+        raise lost[0]
     if any(r is None for r in results):
         check("both concurrent requests answered", False, "a request did not finish within 30 s")
         results = [r or (0, None, {}) for r in results]
@@ -229,11 +235,16 @@ def main():
     return 0 if passed else 1
 
 
-if __name__ == "__main__":
+def run():
+    """Entry point: main(), with a server lost mid-run reported as exit code 2."""
     try:
-        sys.exit(main())
+        return main()
     except Unreachable as e:
         # The server went away mid-run. Data may be half-created, but the run is still a
         # precondition failure, not a ledger failure.
         print(f"FATAL: the API stopped responding during the run ({e}).")
-        sys.exit(2)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(run())

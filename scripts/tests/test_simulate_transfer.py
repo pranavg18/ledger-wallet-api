@@ -1,12 +1,16 @@
 """Regression tests for the simulate-transfer skill's preconditions and reporting (SK-5, TQ-8)."""
 
+from contextlib import redirect_stderr, redirect_stdout
 import importlib.util
+from io import StringIO
 import os
 from pathlib import Path
 import socket
 import subprocess
 import sys
 import unittest
+from unittest.mock import patch
+import uuid
 
 SCRIPT = (
     Path(__file__).resolve().parents[2]
@@ -68,6 +72,37 @@ class SimulateTransferTest(unittest.TestCase):
         )
 
         self.assertEqual(detail, "HTTP 401 code=ADMIN_TOKEN_INVALID")
+
+    def test_server_lost_during_the_concurrent_step_exits_2_without_a_thread_traceback(self):
+        sim = _load_script()
+
+        class ServerDiesInStepFour(sim.Client):
+            """Answers steps 1 to 3, then the server is gone for the two concurrent transfers."""
+
+            transfers = 0
+
+            def call(self, method, path, body=None, headers=None):
+                if path == "/actuator/health":
+                    return 200, {"status": "UP"}, {}
+                if method == "POST" and path.endswith("/transfers"):
+                    ServerDiesInStepFour.transfers += 1
+                    if ServerDiesInStepFour.transfers > 2:
+                        raise sim.Unreachable("connection refused")
+                    return 201, {"id": "t"}, {"idempotent-replayed": "true"}
+                if method == "POST":
+                    return 201, {"id": str(uuid.uuid4())}, {}
+                return 200, {"balanceMinor": 0}, {}
+
+        out, err = StringIO(), StringIO()
+        with patch.object(sim, "Client", ServerDiesInStepFour), patch.dict(
+            os.environ, {"ADMIN_TOKEN": "test-only-token"}
+        ), patch.object(sys, "argv", ["simulate_transfer.py"]), redirect_stdout(out), redirect_stderr(err):
+            code = sim.run()
+
+        self.assertEqual(code, 2, out.getvalue())
+        self.assertIn("stopped responding", out.getvalue())
+        self.assertNotIn("Traceback", err.getvalue())
+        self.assertNotIn("simulate-transfer: FAIL", out.getvalue())
 
     def test_successful_reconciliation_reports_its_status(self):
         sim = _load_script()
