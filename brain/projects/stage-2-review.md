@@ -109,6 +109,7 @@ Link the final Stage 2 results from [the test plan](../../docs/testing.md#4-skil
 
 | Skill | Stage 2 evidence | Remaining work |
 |---|---|---|
+| `brain-ingest` | [Evaluation PR #155](https://github.com/pranavg18/ledger-wallet-api/pull/155) | Three cases passed on 2026-12-01. Link the test-plan section after the evidence PR merges. |
 | `brain-refine` | [Recorded PASS](../../docs/testing.md#brain-refine-evaluation-2026-11-28-t24) · [Merged #69](https://github.com/pranavg18/ledger-wallet-api/pull/69) | Complete. |
 | `brain-query` | [Recorded Stage 2 results](../../docs/testing.md#brain-query-results-2026-11-28-t211) · [PR #79](https://github.com/pranavg18/ledger-wallet-api/pull/79) | Both prompts passed after the search fix. |
 | `local-check` | [Draft PR #71](https://github.com/pranavg18/ledger-wallet-api/pull/71) | Pranav's and Aprajita's macOS runs and Tanuj's Windows run passed. Rudra's run remains. |
@@ -133,8 +134,8 @@ Link the final Stage 2 results from [the test plan](../../docs/testing.md#4-skil
   [#66](https://github.com/pranavg18/ledger-wallet-api/pull/66).
 
 The draft [changelog](../../CHANGELOG.md#020) groups the Stage 2 entries under v0.2.0.
-The interface freeze is complete. Add any remaining Stage 2 entries and the release date
-after the laptop evaluation, then record the release-candidate CI run.
+The interface freeze is complete and the draft groups the landed Stage 2 entries. Add the
+release date and record release-candidate CI after the laptop evaluation.
 
 ## Release checks
 

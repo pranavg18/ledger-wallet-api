@@ -17,6 +17,7 @@ Each stage submission is tagged (`v0.1.0` = Stage 1, `v0.2.0` = Stage 2, `v0.3.0
 - Flyway `V1` migration: the six ledger tables, every NFR-DB-2 constraint, append-only triggers,
   and separate owner and runtime database roles, with integration tests for each (T2.3).
 - Added component, class, and sequence diagrams and documented the request pipeline.
+- Shared end-to-end HTTP test base for the wallet and ledger endpoints (T2.16).
 - Refined the knowledge vault, recorded the brain-refine and brain-query evaluations,
   and dry-ran simulate-transfer against the published OpenAPI contract.
 - Issue-linked traceability for every SRS v1.3 requirement (T2.15).
