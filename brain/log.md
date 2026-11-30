@@ -61,3 +61,5 @@ Format: `- YYYY-MM-DD | skill/activity | who (driver) | what changed`
 - 2026-11-30 | brain-ingest | claude-code (apps05) | Added [[keyset-pagination-opaque-cursors]] from the PostgreSQL 17 LIMIT and OFFSET docs and RFC 4648 (base64url, padding)
 - 2026-11-30 | brain-ingest | claude-code (apps05) | Added [[explain-plans-in-integration-tests]] from the PostgreSQL 17 EXPLAIN, Using EXPLAIN, planner-configuration and SET docs
 - 2026-11-30 | ai-session | claude-code (Aprajita Agarwal) | [[ai-session-2026-11-30-aprajita-stage-3-ledger]]
+- 2026-12-01 | brain-query | claude-code (pranavg18) | Evaluation prompt 1 (Stage 3): why PostgreSQL instead of SQLite; cited [[postgresql-concurrency-control]], [[flyway-migrations-append-only-triggers]], [[testcontainers-isolated-postgresql-tests]]
+- 2026-12-01 | brain-query | claude-code (pranavg18) | Evaluation prompt 2 (Stage 3): trace FR-2 from brain note to test; cited [[idempotency-keys]], [[postgresql-advisory-locks]], [[postgresql-savepoints]], [[testing-concurrency-in-java]], [[postgresql-concurrency-control]], [[jakarta-bean-validation-request-input]]
