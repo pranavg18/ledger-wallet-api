@@ -22,6 +22,7 @@ transactions, concurrency, data integrity or the API's money-moving rules is lin
 
 ## Correctness under load
 
+- [[sqlite-type-affinity]]: SQLite storage classes and schema testing
 - [[postgresql-concurrency-control]]: row locks, lock ordering, deadlocks (FR-3)
 - [[postgresql-advisory-locks]]: the non-blocking idempotency key lock (FR-2.5)
 - [[postgresql-savepoints]]: stored business errors and rollback boundaries (FR-2.6)

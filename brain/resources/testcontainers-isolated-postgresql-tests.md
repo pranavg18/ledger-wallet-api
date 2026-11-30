@@ -16,9 +16,8 @@ on a shared development database.
 ## Key ideas
 
 - The PostgreSQL module lets Java tests start a specified image with `PostgreSQLContainer`.
-- Testcontainers can also start PostgreSQL from a `jdbc:tc:postgresql:` URL. The project uses a
-  typed `PostgreSQLContainer` with `@ServiceConnection` instead. Spring Boot uses the container’s
-  connection details when configuring the test data source.
+- A typed `PostgreSQLContainer` supplies the JDBC URL. The shared test configuration registers
+  the URL and separate Flyway and application credentials with Spring's `DynamicPropertyRegistrar`.
 - The container module and the PostgreSQL JDBC driver are separate dependencies. The application
   still connects through its normal JDBC driver.
 
@@ -35,9 +34,9 @@ on a shared development database.
 - Keep `TestcontainersConfiguration` as the shared test setup and use `postgres:17-alpine`, matching
   the major version in the SRS. Run Flyway migrations against the test container before exercising
   persistence (NFR-DB-3).
-- The default container login is a superuser. For T2.3, use a separate non-owner, non-superuser
-  runtime role to verify the application's permissions and append-only enforcement under FR-4.1. See
-  [[flyway-migrations-append-only-triggers]].
+- The shared Compose role script gives Flyway `ledger_owner` and the app `ledger_app`.
+  Running app queries as the non-owner, non-superuser role exercises append-only enforcement
+  under FR-4.1. See [[flyway-migrations-append-only-triggers]].
 - Run integration tests via `./mvnw verify` in CI on each push (TQ-5). Design fixtures so tests
   remain independent when they share a container within a suite.
 - Use separate real database transactions for concurrency and rollback tests so a test-wide

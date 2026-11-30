@@ -32,7 +32,9 @@ class ReversalEndpointIT extends E2eTestBase {
   @Autowired StoredResponseRenderer renderer;
   @Autowired JsonMapper jsonMapper;
 
-  /** Verifies the same transaction ID is logged for creation and replay (NFR-OBS-2). */
+  /**
+   * Verifies replay returns the original response bytes (FR-2.3) and logs the same ID (NFR-OBS-2).
+   */
   @Test
   void reversesEntriesAndKeepsTheOriginalReadable(CapturedOutput output) {
     UUID wallet = wallet("INR", 1_000);
