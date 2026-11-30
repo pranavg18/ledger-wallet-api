@@ -1,0 +1,15 @@
+meta {
+  name: List entries
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/api/v1/wallets/{{walletId}}/entries?limit=50
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}

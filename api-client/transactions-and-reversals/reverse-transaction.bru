@@ -1,0 +1,28 @@
+meta {
+  name: Reverse transaction
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/v1/transactions/{{transactionId}}/reversals
+  body: json
+  auth: none
+}
+
+headers {
+  X-Admin-Token: {{adminToken}}
+  Idempotency-Key: {{$randomUUID}}
+}
+
+body:json {
+  {
+    "reason": "Correcting the original operation"
+  }
+}
+
+assert {
+  res.status: eq 201
+  res.body.type: eq REVERSAL
+  res.body.reversesTransactionId: eq {{transactionId}}
+}

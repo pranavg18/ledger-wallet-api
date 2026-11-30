@@ -14,7 +14,6 @@ import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.Statement;
 import java.sql.Timestamp;
-import java.sql.Types;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -88,7 +87,7 @@ abstract class ReconciliationPerformanceSupport {
             url, TestcontainersConfiguration.APP_ROLE, TestcontainersConfiguration.APP_ROLE)) {
       c.setAutoCommit(false);
       Timestamp now = Timestamp.from(START);
-      UUID system = UUID.randomUUID();
+      UUID system = startupSystemAccount(c);
       List<UUID> users = new ArrayList<>();
       for (int i = 0; i < userWallets; i++) {
         users.add(UUID.randomUUID());
@@ -180,7 +179,10 @@ abstract class ReconciliationPerformanceSupport {
     entry.addBatch();
   }
 
-  /** Wallets go in before the entries, which reference them, with their final balances. */
+  /**
+   * User wallets go in before the entries, which reference them, with their final balances; the
+   * startup system account gets its final balance.
+   */
   private static void insertWallets(
       Connection c, UUID system, List<UUID> users, Map<UUID, Long> balances, Timestamp now)
       throws Exception {
@@ -188,11 +190,6 @@ abstract class ReconciliationPerformanceSupport {
         c.prepareStatement(
             "INSERT INTO wallets (id, user_id, currency, balance_minor, created_at)"
                 + " VALUES (?, ?, 'INR', ?, ?)")) {
-      insert.setObject(1, system);
-      insert.setNull(2, Types.OTHER);
-      insert.setLong(3, balances.getOrDefault(system, 0L));
-      insert.setTimestamp(4, now);
-      insert.addBatch();
       for (UUID user : users) {
         insert.setObject(1, user);
         insert.setObject(2, user);
@@ -201,6 +198,28 @@ abstract class ReconciliationPerformanceSupport {
         insert.addBatch();
       }
       insert.executeBatch();
+    }
+    try (PreparedStatement update =
+        c.prepareStatement("UPDATE wallets SET balance_minor = ? WHERE id = ?")) {
+      update.setLong(1, balances.getOrDefault(system, 0L));
+      update.setObject(2, system);
+      update.executeUpdate();
+    }
+  }
+
+  /**
+   * The INR system funding account {@code SystemAccountInitializer} created at startup (FR-1.7).
+   */
+  private static UUID startupSystemAccount(Connection c) throws Exception {
+    try (PreparedStatement select =
+            c.prepareStatement(
+                "SELECT id FROM wallets WHERE user_id IS NULL AND currency = 'INR'");
+        java.sql.ResultSet rs = select.executeQuery()) {
+      if (!rs.next()) {
+        throw new IllegalStateException(
+            "no INR system account; SystemAccountInitializer should have created it (FR-1.7)");
+      }
+      return rs.getObject(1, UUID.class);
     }
   }
 }

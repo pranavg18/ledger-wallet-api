@@ -2,6 +2,7 @@
 
 This is the planned live sequence for T4.1. Record the commit and observed results after a run
 against the implemented API. The expected results below are rehearsal checks.
+Tanuj's [quality and release outline](stage-4-quality-knowledge-share.md) covers the T4.4 knowledge share.
 
 ## Before the demo
 
@@ -82,6 +83,27 @@ against [main at 46a5902](https://github.com/pranavg18/ledger-wallet-api/commit/
 with the `local-alt-port` environment and `baseUrl` set to `http://localhost:18099`.
 The request passed both assertions. It returned HTTP 200 with status UP.
 The API stopped and the disposable Compose database was removed after the check.
+
+## Integrated local rehearsal
+
+On 30 November 2026, Windows Git Bash ran `local-check` on the assembled transfer and
+reversal stack at local commit `45f80ba`. Build took 6 s, verification 128 s, and startup
+12 s. Health returned UP on port 18105, and the skill stopped its API listener.
+
+A second run used Bruno CLI 4.4.0 for health, deposit and replay, and the three reconciliation
+requests. A local HTTP harness drove the parallel clients and checked the intermediate balances.
+The database was disposable and was removed after the run.
+
+| Check | Result |
+| --- | --- |
+| Deposit and replay | Two HTTP 201 responses for one deposit. The source held 10,000 paise, the destination held zero, and the transaction showed two entries with one system-account leg. |
+| Transfer and replay | The two HTTP 201 bodies were byte-identical. Balances were 9,000 and 1,000 paise. |
+| Concurrent transfers | One HTTP 201 and one HTTP 422 `INSUFFICIENT_FUNDS`. Balances were 3,000 and 7,000 paise. |
+| Reversal | Mirrored entries in HTTP 201. A new reversal attempt returned 409 `ALREADY_REVERSED`. Balances were 4,000 and 6,000 paise. |
+| Reconciliation | Bruno passed the 200, 401 and 406 cases. The authenticated report was BALANCED with four transactions, eight entries and no discrepancies. |
+
+The rehearsal used unmerged transfer and reversal branches. Repeat it and record the final
+release-candidate SHA during the live walkthrough.
 
 ## Rehearsal record
 

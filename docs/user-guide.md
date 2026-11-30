@@ -37,6 +37,7 @@ its data).
 | `PORT` | `8080` | HTTP port |
 | `DB_URL` / `DB_USERNAME` / `DB_PASSWORD` | local compose values (`ledger_app`) | Database connection the API runs as (when not using compose) |
 | `DB_OWNER_USERNAME` / `DB_OWNER_PASSWORD` | `ledger_owner` | Role Flyway migrates as at startup; it owns the tables (ADR-0008 §2) |
+| `LEDGER_SUPPORTED_CURRENCIES` | `INR,USD,EUR` | ISO 4217 codes wallets may use; each gets a system funding account at startup (FR-1.2, FR-1.7) |
 | `ADMIN_TOKEN` | _none_ | Required for reversals and `/api/v1/admin/*` (from Stage 3) |
 | `LEDGER_HMAC_KEY` | fixed dev-only key for local runs and tests | Secret key for the ledger hash chain. Any other environment must set its own, or the API refuses to start. Keep it the same for the life of a database: the first start records a check value, and a different key on that database stops startup (FR-4.6, NFR-PORT-1; from Stage 3) |
 
@@ -93,7 +94,23 @@ curl -s -X POST localhost:8080/api/v1/users -H 'Content-Type: application/json' 
   -d '{"name":"Asha","email":"asha@example.test"}'
 curl -s -X POST 'http://localhost:8080/api/v1/users/<userId>/wallets' -H 'Content-Type: application/json' \
   -d '{"currency":"INR"}'
+
+# Read the wallet and its balance, then its entries, newest first
+curl -s localhost:8080/api/v1/wallets/<walletId>
+curl -s 'localhost:8080/api/v1/wallets/<walletId>/entries?limit=50'
 ```
+
+- **Users.** The email is trimmed, and must have exactly one `@`, text on each side, no spaces
+  and at most 254 characters. Emails are unique ignoring case: `Asha@x.com` after `asha@x.com`
+  gives 409 `EMAIL_ALREADY_EXISTS`.
+- **Wallets.** One per user per currency (409 `WALLET_ALREADY_EXISTS`), in a supported currency
+  (`INR`, `USD`, `EUR` by default; anything else is 400). A new wallet's `balanceMinor` is 0, and
+  only deposits, transfers and reversals change it. An unknown user is 404 `USER_NOT_FOUND`.
+- **Entries.** `limit` is 1 to 200 (default 50). When more entries remain, the response has a
+  `nextCursor`; pass it back as `cursor` for the next page. It is `null` on the last page. Treat
+  the cursor as opaque.
+- **System accounts.** Each currency's funding account is internal: its ID returns 404
+  `WALLET_NOT_FOUND`, but its entries appear in transaction responses with `systemAccount: true`.
 
 ### Deposits
 
@@ -105,6 +122,16 @@ DEPOSIT_KEY=$(uuidgen)
 curl -s -X POST localhost:8080/api/v1/deposits -H 'Content-Type: application/json' \
   -H "Idempotency-Key: $DEPOSIT_KEY" -d '{"walletId":"<walletId>","amountMinor":10000,"currency":"INR"}'
 ```
+
+- **201** returns the transaction with both entries: the wallet's credit, and the funding account's
+  debit marked `systemAccount: true`. An optional `description` of up to 255 characters is kept.
+- **Retrying** with the same key and body returns the first response again, with
+  `Idempotent-Replayed: true`, and moves no money. The same key with a different body is 422
+  `IDEMPOTENCY_KEY_REUSED`.
+- **Errors**, in the order they are checked: 400 `VALIDATION_FAILED` for a bad amount (1 to 10¹²
+  minor units) or a currency that isn't an ISO 4217 code; 404 `WALLET_NOT_FOUND` for an unknown
+  wallet or a funding account; 422 `CURRENCY_MISMATCH` for a currency other than the wallet's. The
+  404 and 422 are stored with the key, so a retry gets the same answer.
 
 ### Transfers
 
@@ -122,6 +149,24 @@ curl -s -X POST localhost:8080/api/v1/transfers -H 'Content-Type: application/js
 
 Read the original transaction and its entries by ID. An admin can correct it by posting a
 reversal with a reason, an admin token and a dedicated idempotency key (FR-4.2, FR-4.7).
+
+```bash
+curl -s localhost:8080/api/v1/transactions/<transactionId>
+
+# Reverse it once; set ADMIN_TOKEN in the local environment
+REVERSAL_KEY=$(uuidgen)
+curl -s -X POST localhost:8080/api/v1/transactions/<transactionId>/reversals \
+  -H "X-Admin-Token: $ADMIN_TOKEN" -H "Idempotency-Key: $REVERSAL_KEY" \
+  -H 'Content-Type: application/json' -d '{"reason":"Correcting the original operation"}'
+```
+
+The response lists every entry with its signed `amountMinor`. The system funding account's side
+of a deposit is marked `systemAccount: true`; its wallet ID returns 404 on the wallet endpoints.
+An unknown transaction ID is 404 `TRANSACTION_NOT_FOUND`.
+The reversal is a new immutable transaction with each original entry's sign flipped. A second
+reversal returns 409 `ALREADY_REVERSED`; reversing a reversal returns 422
+`CANNOT_REVERSE_REVERSAL`. If the original recipient has already spent the funds, the reversal
+returns 422 `INSUFFICIENT_FUNDS`. The original transaction remains readable.
 
 ### Reconciliation
 
