@@ -1,18 +1,14 @@
 package com.ledgerwallet.api;
 
 import com.ledgerwallet.e2e.E2eTestBase;
-import jakarta.servlet.http.HttpServletRequest;
 import java.util.Map;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.context.annotation.Bean;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.client.RestTestClient;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RestController;
 
-/** FR-2.2: the key interceptor protects each money-moving HTTP route before its handler runs. */
+/** FR-2.2: the key interceptor protects every money-moving HTTP route. */
 @TestPropertySource(properties = "ledger.admin-token=" + IdempotencyKeyInterceptorIT.ADMIN_TOKEN)
 class IdempotencyKeyInterceptorIT extends E2eTestBase {
 
@@ -23,7 +19,7 @@ class IdempotencyKeyInterceptorIT extends E2eTestBase {
       "/api/v1/transactions/00000000-0000-0000-0000-000000000001/reversals";
   private static final String KEY = "valid-test-key";
 
-  /** FR-2.2: absent keys are rejected on deposit and transfer routes before a handler runs. */
+  /** FR-2.2: absent keys are rejected on deposit and transfer routes before body validation. */
   @Test
   void rejectsMissingKeysOnDepositAndTransferRoutes() {
     assertMissingKey(http.post().uri(DEPOSIT).contentType(MediaType.APPLICATION_JSON).exchange());
@@ -41,11 +37,63 @@ class IdempotencyKeyInterceptorIT extends E2eTestBase {
             .exchange());
   }
 
-  /** FR-2.2: a validated key reaches every money-moving handler as one request attribute. */
+  /** FR-2.2, FR-2.3: a valid key reaches the real deposit route and replays the stored response. */
   @Test
   void passesAValidKeyToEveryMoneyMovingRoute() {
-    assertValidKey(
-        http.post().uri(DEPOSIT).header(IdempotencyKeyInterceptor.HEADER, KEY).exchange());
+    UUID userId =
+        http.post()
+            .uri("/api/v1/users")
+            .contentType(MediaType.APPLICATION_JSON)
+            .body(Map.of("name", "Interceptor test", "email", UUID.randomUUID() + "@example.test"))
+            .exchange()
+            .expectStatus()
+            .isCreated()
+            .expectBody(UserResponse.class)
+            .returnResult()
+            .getResponseBody()
+            .id();
+    UUID walletId =
+        http.post()
+            .uri("/api/v1/users/{id}/wallets", userId)
+            .contentType(MediaType.APPLICATION_JSON)
+            .body(Map.of("currency", "INR"))
+            .exchange()
+            .expectStatus()
+            .isCreated()
+            .expectBody(WalletResponse.class)
+            .returnResult()
+            .getResponseBody()
+            .id();
+    Map<String, Object> deposit =
+        Map.of("walletId", walletId, "amountMinor", 100, "currency", "INR");
+
+    var first =
+        http.post()
+            .uri(DEPOSIT)
+            .header(IdempotencyKeyInterceptor.HEADER, KEY)
+            .contentType(MediaType.APPLICATION_JSON)
+            .body(deposit)
+            .exchange()
+            .expectStatus()
+            .isCreated()
+            .expectBody()
+            .returnResult();
+    var replay =
+        http.post()
+            .uri(DEPOSIT)
+            .header(IdempotencyKeyInterceptor.HEADER, KEY)
+            .contentType(MediaType.APPLICATION_JSON)
+            .body(deposit)
+            .exchange()
+            .expectStatus()
+            .isCreated()
+            .expectHeader()
+            .valueEquals("Idempotent-Replayed", "true")
+            .expectBody()
+            .returnResult();
+    org.assertj.core.api.Assertions.assertThat(replay.getResponseBodyContent())
+        .isEqualTo(first.getResponseBodyContent());
+
     assertValidationRunsAfterKey(
         http.post()
             .uri(TRANSFER)
@@ -53,11 +101,13 @@ class IdempotencyKeyInterceptorIT extends E2eTestBase {
             .contentType(MediaType.APPLICATION_JSON)
             .body(Map.of())
             .exchange());
-    assertValidKey(
+    assertValidationRunsAfterKey(
         http.post()
             .uri(REVERSAL)
             .header(AdminTokenFilter.HEADER, ADMIN_TOKEN)
             .header(IdempotencyKeyInterceptor.HEADER, KEY)
+            .contentType(MediaType.APPLICATION_JSON)
+            .body(Map.of())
             .exchange());
   }
 
@@ -72,17 +122,6 @@ class IdempotencyKeyInterceptorIT extends E2eTestBase {
         .isEqualTo("IDEMPOTENCY_KEY_MISSING");
   }
 
-  private static void assertValidKey(RestTestClient.ResponseSpec response) {
-    response
-        .expectStatus()
-        .isOk()
-        .expectHeader()
-        .contentTypeCompatibleWith(MediaType.APPLICATION_JSON)
-        .expectBody()
-        .jsonPath("$.key")
-        .isEqualTo(KEY);
-  }
-
   private static void assertValidationRunsAfterKey(RestTestClient.ResponseSpec response) {
     response
         .expectStatus()
@@ -90,37 +129,5 @@ class IdempotencyKeyInterceptorIT extends E2eTestBase {
         .expectBody()
         .jsonPath("$.code")
         .isEqualTo("VALIDATION_FAILED");
-  }
-
-  /** Registers probes on the deposit and reversal paths until the business endpoints land. */
-  @TestConfiguration(proxyBeanMethods = false)
-  static class TestEndpoints {
-
-    @Bean
-    IdempotencyProbeController idempotencyProbeController() {
-      return new IdempotencyProbeController();
-    }
-  }
-
-  /**
-   * Test-only endpoints ensure MVC registration is covered without standing in for business logic.
-   */
-  @RestController
-  static class IdempotencyProbeController {
-
-    @PostMapping(path = DEPOSIT, produces = MediaType.APPLICATION_JSON_VALUE)
-    Map<String, String> deposit(HttpServletRequest request) {
-      return response(request);
-    }
-
-    @PostMapping(path = REVERSAL, produces = MediaType.APPLICATION_JSON_VALUE)
-    Map<String, String> reversal(HttpServletRequest request) {
-      return response(request);
-    }
-
-    private static Map<String, String> response(HttpServletRequest request) {
-      return Map.of(
-          "key", (String) request.getAttribute(IdempotencyKeyInterceptor.REQUEST_ATTRIBUTE));
-    }
   }
 }

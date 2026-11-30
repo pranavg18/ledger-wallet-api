@@ -13,6 +13,7 @@ Obsidian. Rules for writing notes: `_schema.md`. Every skill run is recorded in 
 ## Now
 
 - Stage 2 (design): tasks T2.1 to T2.17 in `IMPLEMENTATION_PLAN.md`
+- Current Stage 3 work: [[ai-session-2026-11-29-rudra-t3-8-t3-9]]
 - Stage 1 is released (`v0.1.0`) and archived: [[stage-1-requirements]], [[stage-1-review]]
 
 ## Areas
