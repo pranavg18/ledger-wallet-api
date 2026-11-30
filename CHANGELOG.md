@@ -11,6 +11,8 @@ Each stage submission is tagged (`v0.1.0` = Stage 1, `v0.2.0` = Stage 2, `v0.3.0
 - T2.16 idempotency contract now stores only explicitly selected domain errors, rendered through the API boundary, and documents its transaction and savepoint requirements (FR-2.6).
 - T3.2 now wires the API `StoredResponseRenderer` to the shared RFC 9457 problem writer for stored domain rejections (FR-2.6).
 - T3.2 rejects advisory-lock calls outside an active transaction and uses the repository-standard `JdbcClient` and UTC timestamp mapping (FR-2.5).
+- Reconciliation's `checkedAt` and the time stored with the FR-4.6 key check now come from the
+  shared `Clock` bean instead of the system time, so tests can fix them (C-4, FR-4.6, FR-5).
 
 ### Added
 - T3.8 transfers: idempotent `POST /api/v1/transfers` with FR-2.9 rejection order, transaction-view
