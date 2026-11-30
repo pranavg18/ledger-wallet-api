@@ -168,7 +168,7 @@ release candidate.
 
 | Evidence | Source | Remaining work |
 |---|---|---|
-| Stage 3 skill evaluations | [Skill results in the test plan](../../docs/testing.md#4-skill-evaluations-tq-7) | `brain-refine` is recorded. `brain-ingest` passed all three cases in [#155](https://github.com/pranavg18/ledger-wallet-api/pull/155). Both `brain-query` prompts passed at `544bff9` in [#158](https://github.com/pranavg18/ledger-wallet-api/pull/158). Collect the live `simulate-transfer` evidence in [#61](https://github.com/pranavg18/ledger-wallet-api/issues/61). |
+| Stage 3 skill evaluations | [Skill results in the test plan](../../docs/testing.md#4-skill-evaluations-tq-7) | `brain-refine` is recorded. [`brain-ingest`](../../docs/testing.md#brain-ingest-evaluations-for-stages-2-and-3) passed all three cases. Both [`brain-query` prompts](../../docs/testing.md#brain-query-results-2026-12-01-stage-3) passed at `544bff9`. Collect the live `simulate-transfer` evidence in [#61](https://github.com/pranavg18/ledger-wallet-api/issues/61). |
 | Windows `local-check` | [Stage 3 evaluation](../../docs/testing.md#windows-local-check-evaluation-stage-3) · [Merged rehearsal #143](https://github.com/pranavg18/ledger-wallet-api/pull/143) | Build, verify, startup, health and listener shutdown passed on `45f80ba`. The Stage 4 live run uses the release candidate. |
 | Live `simulate-transfer` | [#61](https://github.com/pranavg18/ledger-wallet-api/issues/61) | Link Rudra's run against the implemented API. |
 | Transfer p95 | [#60](https://github.com/pranavg18/ledger-wallet-api/issues/60) | [#141](https://github.com/pranavg18/ledger-wallet-api/pull/141) records 69.56 ms p95 on main, below the 200 ms threshold. |
