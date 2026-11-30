@@ -37,6 +37,17 @@ class OpenApiDriftTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "expected status 401"):
             validate_problem_response(self.generated, "get", path, "401", {**error, "status": 403})
 
+    def test_live_problem_response_identifies_missing_generated_metadata(self):
+        path = "/api/v1/admin/reconciliation"
+        responses = self.generated["paths"][path]["get"]["responses"]
+        responses["401"] = {"description": "Unauthorized"}
+        with self.assertRaisesRegex(ValueError, "401 live problem response.*application/problem"):
+            validate_problem_response(self.generated, "get", path, "401", {})
+
+        del responses["401"]
+        with self.assertRaisesRegex(ValueError, "401 live problem response.*missing response"):
+            validate_problem_response(self.generated, "get", path, "401", {})
+
     def test_ignores_reference_names_documentation_and_order(self):
         transfer = self.generated["paths"]["/api/v1/transfers"]["post"]
         transfer["summary"] = "Generated documentation"
