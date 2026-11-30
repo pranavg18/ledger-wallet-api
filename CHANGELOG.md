@@ -7,6 +7,9 @@ Each stage submission is tagged (`v0.1.0` = Stage 1, `v0.2.0` = Stage 2, `v0.3.0
 ## [Unreleased]
 
 ### Changed
+- Bruno demo requests: `Transfer` keeps its key for the new `Replay transfer`, `Reverse transaction`
+  targets the saved transfer instead of the deposit, and new `Concurrent transfer` and
+  `Reverse transaction again` requests cover the FR-3 and FR-4.3 demo steps (T4.1).
 - `simulate-transfer` stops with exit code 2 and a clear message when the API is unreachable or
   unhealthy, instead of a `URLError` traceback, and reports a rejected reconciliation by its problem
   code (T3.16, TQ-8).
