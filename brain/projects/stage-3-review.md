@@ -49,8 +49,13 @@ Before release, check the tested fix for each Stage 3 entry.
   [combined verification checkout for #120](https://github.com/pranavg18/ledger-wallet-api/commit/0d1800dba508abf145ba697c5bcad20729c43ee8).
   The architecture gate landed in [#77](https://github.com/pranavg18/ledger-wallet-api/pull/77).
 
-Both issues labelled `bug` were closed and had a logged fix and regression
-reference at the 46a5902 checkpoint. Review any later defects before release.
+- [#137](https://github.com/pranavg18/ledger-wallet-api/issues/137) records D-3. The
+  combined stack failed the architecture gate because the transfer retry service
+  directly depended on JDBC. With [#138](https://github.com/pranavg18/ledger-wallet-api/pull/138)
+  applied, clean Maven verification and the architecture and retry tests passed.
+  The fix still needs review and integration into the transfer branch and then main.
+
+Verify the status of all three defect records before release.
 
 ## Evidence to collect
 
