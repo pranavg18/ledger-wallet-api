@@ -106,7 +106,9 @@ level for money movement; this flow depends on it, see step 3):
    neither ever creates a record.
 2. **Lock the key, without waiting:** `SELECT pg_try_advisory_xact_lock(:lockId)`, where `lockId`
    is the first 8 bytes of SHA-256 of the key, read as a signed `bigint`.
-   - `false`: return 409 `IDEMPOTENCY_REQUEST_IN_PROGRESS` and roll back. Nothing is stored.
+   - `false`: throw `DomainException(IDEMPOTENCY_REQUEST_IN_PROGRESS)` and roll back. The error is
+     rendered by the API exception handler; it is never an `IdempotencyService.Result` and nothing
+     is stored.
    - A collision between two different keys would only cause a spurious 409 that the client
      retries. Correctness never depends on the lock ID being unique (see step 3 and the primary
      key).
@@ -116,19 +118,21 @@ level for money movement; this flow depends on it, see step 3):
    could miss it.)
    - Found, same fingerprint: return the stored status, content type and body unchanged, with
      `Idempotent-Replayed: true` (FR-2.3).
-   - Found, different fingerprint: 422 `IDEMPOTENCY_KEY_REUSED`, nothing changed (FR-2.4).
+   - Found, different fingerprint: throw `DomainException(IDEMPOTENCY_KEY_REUSED)`, nothing
+     changed (FR-2.4). It is never an `IdempotencyService.Result` and nothing is stored.
 4. **Not found: run the action inside a savepoint.** The action takes the wallet locks (ADR-0006),
    runs the business checks and posts the ledger transaction.
    - The key lock is taken *before* the savepoint, so rolling back to the savepoint never releases
      it. This also puts the key lock before the wallet locks. Because it never waits, it can't
      join a deadlock, and an FR-2.5 test can keep the first request blocked on a wallet row lock
      while the second request gets 409.
-   - Business rejection (404, 409 or 422): roll back to the savepoint, which undoes any partial
-     writes and releases the wallet locks, then store the rejection. This also covers a database
-     constraint that maps to a business code, such as FR-4.3's `UNIQUE` on the reversed
-     transaction becoming 409 `ALREADY_REVERSED` (NFR-DB-2). In PostgreSQL an error aborts the
-     whole transaction, and only rolling back to the savepoint lets it continue to store the
-     record.
+   - A stored business rejection (`DomainException` with a code explicitly listed by
+     `IdempotencyService.isStored`): roll back to the savepoint, which undoes any partial writes and
+     releases the wallet locks, render through `StoredResponseRenderer`, then store that response.
+     This also covers a database constraint that maps to a business code, such as FR-4.3's `UNIQUE`
+     on the reversed transaction becoming 409 `ALREADY_REVERSED` (NFR-DB-2). In PostgreSQL an error
+     aborts the whole transaction, and only rolling back to the savepoint lets it continue to store
+     the record. Non-stored domain errors propagate and roll back the whole transaction.
    - Success: keep the writes and store the 201.
 5. **Store the record:** `INSERT INTO idempotency_keys (…)` with the exact response text that is
    then written to the client, and commit. The ledger writes, cached balances and record commit
@@ -136,7 +140,8 @@ level for money movement; this flow depends on it, see step 3):
 6. **Failures:** any 5xx rolls back the whole transaction, record included, so the client may retry
    with the same key.
    - Serialization failures and deadlocks (40001 / 40P01) are retried by ADR-0006's wrapper, which
-     sits **outside** this transaction. Each retry starts from step 2 and takes the key lock again.
+     sits **outside** the `REQUIRES_NEW`, READ COMMITTED transaction. Each retry starts from step 2
+     and takes the key lock again.
    - If the primary key is violated at step 5, which needs a race the lock should prevent, the
      transaction is rolled back and retried once, and then replays.
 
