@@ -7,6 +7,9 @@ Each stage submission is tagged (`v0.1.0` = Stage 1, `v0.2.0` = Stage 2, `v0.3.0
 ## [Unreleased]
 
 ### Changed
+- `simulate-transfer` stops with exit code 2 and a clear message when the API is unreachable or
+  unhealthy, instead of a `URLError` traceback, and reports a rejected reconciliation by its problem
+  code (T3.16, TQ-8).
 - OpenAPI 3.1 contract documents the error catalogue and the decisions for Stage 3 drift checks (T2.12).
 - T2.16 idempotency contract now stores only explicitly selected domain errors, rendered through the API boundary, and documents its transaction and savepoint requirements (FR-2.6).
 - T3.2 now wires the API `StoredResponseRenderer` to the shared RFC 9457 problem writer for stored domain rejections (FR-2.6).
@@ -15,6 +18,8 @@ Each stage submission is tagged (`v0.1.0` = Stage 1, `v0.2.0` = Stage 2, `v0.3.0
   shared `Clock` bean instead of the system time, so tests can fix them (C-4, FR-4.6, FR-5).
 
 ### Added
+- T3.16 `simulate-transfer` evaluated end to end against the real API: every check passes, and the
+  run is recorded in `docs/testing.md` (SK-5, TQ-7).
 - T3.8 transfers: idempotent `POST /api/v1/transfers` with FR-2.9 rejection order, transaction-view
   response rendering, SQLSTATE retry handling and endpoint coverage (FR-2.8, FR-2.9, FR-3.4).
 - T3.9 reversals: admin-protected, idempotent reversal requests with mirrored entries, eligibility
