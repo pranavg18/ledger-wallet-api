@@ -15,8 +15,9 @@ Each stage submission is tagged (`v0.1.0` = Stage 1, `v0.2.0` = Stage 2, `v0.3.0
 ### Added
 - Ledger integrity test (T3.14): a seeded random mix of deposits, transfers and reversals checked
   step by step against a reference model and a full reconciliation.
-- `GET /api/v1/transactions/{id}` with every entry and the `systemAccount` flag, and the deposit
-  service behind the upcoming `POST /api/v1/deposits` (T3.7, partial).
+- Deposits and transaction reads (T3.7): `POST /api/v1/deposits`, idempotent through the T3.2
+  service with byte-identical replays, and `GET /api/v1/transactions/{id}` with every entry and the
+  `systemAccount` flag. Both are in CI's OpenAPI drift check, with a Bruno deposit and replay.
 - Posting engine (T3.1): `DefaultLedgerPostingService` locks every wallet in one ordered statement,
   runs the FR-2.9 and FR-4.3/4.4 checks under the lock, chains each entry's HMAC and writes the
   transaction, entries and balances in the caller's transaction.
