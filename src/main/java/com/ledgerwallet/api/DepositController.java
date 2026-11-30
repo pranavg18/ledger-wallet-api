@@ -14,7 +14,6 @@ import static com.ledgerwallet.api.ProblemType.WALLET_NOT_FOUND;
 
 import com.ledgerwallet.service.DepositService;
 import com.ledgerwallet.service.IdempotencyService;
-import com.ledgerwallet.service.IdempotencyService.Response;
 import com.ledgerwallet.service.RetryOnConcurrencyFailure;
 import com.ledgerwallet.service.StoredResponseRenderer;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -22,10 +21,6 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
-import java.nio.charset.StandardCharsets;
-import java.util.UUID;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -113,19 +108,6 @@ public class DepositController {
                             body.currency(),
                             body.description(),
                             key))));
-    Response response = result.response();
-    if (response.status() == HttpStatus.CREATED.value()) {
-      // The stored 201 is a Transaction, so its id is the posted one, replay or not (NFR-OBS-2).
-      MoneyRequestLoggingFilter.setTransactionId(
-          request, UUID.fromString(jsonMapper.readTree(response.body()).get("id").asString()));
-    }
-    HttpHeaders headers = new HttpHeaders();
-    headers.setContentType(MediaType.parseMediaType(response.contentType()));
-    if (result.replayed()) {
-      headers.set("Idempotent-Replayed", "true");
-    }
-    return ResponseEntity.status(response.status())
-        .headers(headers)
-        .body(response.body().getBytes(StandardCharsets.UTF_8));
+    return MoneyMovementResponse.from(result, request, jsonMapper);
   }
 }
