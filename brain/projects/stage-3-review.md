@@ -147,8 +147,9 @@ Name an action the team can verify in the Stage 4 demo or review.
 - (Rudra) Before asking for review, list in the PR description each point already agreed in an ADR
   or a review thread, and where the change meets it. Check this in the Stage 4 review: no change
   request on my PRs is about something agreed earlier.
-- (Rudra) Run `simulate-transfer` against the real API on the release-candidate commit (T3.16) and
-  rehearse it before the T4.2 live run, recording the commit and result. Also add the missing unit
+- (Rudra) Rehearse the live `simulate-transfer` run (done for T3.16 in
+  [#161](https://github.com/pranavg18/ledger-wallet-api/pull/161)) on the release-candidate commit
+  before the T4.2 demo, recording the commit and result. Also add the missing unit
   test for a SQLSTATE that appears only on `getNextException()`
   (see the note in [#159](https://github.com/pranavg18/ledger-wallet-api/pull/159)). Check both in the Stage 4 review.
   [#61](https://github.com/pranavg18/ledger-wallet-api/issues/61)
@@ -201,7 +202,7 @@ release candidate.
 |---|---|---|
 | Stage 3 skill evaluations | [Skill results in the test plan](../../docs/testing.md#4-skill-evaluations-tq-7) | `brain-refine` is recorded. [`brain-ingest`](../../docs/testing.md#brain-ingest-evaluations-for-stages-2-and-3) passed all three cases. Both [`brain-query` prompts](../../docs/testing.md#brain-query-results-2026-12-01-stage-3) passed at `544bff9`. Collect the live `simulate-transfer` evidence in [#61](https://github.com/pranavg18/ledger-wallet-api/issues/61). |
 | Windows `local-check` | [Stage 3 evaluation](../../docs/testing.md#windows-local-check-evaluation-stage-3) · [Merged rehearsal #143](https://github.com/pranavg18/ledger-wallet-api/pull/143) | Build, verify, startup, health and listener shutdown passed on `45f80ba`. The Stage 4 live run uses the release candidate. |
-| Live `simulate-transfer` | [#61](https://github.com/pranavg18/ledger-wallet-api/issues/61) | Link Rudra's run against the implemented API. |
+| Live `simulate-transfer` | [#61](https://github.com/pranavg18/ledger-wallet-api/issues/61), [#161](https://github.com/pranavg18/ledger-wallet-api/pull/161), [the recorded runs](../../docs/testing.md#simulate-transfer-against-the-real-api-2026-12-01-t316) | Done. All 12 checks PASS against the real API on `main` at `ace5122`, twice on the same ledger; the missing-token, wrong-token and no-server cases behave as expected. Pranav re-ran it on a fresh database. |
 | Transfer p95 | [#60](https://github.com/pranavg18/ledger-wallet-api/issues/60) | [#141](https://github.com/pranavg18/ledger-wallet-api/pull/141) records 69.56 ms p95 on main, below the 200 ms threshold. |
 | Requirement coverage | [#63](https://github.com/pranavg18/ledger-wallet-api/issues/63) and [traceability matrix](../../docs/traceability.md) | Check that the implementation and test links point to the landed work. |
 | Stage 3 main checkpoint | [Passing CI on 1dbecd6](https://github.com/pranavg18/ledger-wallet-api/actions/runs/46352075850) · [CI results log](../../docs/testing.md#ci-results-log) | Record a separate release-candidate run when ready. |
