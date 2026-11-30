@@ -1,0 +1,41 @@
+meta {
+  name: Concurrent transfer
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/v1/transfers
+  body: json
+  auth: none
+}
+
+headers {
+  Idempotency-Key: {{$randomUUID}}
+}
+
+body:json {
+  {
+    "sourceWalletId": "{{sourceWalletId}}",
+    "destinationWalletId": "{{destinationWalletId}}",
+    "amountMinor": 6000,
+    "currency": "INR",
+    "description": "Concurrent transfer"
+  }
+}
+
+tests {
+  test("one of two racing transfers wins, the other is INSUFFICIENT_FUNDS (FR-3.1, FR-2.9)", function () {
+    expect([201, 422]).to.include(res.status);
+    if (res.status === 422) {
+      expect(res.body.code).to.equal("INSUFFICIENT_FUNDS");
+    }
+  });
+}
+
+docs {
+  Sends 6,000 paise with a fresh key on every send. Run it from two clients at the same moment,
+  for example two `bru run` processes started together: with 9,000 in the source, exactly one gets
+  201 and the other 422 `INSUFFICIENT_FUNDS`, leaving 3,000 and 7,000 (FR-3.1, SRS 4.3.2). One
+  Bruno runner sends requests one after another, so it can't make them race.
+}

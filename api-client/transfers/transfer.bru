@@ -11,7 +11,7 @@ post {
 }
 
 headers {
-  Idempotency-Key: {{$randomUUID}}
+  Idempotency-Key: {{transferKey}}
 }
 
 body:json {
@@ -24,8 +24,22 @@ body:json {
   }
 }
 
+script:pre-request {
+  // One key per transfer; "Replay transfer" reuses it (FR-2.2).
+  bru.setVar("transferKey", "transfer-" + Date.now());
+}
+
+script:post-response {
+  bru.setVar("transferId", res.body.id);
+}
+
 assert {
   res.status: eq 201
   res.body.type: eq TRANSFER
   res.body.entries.length: eq 2
+}
+
+docs {
+  Moves 1,000 paise from `sourceWalletId` to `destinationWalletId`, which "Create INR wallet" sets
+  (the newest wallet is the source). Saves the transfer's ID as `transferId` for the reversal.
 }
