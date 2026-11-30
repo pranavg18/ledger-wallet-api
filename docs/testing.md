@@ -320,6 +320,22 @@ from teammates' `brain-ingest` runs.
 |---|---|---|---|---|---|
 | 2026-11-30 | 3 | brain-refine | 1 | PASS | Moved all eight inbox notes to `resources/` with `git mv` and linked each from the ledger-domain or engineering-process MOC and the index. Linked nine project notes that no MOC reached (seven Stage 2 AI sessions, two Stage 3 AI sessions and the Stage 4 knowledge-share note). Checked the two codex notes' claims against their sources (all correct) and four notes' implications against the merged code. No duplicates, so the merge step wasn't exercised. Validator passed with 0 problems before and after (50 notes after merging main); one log line. Evaluator: apps05. |
 
+### `brain-ingest` evaluations for Stages 2 and 3
+
+Ran both evaluations on 2026-12-01 with the skill loaded explicitly in Codex, using disposable
+copies of the Stage 2 draft at `8c2254c` and Stage 3 main at `544bff9`. The new-source cases used
+different topics because the RFC 9457 note already exists in both snapshots. Evaluation notes and
+their index links stayed in the disposable copies. The vault validator passed after each case.
+
+| Stage | Case | Result | Evidence |
+|---|---|---|---|
+| 2 | Existing topic | PASS | Extended `postgresql-concurrency-control` using the [PostgreSQL 17 locking documentation](https://www.postgresql.org/docs/17/explicit-locking.html). The note count stayed at 45. |
+| 2 | New topic | PASS | [SQLite type affinity](https://www.sqlite.org/datatype3.html) produced one inbox note linked from the index and tagged with TQ-5. The validator checked 46 notes. |
+| 2 | Unavailable source | PASS | The retrieval tool could not access [IEEE Xplore full text](https://ieeexplore.ieee.org/document/1137968). The failure was logged and all 46 note contents stayed identical. |
+| 3 | Existing topic | PASS | Extended the same PostgreSQL concurrency note with the lock-and-recheck implications for FR-3. The note count stayed at 53. |
+| 3 | New topic | PASS | [RFC 9111](https://www.rfc-editor.org/rfc/rfc9111) produced one inbox note distinguishing HTTP caching from FR-2.3 ledger replay, with an index link. The validator checked 54 notes. |
+| 3 | Unavailable source | PASS | The same unavailable-source case was logged in the Stage 3 copy and all 54 note contents stayed identical. |
+
 ## 5. Defect log (TQ-8)
 
 Every significant defect gets an issue labelled `bug` and a regression test that fails before the
