@@ -30,7 +30,7 @@ This is an ongoing area: how the team builds, tests, documents and uses AI.
 ## Stages
 
 - Stage 2 release closeout is in progress: [review and release checklist PR #76](https://github.com/pranavg18/ledger-wallet-api/pull/76).
-- Stage 3 implementation is active; Rudra's next assigned task is T3.12.
+- Stage 3 implementation is active; Rudra's T3.12 work is documented in [[ai-session-2026-11-30-rudra-t3-12-concurrency-rollback]].
 - Stage 1 (archived): [[stage-1-requirements]] and [[stage-1-review]]
 
 ## AI sessions
@@ -39,6 +39,7 @@ This is an ongoing area: how the team builds, tests, documents and uses AI.
 - [[ai-session-2026-11-29-rudra-t3-2-idempotency]] (T3.2)
 - [[ai-session-2026-11-29-rudra-t3-8-t3-9]] (T3.8/T3.9)
 - [[ai-session-2026-11-30-rudra-notes-audit]] (pre-T3.12 notes audit)
+- [[ai-session-2026-11-30-rudra-t3-12-concurrency-rollback]] (T3.12)
 
 Archived with Stage 1:
 
