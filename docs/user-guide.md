@@ -70,6 +70,12 @@ INR): `10000` = ₹100.00.
 - Input validation (400), authentication (401), and rolled-back server failures (5xx) do
   not leave a stored response. Correct the input or credentials, or wait for recovery, then
   retry the intended operation with the same key within the retry window (FR-2.6).
+  If the error is `IDEMPOTENCY_KEY_MISSING` or `IDEMPOTENCY_KEY_INVALID`, supply a
+  valid key.
+- Business rejections (404, 409, or 422) are stored and replayed. For example, if a
+  transfer returns 422 `INSUFFICIENT_FUNDS`, fund the wallet and submit the transfer
+  as a new operation with a fresh key. Reusing the original key returns the stored
+  422 (FR-2.6).
 - Do not retry an operation more than 24 hours after first sending it. Once its record is purged,
   the same key can move money again. If the outcome is uncertain, check the ledger before
   deciding whether to initiate a new operation.
