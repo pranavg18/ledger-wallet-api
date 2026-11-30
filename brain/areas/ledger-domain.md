@@ -23,6 +23,7 @@ transactions, concurrency, data integrity or the API's money-moving rules is lin
 ## Correctness under load
 
 - [[postgresql-concurrency-control]]: row locks, lock ordering, deadlocks (FR-3)
+- [[sqlstate-retry-classification]]: retry only 40001/40P01, read from the SQLSTATE (FR-3.4)
 - [[postgresql-advisory-locks]]: the non-blocking idempotency key lock (FR-2.5)
 - [[postgresql-savepoints]]: stored business errors and rollback boundaries (FR-2.6)
 - [[spring-transaction-management]]: transaction boundaries and rollback (TQ-2)
