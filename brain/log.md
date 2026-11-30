@@ -63,3 +63,4 @@ Format: `- YYYY-MM-DD | skill/activity | who (driver) | what changed`
 - 2026-11-30 | brain-ingest | claude-code (apps05) | Added [[keyset-pagination-opaque-cursors]] from the PostgreSQL 17 LIMIT and OFFSET docs and RFC 4648 (base64url, padding)
 - 2026-11-30 | brain-ingest | claude-code (apps05) | Added [[explain-plans-in-integration-tests]] from the PostgreSQL 17 EXPLAIN, Using EXPLAIN, planner-configuration and SET docs
 - 2026-11-30 | ai-session | claude-code (Aprajita Agarwal) | [[ai-session-2026-11-30-aprajita-stage-3-ledger]]
+- 2026-12-01 | brain-ingest | TanujShah18 (Codex) | Stage 2 and Stage 3 evaluations passed in disposable copies. Each tested extending an existing note, adding and linking one new note, and logging an unavailable source without creating a note. Results are in [the test plan](../docs/testing.md#brain-ingest-evaluations-for-stages-2-and-3).
