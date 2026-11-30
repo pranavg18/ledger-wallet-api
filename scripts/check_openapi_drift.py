@@ -191,6 +191,19 @@ def check_local_references(value):
             check_local_references(child)
 
 
+def validate_problem_response(document, method, path, status, body):
+    operation = dereference(document, document["paths"][path])[method.lower()]
+    response = dereference(document, operation["responses"][status])
+    media = response["content"]["application/problem+json"]
+    label = f"{method.upper()} {path} {status} live problem response"
+    validator = Draft202012Validator(schema(document, media["schema"]))
+    errors = [error.message for error in validator.iter_errors(body)]
+    if errors:
+        raise ValueError(f"{label}: " + ", ".join(errors))
+    if body["status"] != int(status):
+        raise ValueError(f"{label}: expected status {status}, got {body['status']}")
+
+
 def validate_problem_examples(document):
     for path, item in document["paths"].items():
         for method, operation_item in dereference(document, item).items():
@@ -239,11 +252,21 @@ def main():
         metavar='"METHOD /path"',
         help="check one published operation for local diagnosis; repeat to select several",
     )
+    parser.add_argument(
+        "--problem-response",
+        nargs=4,
+        metavar=("METHOD", "PATH", "STATUS", "BODY_JSON"),
+        help="validate an HTTP problem response body against the generated operation schema",
+    )
     args = parser.parse_args()
     try:
-        changes = compare(
-            load_contract(args.expected), load_contract(args.generated), operations=args.operation
-        )
+        expected = load_contract(args.expected)
+        generated = load_contract(args.generated)
+        if args.problem_response:
+            method, path, status, capture = args.problem_response
+            body = json.loads(Path(capture).read_text(encoding="utf-8"))
+            validate_problem_response(generated, method, path, status, body)
+        changes = compare(expected, generated, operations=args.operation)
     except (OSError, ValueError, KeyError, TypeError, yaml.YAMLError) as error:
         print(f"Cannot compare OpenAPI documents: {error}", file=sys.stderr)
         return 2

@@ -45,7 +45,8 @@ jobs:
           python -m pip install -r scripts/requirements.txt
           python scripts/check_openapi_drift.py docs/openapi.yaml target/generated-openapi.json \
             --operation "GET /actuator/health" \
-            --operation "GET /api/v1/admin/reconciliation"
+            --operation "GET /api/v1/admin/reconciliation" \
+            --problem-response GET /api/v1/admin/reconciliation 401 target/reconciliation-401.json
 
       - name: Upload test reports
         if: always()
@@ -57,6 +58,7 @@ jobs:
             target/failsafe-reports/
             target/site/jacoco/
             target/generated-openapi.json
+            target/reconciliation-401.json
           if-no-files-found: ignore
 
   secret-scan:

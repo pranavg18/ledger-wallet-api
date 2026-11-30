@@ -10,13 +10,32 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from check_openapi_drift import compare, load_contract  # noqa: E402
+from check_openapi_drift import compare, load_contract, validate_problem_response  # noqa: E402
 
 
 class OpenApiDriftTest(unittest.TestCase):
     def setUp(self):
         self.expected = load_contract(ROOT / "docs" / "openapi.yaml")
         self.generated = deepcopy(self.expected)
+
+    def test_live_problem_response_must_match_the_operation_schema_and_status(self):
+        path = "/api/v1/admin/reconciliation"
+        error = {
+            "type": "/problems/admin-token-invalid",
+            "title": "Invalid admin token",
+            "status": 401,
+            "detail": "A valid admin token is required.",
+            "code": "ADMIN_TOKEN_INVALID",
+        }
+        validate_problem_response(self.generated, "get", path, "401", error)
+
+        with self.assertRaisesRegex(ValueError, "401 live problem response.*code"):
+            validate_problem_response(
+                self.generated, "get", path, "401", {k: v for k, v in error.items() if k != "code"}
+            )
+
+        with self.assertRaisesRegex(ValueError, "expected status 401"):
+            validate_problem_response(self.generated, "get", path, "401", {**error, "status": 403})
 
     def test_ignores_reference_names_documentation_and_order(self):
         transfer = self.generated["paths"]["/api/v1/transfers"]["post"]

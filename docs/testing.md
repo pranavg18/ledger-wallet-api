@@ -124,6 +124,10 @@ python scripts/check_openapi_drift.py docs/openapi.yaml target/generated-openapi
   --operation "GET /actuator/health" --operation "GET /api/v1/admin/reconciliation"
 ```
 
+The same CI step validates the body of a real unauthorized reconciliation response against
+the generated schema for HTTP 401. Maven captures the body as `target/reconciliation-401.json`
+after checking the status, media type, challenge header and error code.
+
 Remove the two operation filters in [#118](https://github.com/pranavg18/ledger-wallet-api/issues/118) once all public operations are available so CI checks the full contract.
 
 ### CI results log
