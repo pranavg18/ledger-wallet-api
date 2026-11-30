@@ -16,18 +16,57 @@ Add results as implementation PRs merge and the team runs against the real API.
 
 Add one observation per teammate with a PR, test, or evaluation that supports it.
 
+- (Pranav) Writing the NFR-PERF-2 test before tuning anything. It failed on the first design: one
+  hash-chain query per wallet took a median 19.6 s for 100,000 entries over 50,001 wallets, against
+  a 5 s budget. Timing each phase showed the cost was 50,001 round trips, not the SQL. One streamed
+  query brought it to 586 ms, and both shapes, few long chains and many short ones, now run on
+  every build. [PR #100](https://github.com/pranavg18/ledger-wallet-api/pull/100),
+  [results](../../docs/testing.md#reconciliation-performance-nfr-perf-2),
+  [[jdbc-fetch-size-streaming]]
+- (Pranav) Breaking the code on purpose to check that each important test can fail, and merging a
+  branch with current `main` locally before approving it. Swapping REPEATABLE READ for READ
+  COMMITTED fails the snapshot tests, and skipping the startup check fails `HmacKeyCheckIT`. The
+  local merges found what a branch's own CI couldn't see: the #117 and #101 conflict in
+  `ReconciliationServiceIT`, and that Aprajita's draft
+  [#102](https://github.com/pranavg18/ledger-wallet-api/pull/102) passes with the startup key
+  check now on `main`.
+
 ## What did not work
 
 Capture defects or workflow problems and link any follow-up issue.
+
+- (Pranav) Tanuj found both of the defects logged against my code:
+  - **D-1** ([#105](https://github.com/pranavg18/ledger-wallet-api/issues/105)), found in review:
+    my first key check refused the right key when a second instance started at the same moment.
+    It was fixed in [#99](https://github.com/pranavg18/ledger-wallet-api/pull/99), with
+    `HmacKeyCheckStartupRaceIT`, before #99 merged.
+  - **D-2** ([#116](https://github.com/pranavg18/ledger-wallet-api/issues/116)), which reached
+    `main`: my layering fix for [#115](https://github.com/pranavg18/ledger-wallet-api/pull/115)
+    reached GitHub only after #115 had merged, so `main` briefly had `api` depending on
+    `repository`. Tanuj fixed it in [#117](https://github.com/pranavg18/ledger-wallet-api/pull/117).
+- (Pranav) Three of my PRs went further than they should have, and each cost a review round:
+  - [#128](https://github.com/pranavg18/ledger-wallet-api/pull/128)'s test used whatever
+    `LEDGER_HMAC_KEY` the developer had exported;
+  - [#129](https://github.com/pranavg18/ledger-wallet-api/pull/129)'s user guide had a walkthrough
+    that edited the ledger;
+  - [#133](https://github.com/pranavg18/ledger-wallet-api/pull/133)'s ADR text claimed more about
+    what gitleaks would catch than one scratch-file check showed.
 
 ## What we will change next stage
 
 Name an action the team can verify in the Stage 4 demo or review.
 
+- (Pranav) Push every fix before asking for approval, and run new gates such as `ArchitectureTest`
+  locally first. Check this in the Stage 4 review: no defect of mine comes from a fix that arrived
+  after its PR merged.
+- (Pranav) Keep demos read-only and claims to what was observed. My Stage 4 demo segment changes no
+  data. It runs the three Bruno reconciliation requests, then shows the recorded result of the
+  isolated tamper test ([#134](https://github.com/pranavg18/ledger-wallet-api/pull/134)).
+
 ## Team input
 
 - [ ] Aprajita adds her review bullets.
-- [ ] Pranav adds his review bullets.
+- [x] Pranav adds his review bullets.
 - [ ] Rudra adds his review bullets.
 - [ ] Tanuj adds his review bullets.
 
