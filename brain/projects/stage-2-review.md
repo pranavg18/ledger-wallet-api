@@ -133,18 +133,17 @@ Link the final Stage 2 results from [the test plan](../../docs/testing.md#4-skil
   [#66](https://github.com/pranavg18/ledger-wallet-api/pull/66).
 
 The draft [changelog](../../CHANGELOG.md#020) groups the Stage 2 entries under v0.2.0.
-Add any remaining Stage 2 entries and the release date after the interface freeze and
-laptop evaluation are complete, then record the release-candidate CI run.
+The interface freeze is complete. Add any remaining Stage 2 entries and the release date
+after the laptop evaluation, then record the release-candidate CI run.
 
 ## Release checks
 
-- [ ] Merge the remaining Stage 2 work and finish the shared
-  [interface freeze (#41)](https://github.com/pranavg18/ledger-wallet-api/issues/41).
+- [x] Finish the shared [interface freeze (#41)](https://github.com/pranavg18/ledger-wallet-api/issues/41).
   Tanuj's E2E fixture is merged in [#72](https://github.com/pranavg18/ledger-wallet-api/pull/72).
   Rudra's idempotency contract merged in [#104](https://github.com/pranavg18/ledger-wallet-api/pull/104),
   and his design notes merged in [#80](https://github.com/pranavg18/ledger-wallet-api/pull/80).
   Pranav's interfaces merged in [#88](https://github.com/pranavg18/ledger-wallet-api/pull/88).
-  Aprajita's [#98](https://github.com/pranavg18/ledger-wallet-api/pull/98) is still open.
+  Aprajita's provider and posting interfaces merged in [#98](https://github.com/pranavg18/ledger-wallet-api/pull/98).
 - [ ] Verify the Stage 2 research contributions and record the Stage 2 skill evaluations.
 - [x] Collect all four team review contributions.
 - [ ] Link the completed evaluation results above.
