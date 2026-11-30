@@ -13,7 +13,8 @@ Each stage submission is tagged (`v0.1.0` = Stage 1, `v0.2.0` = Stage 2, `v0.3.0
 ### Added
 - Users and wallets (T3.6): create a user and a wallet, read a wallet's cached balance, page its
   entries with an opaque cursor, and system funding accounts created at startup and hidden from
-  the API. JDBC implementations of the user, wallet and ledger repositories.
+  the API. JDBC implementations of the user, wallet and ledger repositories. A query-plan test
+  shows the balance read is one index lookup on `wallets` that never reads the ledger (NFR-PERF-3).
 - CI's OpenAPI drift check now covers the four user and wallet operations. Their generated
   description lists each operation's problem responses (`@ProblemResponses`) and the DTO schema
   rules, matching `docs/openapi.yaml` (NFR-DOC-1).

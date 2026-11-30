@@ -27,6 +27,9 @@ public class JdbcWalletRepository implements WalletRepository {
 
   private static final String COLUMNS = "id, user_id, currency, balance_minor, created_at";
 
+  /** The balance read (FR-1.4): one row of {@code wallets} by primary key (NFR-PERF-3). */
+  static final String FIND_BY_ID = "SELECT " + COLUMNS + " FROM wallets WHERE id = :id";
+
   private final JdbcClient jdbc;
 
   public JdbcWalletRepository(JdbcClient jdbc) {
@@ -77,10 +80,7 @@ public class JdbcWalletRepository implements WalletRepository {
 
   @Override
   public Optional<Wallet> findById(UUID id) {
-    return jdbc.sql("SELECT " + COLUMNS + " FROM wallets WHERE id = :id")
-        .param("id", id)
-        .query((rs, row) -> wallet(rs))
-        .optional();
+    return jdbc.sql(FIND_BY_ID).param("id", id).query((rs, row) -> wallet(rs)).optional();
   }
 
   @Override
