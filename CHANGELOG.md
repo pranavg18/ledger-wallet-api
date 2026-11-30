@@ -21,6 +21,9 @@ Each stage submission is tagged (`v0.1.0` = Stage 1, `v0.2.0` = Stage 2, `v0.3.0
 - Users and wallets (T3.6): create a user and a wallet, read a wallet's cached balance, page its
   entries with an opaque cursor, and system funding accounts created at startup and hidden from
   the API. JDBC implementations of the user, wallet and ledger repositories.
+- CI's OpenAPI drift check now covers the four user and wallet operations and
+  `GET /transactions/{transactionId}`. Their generated description lists each operation's problem
+  responses (`@ProblemResponses`) and the DTO schema rules, matching `docs/openapi.yaml` (NFR-DOC-1).
 - Interface freeze for the posting engine (T2.16): `LedgerPostingService`, `PostingCommand`, the ledger
   model (`LedgerTransaction`, `Entry`, `Wallet`, `User`, `BalancingRule`), the user, wallet and ledger
   repositories, and `Clock` and `IdGenerator` with their implementations, including an in-house UUID v7.
