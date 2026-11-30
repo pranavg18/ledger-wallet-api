@@ -2,6 +2,7 @@
 
 This is the planned live sequence for T4.1. Record the commit and observed results after a run
 against the implemented API. The expected results below are rehearsal checks.
+Tanuj's [quality and release outline](stage-4-quality-knowledge-share.md) covers the T4.4 knowledge share.
 
 ## Before the demo
 
