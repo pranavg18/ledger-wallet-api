@@ -27,6 +27,13 @@ and the same isolated PostgreSQL configuration. The existing health smoke test e
 setup. When the user, wallet and deposit endpoints land, use `fundedWallet(amountMinor)`
 to create a fresh INR wallet and fund it through the API. The helper returns the wallet UUID.
 
+- [DatabaseHealthE2EIT](../src/test/java/com/ledgerwallet/e2e/DatabaseHealthE2EIT.java) stops
+  its disposable PostgreSQL instance and checks that health changes from HTTP 200 to HTTP 503
+  with status `DOWN` (NFR-OBS-1).
+- [ApiDocumentationE2EIT](../src/test/java/com/ledgerwallet/e2e/ApiDocumentationE2EIT.java)
+  checks that Swagger UI serves the checked-in YAML and that the generated OpenAPI description
+  includes the health endpoint (NFR-DOC-1).
+
 **Traceability:** each test's Javadoc names the requirement IDs it verifies, e.g.
 `/** FR-2.3, TQ-4: replay with same key returns stored response. */`
 
@@ -42,6 +49,44 @@ to create a fresh INR wallet and fund it through the API. The helper returns the
 | TQ-2 | failure injected after the first entry insert → no entries, no balance change, no idempotency record |
 | TQ-4 | amount 0, −1, 10.5, "100", > Long.MAX → 400; malformed UUID → 400; insufficient funds → 422; same-wallet transfer → 422 |
 | TQ-6 | `MoneyTest` (exists); JSON with fractional amount rejected |
+| NFR-OBS-2 | [MoneyRequestLoggingFilterTest](../src/test/java/com/ledgerwallet/api/MoneyRequestLoggingFilterTest.java) covers all three routes, success, rejection, failure and omission of headers and bodies. [MoneyRequestLoggingIT](../src/test/java/com/ledgerwallet/api/MoneyRequestLoggingIT.java) verifies the admin-filter order and redaction over HTTP. Add controller-level checks after the money-moving endpoints land. |
+
+**Money-moving controller integration (T3.11).** After the service returns a committed
+transaction, pass its UUID to `MoneyRequestLoggingFilter.setTransactionId(request, id)`.
+Do the same when returning a replay of a successful response. Leave the ID unset when the
+operation has no transaction. The filter logs the HTTP outcome around the normal request chain,
+including an admin rejection, without logging the URI, header values or payloads.
+
+### Transfer performance (NFR-PERF-1)
+
+Once the user, wallet, deposit and transfer endpoints are available, run the app against
+a disposable local PostgreSQL database on the developer laptop. The benchmark creates
+40 users and wallets and leaves their ledger history in that database.
+
+```bash
+python scripts/transfer_performance.py --base-url http://localhost:8080
+```
+
+The benchmark funds 20 distinct source wallets and gives each concurrent client one
+source–destination pair. It warms up with five transfers per client, then starts the timed
+phase together. With the defaults, it runs 50 timed requests per client for 1,000 samples.
+Each transfer has a fresh idempotency key. The timer covers the HTTP request and complete
+response, excluding setup and warm-up. A non-201 response, replay or incomplete run
+invalidates the measurement. The pass threshold is nearest-rank p95 strictly below 200 ms.
+
+After running against the implemented API, record the commit, CPU, RAM, operating system,
+JDK, Docker and PostgreSQL versions, effective HikariCP maximum pool size, sample count, and
+measured p95. The pool size matters because clients can wait for a database connection.
+
+| Date | Commit | Laptop and software | Timed samples | Transfer p95 | Result |
+|---|---|---|---|---|---|
+| 2026-11-30 | [c34ddd2](https://github.com/pranavg18/ledger-wallet-api/commit/c34ddd2d21e749d5e7dcf11df440cb1c67506d78) | Windows 11 build 26200, Intel Core i7-13650HX, 23.7 GiB RAM, JDK 21.0.9, Python 3.13.0, Docker 29.9.3, PostgreSQL 17.12, HikariCP max pool 10 | 1,000 | 34.544200 ms | PASS on #121 candidate |
+| 2026-11-30 | [e5bf20d](https://github.com/pranavg18/ledger-wallet-api/commit/e5bf20d74151258b30ae3ee98dd713c0c0497dba) | Same developer laptop and local PostgreSQL 17.12, HikariCP max pool 10 | 1,000 | 69.561200 ms | PASS on main |
+
+The first run used [the #121 transfer candidate](https://github.com/pranavg18/ledger-wallet-api/pull/121).
+The second ran on main after #121 merged. Both used 20 clients with distinct wallet pairs,
+five warm-up transfers and 50 timed transfers per client. Each run used a fresh disposable
+database, and the API and database were stopped afterward.
 
 ## 3. Continuous integration plan
 
@@ -53,7 +98,44 @@ Workflow: `.github/workflows/ci.yml`, triggered on every push and every pull req
 | `secret-scan` | gitleaks over the full git history | a secret pattern is found |
 | `validate-docs` | `scripts/validate_skills.py`, `scripts/validate_brain.py` | a SKILL.md breaks the spec or doesn't cite a note; brain frontmatter is invalid; a wikilink is broken; an ADR has no citation |
 
+Maven `verify` runs [`ArchitectureTest`](../src/test/java/com/ledgerwallet/ArchitectureTest.java)
+and checks JaCoCo line coverage from unit and integration tests. Each package in
+`com.ledgerwallet.domain` and `com.ledgerwallet.service`, including their subpackages, must have
+at least 80% line coverage when it contains executable code (NFR-MNT-1, NFR-MNT-3).
+CI archives the coverage report from `target/site/jacoco/` with the other test reports.
+
 Branch protection makes all three jobs required before merging to `main`.
+
+### OpenAPI drift comparison (NFR-DOC-1)
+
+`./mvnw verify` saves the live springdoc description to `target/generated-openapi.json`
+through `ApiDocumentationE2EIT`. CI uploads it with the test reports. Compare the
+checked-in contract to that generated description:
+
+```bash
+python scripts/check_openapi_drift.py docs/openapi.yaml target/generated-openapi.json
+```
+
+The comparator validates both documents as OpenAPI 3.1 before comparing them. It checks
+documented problem examples against the response schema and HTTP status. It expands local
+references and checks public operations, parameters, request
+and response schemas, headers, media types and security. It reports missing and undocumented
+public operations and identifies the changed field. The docs CI job exercises the comparator
+against matching and intentionally changed fixtures. The build-and-test job compares the
+complete generated contract with the reviewed YAML. Each controller method lists its problem
+responses with `@ProblemResponses`, money-moving operations mark their idempotency headers with
+`@IdempotentOperation`, and the DTOs carry the `@Schema` rules springdoc cannot infer.
+
+The same CI step validates the body of a real unauthorized reconciliation response against
+the generated schema for HTTP 401. Maven captures the body as `target/reconciliation-401.json`
+after checking the status, media type, challenge header and error code.
+
+After `./mvnw verify`, run the same comparison locally:
+
+```bash
+python scripts/check_openapi_drift.py docs/openapi.yaml target/generated-openapi.json \
+  --problem-response GET /api/v1/admin/reconciliation 401 target/reconciliation-401.json
+```
 
 ### CI results log
 
@@ -66,6 +148,18 @@ Label any interim run as a checkpoint.
 | 2026-11-28 | 1 (release candidate) | `7f9be33` | [Actions run 46151405957](https://github.com/pranavg18/ledger-wallet-api/actions/runs/46151405957) | PASS | PASS | PASS | Stage 1 review and `v0.1.0` changelog in PR #17. |
 | 2026-11-29 | 2 (design checkpoint) | `d168f1a` | [Actions run 46176741519](https://github.com/pranavg18/ledger-wallet-api/actions/runs/46176741519) | PASS | PASS | PASS | Main after architecture PR #75 merged. Includes the shared E2E base and isolated PostgreSQL smoke tests. |
 | 2026-11-29 | 3 (implementation checkpoint) | `e6fbc85` | [Actions run 46215678004](https://github.com/pranavg18/ledger-wallet-api/actions/runs/46215678004) | PASS | PASS | PASS | Main after reconciliation PR #100 merged. Includes the read-only snapshot, streamed hash-chain verification, and both 100,000-entry tests. |
+
+### Live reconciliation rehearsal (FR-5)
+
+On 29 November 2026, a Windows run of [main at 9a5153e](https://github.com/pranavg18/ledger-wallet-api/commit/9a5153e084816299c4cd49ff06417221f587fa30) started the app with the Maven wrapper and a disposable local Compose database. Health returned UP before testing the reconciliation endpoint.
+
+| Request | Observed result |
+|---|---|
+| GET /api/v1/admin/reconciliation without a token | 401 ADMIN_TOKEN_INVALID with WWW-Authenticate |
+| Same endpoint with a valid local demo token and Accept: application/json | 200 BALANCED, zero entries and no discrepancies |
+| Same endpoint with a valid local demo token and Accept: text/plain | 406 NOT_ACCEPTABLE |
+
+The database was empty. Repeat the full Stage 4 flow with posted deposits and transfers after those endpoints land. No credential values were recorded.
 
 ### Reconciliation performance (NFR-PERF-2)
 
@@ -247,6 +341,81 @@ disposable Compose database was removed. This verifies the merged script on Tanu
 One full laptop run remains, from Rudra. For that run, record the checkout SHA, OS,
 shell, JDK and Docker versions, each step's outcome, and whether the API listener stopped.
 The [local-check instructions](../.claude/skills/local-check/SKILL.md) give the run command.
+
+### `brain-refine` run (2026-11-30, Stage 3)
+
+**Evaluator.** apps05 ran the prompt in Claude Code on the real vault, in
+[#127](https://github.com/pranavg18/ledger-wallet-api/pull/127), and judged the result against the
+expected outcome. Unlike the Stage 2 evaluation, nothing was planted: the inbox held eight notes
+from teammates' `brain-ingest` runs.
+
+| Date | Stage | Skill | Prompt # | Result | Notes / evaluator |
+|---|---|---|---|---|---|
+| 2026-11-30 | 3 | brain-refine | 1 | PASS | Moved all eight inbox notes to `resources/` with `git mv` and linked each from the ledger-domain or engineering-process MOC and the index. Linked nine project notes that no MOC reached (seven Stage 2 AI sessions, two Stage 3 AI sessions and the Stage 4 knowledge-share note). Checked the two codex notes' claims against their sources (all correct) and four notes' implications against the merged code. No duplicates, so the merge step wasn't exercised. Validator passed with 0 problems before and after (50 notes after merging main); one log line. Evaluator: apps05. |
+
+### `brain-ingest` evaluations for Stages 2 and 3
+
+Ran both evaluations on 2026-12-01 with the skill loaded explicitly in Codex, using disposable
+copies of the Stage 2 draft at `8c2254c` and Stage 3 main at `544bff9`. The new-source cases used
+different topics because the RFC 9457 note already exists in both snapshots. Evaluation notes and
+their index links stayed in the disposable copies. The vault validator passed after each case.
+
+| Stage | Case | Result | Evidence |
+|---|---|---|---|
+| 2 | Existing topic | PASS | Extended `postgresql-concurrency-control` using the [PostgreSQL 17 locking documentation](https://www.postgresql.org/docs/17/explicit-locking.html). The note count stayed at 45. |
+| 2 | New topic | PASS | [SQLite type affinity](https://www.sqlite.org/datatype3.html) produced one inbox note linked from the index and tagged with TQ-5. The validator checked 46 notes. |
+| 2 | Unavailable source | PASS | The retrieval tool could not access [IEEE Xplore full text](https://ieeexplore.ieee.org/document/1137968). The failure was logged and all 46 note contents stayed identical. |
+| 3 | Existing topic | PASS | Extended the same PostgreSQL concurrency note with the lock-and-recheck implications for FR-3. The note count stayed at 53. |
+| 3 | New topic | PASS | [RFC 9111](https://www.rfc-editor.org/rfc/rfc9111) produced one inbox note distinguishing HTTP caching from FR-2.3 ledger replay, with an index link. The validator checked 54 notes. |
+| 3 | Unavailable source | PASS | The same unavailable-source case was logged in the Stage 3 copy and all 54 note contents stayed identical. |
+
+### `brain-query` results (2026-12-01, Stage 3)
+
+**Evaluator.** Claude Code (Claude Opus 5.5) ran both prompts from the repo root on `main` at
+`544bff9`, following `.claude/skills/brain-query/SKILL.md` step by step, in zsh on macOS.
+pranavg18 drove the run and judged the results against the expected outcomes. `brain-query`
+writes only a log line, so no disposable vault was needed. As in Stage 2, the skill was loaded
+explicitly. The FR-5 trace rehearsed for the Stage 4 demo (T4.2) on 2026-11-30 is recorded
+separately, in the
+[Stage 4 knowledge-share note](../brain/projects/stage-4-knowledge-share-pranav.md#brain-query-rehearsal-t42-2026-11-30).
+
+| Date | Stage | Skill | Prompt # | Result | Notes / evaluator |
+|---|---|---|---|---|---|
+| 2026-12-01 | 3 | brain-query | 1 | PASS | The answer cites [[postgresql-concurrency-control]] and ADR-0003, and every claim has a source (below). It found two gaps. Stage 2's is still open: SQLite's loose type affinity has no brain note. New: ADR-0003 and [[testcontainers-isolated-postgresql-tests]] both say the tests use `@ServiceConnection`, but `TestcontainersConfiguration` has set the URL with explicit roles since #28. Evaluator: pranavg18. |
+| 2026-12-01 | 3 | brain-query | 2 | PASS | It produced the FR-2 → notes → ADRs → code → tests → skill table (below), with 6 gaps marked. Since Stage 2, code and tests exist for every FR-2 row, and Stage 2's gaps 1, 2 and 5 are closed. Evaluator: pranavg18. |
+
+**Prompt 1 answer (abridged).** We use PostgreSQL because FR-3 needs real concurrent writes. It
+locks individual rows, so transfers between unrelated wallets run in parallel, while SQLite has
+one writer for the whole database file. The same note covers the patterns built on that: ordered
+`FOR UPDATE` and a retry on `40001`/`40P01`. It also says the concurrency tests must run against
+a real PostgreSQL, not mocks ([[postgresql-concurrency-control]]). FR-4.1's append-only rule
+relies on PostgreSQL triggers and an application role that doesn't own the tables
+([[flyway-migrations-append-only-triggers]]). Tests run on the same engine through Testcontainers
+([[testcontainers-isolated-postgresql-tests]]). ADR-0003 records the decision, and SRS C-2 records
+the deliberate deviation from the brief. *Gaps:*
+1. SQLite's loose type affinity (ADR-0003) still isn't in the brain. Suggested source for
+   `brain-ingest`: https://www.sqlite.org/datatype3.html.
+2. ADR-0003 and [[testcontainers-isolated-postgresql-tests]] say the tests use
+   `@ServiceConnection`. Since #28, `TestcontainersConfiguration` registers the URL with
+   `ledger_owner` for Flyway and `ledger_app` for the app instead. A service connection would log
+   in as the container's superuser and hide an FR-4.1 break, which that note itself warns about.
+
+**Prompt 2 answer: trace of FR-2.**
+
+| Link | Found | Gap |
+|---|---|---|
+| Requirement | FR-2, FR-2.1 to FR-2.10 (`docs/srs.md` 4.2) | — |
+| Brain notes | [[idempotency-keys]] (FR-2, FR-2.2 to FR-2.7, FR-2.10), [[postgresql-advisory-locks]] (FR-2.5, FR-2.6), [[postgresql-savepoints]] (FR-2.6), [[testing-concurrency-in-java]] (FR-2.5), [[jakarta-bean-validation-request-input]] (FR-2.2) | 1. Four rows cite a note whose `requirements:` lacks that ID: [[idempotency-keys]] on FR-2.1, [[postgresql-concurrency-control]] on FR-2.5, [[spring-transaction-management]] and [[rfc-9457-problem-details]] on FR-2.6, and [[double-entry-bookkeeping]] on FR-2.8. 2. The FR-2.5 and FR-2.6 rows don't cite [[postgresql-advisory-locks]] or [[postgresql-savepoints]], the notes written for them |
+| ADRs | ADR-0007 (FR-2.2 to FR-2.7, FR-2.10), ADR-0005 (FR-2.8), ADR-0005, ADR-0006 and ADR-0010 (FR-2.9), ADR-0010 (FR-2.2 and FR-2.6 codes) | 3. FR-2.5's row lists only ADR-0007. ADR-0006 and ADR-0009 also name FR-2.5, and ADR-0010 catalogues its 409. FR-2.4's row also leaves out ADR-0010, which catalogues `IDEMPOTENCY_KEY_REUSED` |
+| Code | `api`: `TransferController`, `TransferRequest`, `IdempotencyKeyInterceptor`, `IdempotencyKeyValidator`, `RequestFingerprint`. `service`: `TransferService`, `DefaultIdempotencyService`, `DefaultRetryOnConcurrencyFailure`, `IdempotencyPurgeJob`, `DefaultLedgerPostingService`. `repository`: `JdbcIdempotencyRepository` | — (none in Stage 2) |
+| Tests | Every row cites tests that exist on `main`. `TransferEndpointIT` names FR-2.1 to FR-2.9, and the idempotency unit and repository tests name their IDs | 4. FR-2.5 has no over-HTTP test on `main` yet. `ConcurrencyIT`'s in-flight duplicate test is in open #151. 5. FR-2.3's row cites `ReversalEndpointIT` for the HTTP replay, but that class names only FR-4.2 to FR-4.4, and the replay test's Javadoc names only NFR-OBS-2 |
+| Skill | `simulate-transfer`: replay (FR-2.3), the first transfer created (FR-2.8), and one 201 with one 422 under concurrency (FR-2.9) | 6. FR-2.4's row lists `simulate-transfer`, but the skill never reuses a key with a different body. Its run against the real API is still T3.16 (#61) |
+| Issues / PRs | #30, #37, #47, #53, #57, #58. PRs #43, #66, #102, #103, #104, #107, #121, #122, #123 | — |
+
+Stage 2's gaps 1 and 2 were in [[idempotency-keys]]. It now says the body is stored as exact
+`text`, gives the reversal path as `/transactions/{id}/reversals`, and lists FR-2.7 and FR-2.10.
+Gap 5 closed when T3.2 and T3.8 merged. Gap 4 here closes when #151 merges. The others are
+matrix, note and ADR wording, for the final traceability check (#111).
 
 ## 5. Defect log (TQ-8)
 

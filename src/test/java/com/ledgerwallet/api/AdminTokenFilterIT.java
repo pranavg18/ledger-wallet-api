@@ -19,18 +19,15 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.client.EntityExchangeResult;
 import org.springframework.test.web.servlet.client.RestTestClient;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Admin paths need the exact token, checked before anything else (NFR-SEC-4, BR-5, FR-4.2, TQ-9,
  * ADR-0011).
  *
- * <p>Uses test-only handlers on the real admin paths, because the reversal (T3.9) and
- * reconciliation (T3.10) endpoints don't exist yet. Each gets its own token tests when it lands.
+ * <p>Uses test-only handlers on the real admin paths, so the filter is tested on its own. The
+ * reconciliation endpoint has its own token tests in {@link ReconciliationEndpointIT}, and the
+ * reversal endpoint (T3.9) gets them when it lands.
  */
 @TestPropertySource(properties = "ledger.admin-token=" + AdminTokenFilterIT.TOKEN)
 class AdminTokenFilterIT extends E2eTestBase {
@@ -98,7 +95,10 @@ class AdminTokenFilterIT extends E2eTestBase {
         .body(Map.of("reason", "test"))
         .exchange()
         .expectStatus()
-        .isOk();
+        .isNotFound()
+        .expectBody()
+        .jsonPath("$.code")
+        .isEqualTo("TRANSACTION_NOT_FOUND");
   }
 
   @LocalServerPort int serverPort;
@@ -163,23 +163,12 @@ class AdminTokenFilterIT extends E2eTestBase {
     }
   }
 
-  /** Stand-ins for the admin endpoints of T3.9 and T3.10. */
+  /** Stand-in for the admin endpoints of T3.10; T3.9 now exercises the real reversal controller. */
   @RestController
   static class AdminProbeController {
 
     @GetMapping(path = ADMIN, produces = MediaType.APPLICATION_JSON_VALUE)
     Map<String, Boolean> probe() {
-      return Map.of("ok", true);
-    }
-
-    @PostMapping(
-        path = REVERSAL,
-        consumes = MediaType.APPLICATION_JSON_VALUE,
-        produces = MediaType.APPLICATION_JSON_VALUE)
-    Map<String, Boolean> reverse(
-        @PathVariable UUID id,
-        @RequestHeader("Idempotency-Key") String key,
-        @RequestBody Map<String, Object> body) {
       return Map.of("ok", true);
     }
   }
