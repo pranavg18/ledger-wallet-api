@@ -50,4 +50,4 @@ Format: `- YYYY-MM-DD | skill/activity | who (driver) | what changed`
 - 2026-11-29 | ai-session | claude-code (Pranav Goyal) | [[ai-session-2026-11-29-pranav-interface-freeze]]
 - 2026-11-28 | brain-refine | apps05 (Aprajita Agarwal) | moved 12, merged 0, fixed 0 links; archived the 7 Stage 1 project notes; checked all 7 AI-written seed notes against their sources, the SRS and ADR-0005 to ADR-0009, and corrected 9 claims (details in #29); every note now reachable from [[index]]
 - 2026-11-29 | ai-session | codex (rudra-shroff06) | [[ai-session-2026-11-29-idempotency-review-fix]]
-- 2026-11-30 | correction | claude-code (pranavg18) | [[tamper-evident-logs-hash-chains]]: the dev key needs no gitleaks allowlist, as gitleaks' default rules already pass it (ADR-0008 §5, #49)
+- 2026-11-30 | correction | claude-code (pranavg18) | [[tamper-evident-logs-hash-chains]]: no gitleaks allowlist for the dev key, which the pinned gitleaks doesn't report (ADR-0008 §5, #49)

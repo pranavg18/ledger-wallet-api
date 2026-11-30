@@ -2,7 +2,7 @@
 
 - **Status:** Proposed
 - **Date:** 2026-11-28
-- **Revised:** 2026-11-30: the dev key needs no gitleaks allowlist entry (§5,
+- **Revised:** 2026-11-30: no gitleaks allowlist entry for the dev key (§5,
   [#49](https://github.com/pranavg18/ledger-wallet-api/issues/49))
 - **Deciders:** @pranavg18 (R3 owner); reviewed in the PR
 - **Requirements:** FR-4.1, FR-4.5, FR-4.6, FR-5.5, FR-5.6, NFR-INT-3, NFR-MNT-4, NFR-DB-1,
@@ -275,20 +275,12 @@ neither reveals the key.
   and tests only. It must read as obviously non-secret. The application logs a warning at startup
   when it is in use. Local runs and tests use the same value, so there is one setting fewer to
   manage. They never share a database: tests use throwaway Testcontainers databases (NFR-DB-3).
-- **No gitleaks exception for the dev key (NFR-SEC-3).** The secret scan has no allowlist entry,
-  because gitleaks never flags the dev key. Its default `generic-api-key` rule ignores it for three
-  separate reasons, and any one of them is enough:
-  - the value is only letters and hyphens, which the rule itself exempts;
-  - it contains the rule's stopwords `local` and `only`;
-  - it scores below the rule's entropy threshold (3.47 against 3.5).
-
-  CI pins the gitleaks version and checks its checksum, so a change in that behaviour can only
-  arrive in the PR that bumps the version, and would show there. Keeping the key obviously
-  non-secret is what keeps it unflagged. Where it appears as a plain string, as in
-  `HashChainConfiguration.DEV_KEY`, a random-looking value fails the scan, which is the intended
-  guard. (Checked with gitleaks 8.30.1 on a scratch file: `DEV_KEY` set to a random 31-character
-  value of mixed-case letters and digits is reported, and the real value isn't.) An exception
-  would be added only for a flagged dev key, and only for that exact value.
+- **No gitleaks exception for the dev key (NFR-SEC-3).** The secret scan has no allowlist entry for
+  it. With the version CI pins, gitleaks 8.30.1, and its default rules, a scan of the repository
+  with the dev key in place reports no leaks. The CI scan itself is unchanged: it covers the full
+  history and fails the build on any finding. If a later gitleaks version flags the dev key, that
+  shows in the PR that bumps the pinned version, and the team decides there. Real keys stay outside
+  the repository: a real `LEDGER_HMAC_KEY` comes only from the environment.
 
 ### 6. Where the code lives (T2.16, T3.4)
 
