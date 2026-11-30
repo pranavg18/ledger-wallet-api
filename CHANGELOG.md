@@ -13,6 +13,9 @@ Each stage submission is tagged (`v0.1.0` = Stage 1, `v0.2.0` = Stage 2, `v0.3.0
 - T3.2 rejects advisory-lock calls outside an active transaction and uses the repository-standard `JdbcClient` and UTC timestamp mapping (FR-2.5).
 
 ### Added
+- Posting engine (T3.1): `DefaultLedgerPostingService` locks every wallet in one ordered statement,
+  runs the FR-2.9 and FR-4.3/4.4 checks under the lock, chains each entry's HMAC and writes the
+  transaction, entries and balances in the caller's transaction.
 - Users and wallets (T3.6): create a user and a wallet, read a wallet's cached balance, page its
   entries with an opaque cursor, and system funding accounts created at startup and hidden from
   the API. JDBC implementations of the user, wallet and ledger repositories. A query-plan test
