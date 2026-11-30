@@ -21,8 +21,8 @@ import java.util.Objects;
 public record ReconciliationReport(
     Status status,
     Instant checkedAt,
-    LedgerCounts counts,
-    List<CurrencyTotal> totals,
+    Counts counts,
+    List<Total> totals,
     List<Discrepancy> discrepancies) {
 
   /** The overall result (FR-5.6). */
@@ -30,6 +30,12 @@ public record ReconciliationReport(
     BALANCED,
     DISCREPANCY
   }
+
+  /** Row counts from the reconciliation snapshot (FR-5.6). */
+  public record Counts(long transactions, long entries, long wallets) {}
+
+  /** Non-negative debit and credit totals for one currency (FR-5.6). */
+  public record Total(String currency, long debitsMinor, long creditsMinor) {}
 
   /**
    * Validates the report.
@@ -56,8 +62,10 @@ public record ReconciliationReport(
     return new ReconciliationReport(
         discrepancies.isEmpty() ? Status.BALANCED : Status.DISCREPANCY,
         checkedAt,
-        counts,
-        totals,
+        new Counts(counts.transactions(), counts.entries(), counts.wallets()),
+        totals.stream()
+            .map(total -> new Total(total.currency(), total.debitsMinor(), total.creditsMinor()))
+            .toList(),
         discrepancies);
   }
 }

@@ -193,21 +193,25 @@ paths:
         '200':
           description: UP
           content:
-            application/json:
+            application/json: &healthUp
               schema:
                 type: object
                 required: [status]
                 properties:
                   status: { type: string, const: UP }
+            application/vnd.spring-boot.actuator.v2+json: *healthUp
+            application/vnd.spring-boot.actuator.v3+json: *healthUp
         '503':
           description: Health check failed
           content:
-            application/json:
+            application/json: &healthUnavailable
               schema:
                 type: object
                 required: [status]
                 properties:
                   status: { type: string, enum: [DOWN, OUT_OF_SERVICE] }
+            application/vnd.spring-boot.actuator.v2+json: *healthUnavailable
+            application/vnd.spring-boot.actuator.v3+json: *healthUnavailable
 
 components:
   securitySchemes:
@@ -683,9 +687,9 @@ components:
           type: object
           required: [transactions, entries, wallets]
           properties:
-            transactions: { type: integer, minimum: 0 }
-            entries: { type: integer, minimum: 0 }
-            wallets: { type: integer, minimum: 0 }
+            transactions: { type: integer, format: int64, minimum: 0 }
+            entries: { type: integer, format: int64, minimum: 0 }
+            wallets: { type: integer, format: int64, minimum: 0 }
         totals:
           type: array
           items:
@@ -762,8 +766,8 @@ components:
       then:
         required: [errors]
       else:
-        properties:
-          errors: false
+        not:
+          required: [errors]
 
     ValidationError:
       type: object

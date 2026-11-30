@@ -44,3 +44,11 @@ management:
   endpoint:
     health:
       show-details: never
+
+springdoc:
+  api-docs:
+    version: openapi_3_1
+  show-actuator: true
+  swagger-ui:
+    url: ${server.servlet.context-path:}/openapi.yaml
+    disable-swagger-default-url: true
