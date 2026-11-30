@@ -1,6 +1,10 @@
 package com.ledgerwallet.api;
 
 import com.ledgerwallet.service.ReconciliationService;
+import io.swagger.v3.oas.annotations.enums.SecuritySchemeIn;
+import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.security.SecurityScheme;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -13,10 +17,16 @@ import org.springframework.web.bind.annotation.RestController;
  * ReconciliationService}). Finding discrepancies is still a successful run, so the status is 200
  * either way; the body's {@code status} says which.
  */
+@SecurityScheme(
+    name = ReconciliationController.ADMIN_TOKEN_SCHEME,
+    type = SecuritySchemeType.APIKEY,
+    in = SecuritySchemeIn.HEADER,
+    paramName = AdminTokenFilter.HEADER)
 @RestController
 public class ReconciliationController {
 
   static final String PATH = "/api/v1/admin/reconciliation";
+  static final String ADMIN_TOKEN_SCHEME = "AdminToken";
 
   private final ReconciliationService reconciliation;
 
@@ -25,6 +35,7 @@ public class ReconciliationController {
   }
 
   /** Runs every FR-5 check and returns the report. */
+  @SecurityRequirement(name = ADMIN_TOKEN_SCHEME)
   @GetMapping(path = PATH, produces = MediaType.APPLICATION_JSON_VALUE)
   public ReconciliationResponse reconcile() {
     return ReconciliationResponse.from(reconciliation.reconcile());
