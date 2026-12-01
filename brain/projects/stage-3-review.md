@@ -216,7 +216,7 @@ release candidate.
 | Stage 3 main checkpoint | [Passing CI on 1dbecd6](https://github.com/pranavg18/ledger-wallet-api/actions/runs/46352075850) · [CI results log](../../docs/testing.md#ci-results-log) | Record a separate release-candidate run when ready. |
 | Reconciliation performance | [Merged PR #100](https://github.com/pranavg18/ledger-wallet-api/pull/100) · [100,000-entry results](../../docs/testing.md#reconciliation-performance-nfr-perf-2) | Repeat the full posted-ledger demo after the deposit and transfer endpoints land. |
 | Live reconciliation rehearsal | [Merged rehearsal #143](https://github.com/pranavg18/ledger-wallet-api/pull/143) | Deposit replay, concurrent transfers, reversals and reconciliation passed on the integration stack. Repeat the full flow on the release candidate. |
-| Release candidate CI | [CI results log](../../docs/testing.md#ci-results-log) | Record the candidate commit, Actions run, and check outcomes. |
+| Release candidate CI | [CI results log](../../docs/testing.md#ci-results-log) · [Passing Actions run 46603549401](https://github.com/pranavg18/ledger-wallet-api/actions/runs/46603549401) | All three checks passed on `87686eb`. |
 
 ## Draft v0.3.0 changelog
 
@@ -255,6 +255,7 @@ release changelog. The required live OpenAPI comparison is tracked in
 - [x] Verify the landed Stage 3 implementation and regression-test links.
 - [x] Collect the team's review bullets and record the Stage 3 skill evaluations.
 - [x] Group the Stage 3 changelog entries under `v0.3.0`.
-- [ ] Record the candidate CI run and obtain independent approval of the release PR.
+- [x] Record the passing candidate CI run.
+- [ ] Obtain independent approval of the release PR and verify green CI on its current head.
 - [ ] Merge the release PR, tag its merge commit on `main` with annotated `v0.3.0`,
   and publish the matching GitHub release.

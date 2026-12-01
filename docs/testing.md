@@ -153,6 +153,7 @@ Label any interim run as a checkpoint.
 | 2026-11-29 | 3 (implementation checkpoint) | `e6fbc85` | [Actions run 46215678004](https://github.com/pranavg18/ledger-wallet-api/actions/runs/46215678004) | PASS | PASS | PASS | Main after reconciliation PR #100 merged. Includes the read-only snapshot, streamed hash-chain verification, and both 100,000-entry tests. |
 | 2026-11-29 | 3 (implementation checkpoint) | `46a5902` | [Actions run 46288475372](https://github.com/pranavg18/ledger-wallet-api/actions/runs/46288475372) | PASS | PASS | PASS | Main after the live reconciliation rehearsal (#119) and stored idempotency error catalogue check (#123) merged. |
 | 2026-11-30 | 3 (implementation checkpoint) | `1dbecd6` | [Actions run 46352075850](https://github.com/pranavg18/ledger-wallet-api/actions/runs/46352075850) | PASS | PASS | PASS | Main includes architecture and coverage, request logging, the transfer benchmark harness and two live OpenAPI comparisons. |
+| 2026-12-01 | 3 (release candidate) | `87686eb` | [Actions run 46603549401](https://github.com/pranavg18/ledger-wallet-api/actions/runs/46603549401) | PASS | PASS | PASS | Stage 3 candidate in PR #87 includes the concurrency and rollback suite, live skill evidence and D-4 test fix. |
 
 ### Live reconciliation rehearsal (FR-5)
 
