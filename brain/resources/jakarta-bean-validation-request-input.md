@@ -3,7 +3,7 @@ type: research
 created: 2026-11-27
 author: apps05
 tags: [validation, api, spring, security]
-requirements: [NFR-SEC-1, NFR-SEC-2, FR-1.1, FR-1.2, FR-1.6, FR-2.2, NFR-USE-1]
+requirements: [NFR-SEC-1, NFR-SEC-2, FR-1.1, FR-1.2, FR-1.6, FR-2.1, FR-2.2, NFR-USE-1]
 sources: [https://jakarta.ee/specifications/bean-validation/3.1/, https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-validation.html, https://docs.spring.io/spring-boot/reference/io/validation.html, https://docs.hibernate.org/stable/validator/reference/en-US/html_single/, https://github.com/FasterXML/jackson/blob/main/jackson3/MIGRATING_TO_JACKSON_3.md, https://docs.spring.io/spring-boot/reference/features/json.html]
 ---
 
@@ -82,7 +82,7 @@ edge cases (two @s, a space, 255 characters).
   still returns 400.
 - Path IDs (NFR-SEC-1): declare `@PathVariable UUID id`. Spring then rejects a malformed UUID
   during type conversion, before validation runs. Map that error to 400 too, not 500.
-- Unknown JSON fields (NFR-SEC-1, section 3.4): Bean Validation can't see them. Jackson's
+- Unknown JSON fields (FR-2.1, NFR-SEC-1): Bean Validation can't see them. Jackson's
   `FAIL_ON_UNKNOWN_PROPERTIES` has to be turned on. Jackson 3 turns it off by default, so we must
   set it explicitly. That's a separate test.
 - Error format (NFR-USE-1): one `@RestControllerAdvice` should map
