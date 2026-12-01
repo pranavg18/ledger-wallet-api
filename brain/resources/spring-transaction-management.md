@@ -3,7 +3,7 @@ type: research
 created: 2026-11-08
 author: claude-code
 tags: [spring, transactions, java]
-requirements: [FR-3, NFR-REL-1, TQ-2]
+requirements: [FR-2.6, FR-3, NFR-REL-1, TQ-2]
 sources: [https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative.html, https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/rolling-back.html, https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/annotations.html]
 ---
 

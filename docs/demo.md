@@ -95,8 +95,12 @@ The API stopped and the disposable Compose database was removed after the check.
 ## Integrated local rehearsal
 
 On 30 November 2026, Windows Git Bash ran `local-check` on the assembled transfer and
-reversal stack at local commit `45f80ba`. Build took 6 s, verification 128 s, and startup
-12 s. Health returned UP on port 18105, and the skill stopped its API listener.
+reversal stack at local commit `45f80ba`. The stack combined
+[main at `df79c55`](https://github.com/pranavg18/ledger-wallet-api/commit/df79c55),
+[#121 at `c34ddd2`](https://github.com/pranavg18/ledger-wallet-api/commit/c34ddd2)
+and [#122 at `59ea1c9`](https://github.com/pranavg18/ledger-wallet-api/commit/59ea1c9),
+plus the logging and OpenAPI changes under review at the time. Build took 6 s, verification 128 s,
+and startup 12 s. Health returned UP on port 18105, and the skill stopped its API listener.
 
 A second run used Bruno CLI 4.4.0 for health, deposit and replay, and the three reconciliation
 requests. A local HTTP harness drove the parallel clients and checked the intermediate balances.

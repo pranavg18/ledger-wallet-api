@@ -24,8 +24,8 @@ behaviour (see [[spring-transaction-management]]).
 
 **End-to-end base (T2.16):** extend `E2eTestBase` for a real HTTP client on a random port
 and the same isolated PostgreSQL configuration. The existing health smoke test exercises this
-setup. When the user, wallet and deposit endpoints land, use `fundedWallet(amountMinor)`
-to create a fresh INR wallet and fund it through the API. The helper returns the wallet UUID.
+setup. Use `fundedWallet(amountMinor)` to create a fresh INR wallet and fund it through the API.
+The helper returns the wallet UUID.
 
 - [DatabaseHealthE2EIT](../src/test/java/com/ledgerwallet/e2e/DatabaseHealthE2EIT.java) stops
   its disposable PostgreSQL instance and checks that health changes from HTTP 200 to HTTP 503
@@ -37,19 +37,19 @@ to create a fresh INR wallet and fund it through the API. The helper returns the
 **Traceability:** each test's Javadoc names the requirement IDs it verifies, e.g.
 `/** FR-2.3, TQ-4: replay with same key returns stored response. */`
 
-## 2. Planned test cases (filled in during Stage 3)
+## 2. Acceptance scenarios and current evidence
 
 | Requirement | Key scenarios |
 |---|---|
-| FR-1 | create user/wallet; duplicate wallet per currency → 409; invalid currency → 400; deposit posts 2 balanced entries |
-| FR-2 | same key + same body → identical response, one transaction; same key + other body → 422; missing key → 400; fingerprint ignores JSON key order |
-| FR-3 | 50 parallel debits of 10 on a wallet holding 100 → 10 succeed, final 0; A→B and B→A in parallel → no deadlock; disjoint wallets don't block each other |
-| FR-4 | raw SQL `UPDATE`/`DELETE` on ledger tables fails; reversal mirrors entries; double reversal → 409; reversing a reversal → 422 |
-| FR-5 | clean ledger → BALANCED; manually corrupted balance → DISCREPANCY listing the wallet; no token → 401 |
-| TQ-2 | failure injected after the first entry insert → no entries, no balance change, no idempotency record |
-| TQ-4 | amount 0, −1, 10.5, "100", > Long.MAX → 400; malformed UUID → 400; insufficient funds → 422; same-wallet transfer → 422 |
-| TQ-6 | `MoneyTest` (exists); JSON with fractional amount rejected |
-| NFR-OBS-2 | [MoneyRequestLoggingFilterTest](../src/test/java/com/ledgerwallet/api/MoneyRequestLoggingFilterTest.java) covers all three routes, success, rejection, failure and omission of headers and bodies. [MoneyRequestLoggingIT](../src/test/java/com/ledgerwallet/api/MoneyRequestLoggingIT.java) verifies the admin-filter order and redaction over HTTP. Add controller-level checks after the money-moving endpoints land. |
+| FR-1 | [UsersAndWalletsE2eIT](../src/test/java/com/ledgerwallet/e2e/UsersAndWalletsE2eIT.java) checks wallet creation and rejects duplicate and invalid currency requests. [DepositsE2eIT](../src/test/java/com/ledgerwallet/e2e/DepositsE2eIT.java) checks the two deposit entries and balance. |
+| FR-2 | [TransferEndpointIT](../src/test/java/com/ledgerwallet/api/TransferEndpointIT.java) checks byte-identical replay and balances. [DepositsE2eIT](../src/test/java/com/ledgerwallet/e2e/DepositsE2eIT.java) checks 422 for a reused key with a different body and 400 for a missing key. [RequestFingerprintTest](../src/test/java/com/ledgerwallet/api/RequestFingerprintTest.java) checks canonical key order. |
+| FR-3 | [ConcurrencyIT](../src/test/java/com/ledgerwallet/concurrency/ConcurrencyIT.java) checks serial outcomes for concurrent debits, the insufficient-funds boundary, and transfers on disjoint wallets. [PostingEngineIT](../src/test/java/com/ledgerwallet/service/PostingEngineIT.java) checks that opposite-direction transfers complete without deadlock. |
+| FR-4 | [LedgerImmutabilityIT](../src/test/java/com/ledgerwallet/schema/LedgerImmutabilityIT.java) checks that ledger SQL edits are rejected. [ReversalEndpointIT](../src/test/java/com/ledgerwallet/api/ReversalEndpointIT.java) checks mirrored entries, 409 for a second reversal, and 422 for reversing a reversal. |
+| FR-5 | [ReconciliationEndpointIT](../src/test/java/com/ledgerwallet/api/ReconciliationEndpointIT.java) covers BALANCED, a corrupted wallet balance, and 401 without a valid token. [ReconciliationDuringTransfersIT](../src/test/java/com/ledgerwallet/api/ReconciliationDuringTransfersIT.java) verifies consistent reports during HTTP transfers. The [live skill evaluation](#simulate-transfer-against-the-real-api-2026-12-01-t316) deposits, transfers and reconciles on the real API. |
+| TQ-2 | [ConcurrencyIT](../src/test/java/com/ledgerwallet/concurrency/ConcurrencyIT.java) injects a failure after the first entry insert and checks that ledger records, balances and idempotency state roll back. |
+| TQ-4 | [SecurityNegativeIT](../src/test/java/com/ledgerwallet/api/SecurityNegativeIT.java) checks invalid amounts (including above 10¹² and above Long.MAX_VALUE) and malformed UUIDs. [TransferEndpointIT](../src/test/java/com/ledgerwallet/api/TransferEndpointIT.java) checks 422 for insufficient funds and same-wallet transfers. The broader concurrency suite is tracked in [#57](https://github.com/pranavg18/ledger-wallet-api/issues/57). |
+| TQ-6 | [MoneyTest](../src/test/java/com/ledgerwallet/domain/MoneyTest.java) and [StrictJsonInputConfigurationTest](../src/test/java/com/ledgerwallet/config/StrictJsonInputConfigurationTest.java) check integer money and reject fractional JSON. [JdbcRepositoriesIT](../src/test/java/com/ledgerwallet/repository/JdbcRepositoriesIT.java) reads the exact posted entries back, and [DefaultLedgerPostingServiceTest](../src/test/java/com/ledgerwallet/service/DefaultLedgerPostingServiceTest.java) checks both balances after a deposit. |
+| NFR-OBS-2 | [MoneyRequestLoggingFilterTest](../src/test/java/com/ledgerwallet/api/MoneyRequestLoggingFilterTest.java) covers all three routes, success, rejection, failure and omission of headers and bodies. [MoneyRequestLoggingIT](../src/test/java/com/ledgerwallet/api/MoneyRequestLoggingIT.java) checks admin rejection and redaction. [Deposit](../src/test/java/com/ledgerwallet/e2e/DepositsE2eIT.java), [transfer](../src/test/java/com/ledgerwallet/api/TransferEndpointIT.java), and [reversal](../src/test/java/com/ledgerwallet/api/ReversalEndpointIT.java) tests check the transaction ID in both original and replay logs. |
 
 **Money-moving controller integration (T3.11).** After the service returns a committed
 transaction, pass its UUID to `MoneyRequestLoggingFilter.setTransactionId(request, id)`.
@@ -82,6 +82,9 @@ measured p95. The pool size matters because clients can wait for a database conn
 |---|---|---|---|---|---|
 | 2026-11-30 | [c34ddd2](https://github.com/pranavg18/ledger-wallet-api/commit/c34ddd2d21e749d5e7dcf11df440cb1c67506d78) | Windows 11 build 26200, Intel Core i7-13650HX, 23.7 GiB RAM, JDK 21.0.9, Python 3.13.0, Docker 29.9.3, PostgreSQL 17.12, HikariCP max pool 10 | 1,000 | 34.544200 ms | PASS on #121 candidate |
 | 2026-11-30 | [e5bf20d](https://github.com/pranavg18/ledger-wallet-api/commit/e5bf20d74151258b30ae3ee98dd713c0c0497dba) | Same developer laptop and local PostgreSQL 17.12, HikariCP max pool 10 | 1,000 | 69.561200 ms | PASS on main |
+
+Both revisions used identical application code and Maven configuration. The difference in p95
+shows run-to-run variation for the same application build on this laptop.
 
 The first run used [the #121 transfer candidate](https://github.com/pranavg18/ledger-wallet-api/pull/121).
 The second ran on main after #121 merged. Both used 20 clients with distinct wallet pairs,
@@ -147,7 +150,12 @@ Label any interim run as a checkpoint.
 | 2026-11-08 | 1 (local, pre-GitHub) | uncommitted | local `./mvnw verify` | PASS (7 unit, 2 IT) | n/a | PASS | First CI run pending repo creation |
 | 2026-11-28 | 1 (release candidate) | `7f9be33` | [Actions run 46151405957](https://github.com/pranavg18/ledger-wallet-api/actions/runs/46151405957) | PASS | PASS | PASS | Stage 1 review and `v0.1.0` changelog in PR #17. |
 | 2026-11-29 | 2 (design checkpoint) | `d168f1a` | [Actions run 46176741519](https://github.com/pranavg18/ledger-wallet-api/actions/runs/46176741519) | PASS | PASS | PASS | Main after architecture PR #75 merged. Includes the shared E2E base and isolated PostgreSQL smoke tests. |
+| 2026-12-01 | 2 (release candidate) | `009bea2` | [Actions run 46610389679](https://github.com/pranavg18/ledger-wallet-api/actions/runs/46610389679) | PASS | PASS | PASS | Stage 2 release PR #76 after all four laptop evaluations landed in #71. |
 | 2026-11-29 | 3 (implementation checkpoint) | `e6fbc85` | [Actions run 46215678004](https://github.com/pranavg18/ledger-wallet-api/actions/runs/46215678004) | PASS | PASS | PASS | Main after reconciliation PR #100 merged. Includes the read-only snapshot, streamed hash-chain verification, and both 100,000-entry tests. |
+| 2026-11-29 | 3 (implementation checkpoint) | `46a5902` | [Actions run 46288475372](https://github.com/pranavg18/ledger-wallet-api/actions/runs/46288475372) | PASS | PASS | PASS | Main after the live reconciliation rehearsal (#119) and stored idempotency error catalogue check (#123) merged. |
+| 2026-11-30 | 3 (implementation checkpoint) | `1dbecd6` | [Actions run 46352075850](https://github.com/pranavg18/ledger-wallet-api/actions/runs/46352075850) | PASS | PASS | PASS | Main includes architecture and coverage, request logging, the transfer benchmark harness and two live OpenAPI comparisons. |
+| 2026-12-01 | 3 (implementation checkpoint) | `1d4af90` | [Actions run 46499489871](https://github.com/pranavg18/ledger-wallet-api/actions/runs/46499489871) | PASS | PASS | PASS | Main includes the full OpenAPI gate, deposit retry, and Stage 3 brain-query evaluation. |
+| 2026-12-01 | 3 (release candidate) | `87686eb` | [Actions run 46603549401](https://github.com/pranavg18/ledger-wallet-api/actions/runs/46603549401) | PASS | PASS | PASS | Stage 3 candidate in PR #87 includes the concurrency and rollback suite, live skill evidence and D-4 test fix. |
 
 ### Live reconciliation rehearsal (FR-5)
 
@@ -344,6 +352,46 @@ duplicate of [[double-entry-bookkeeping]] under another name, linked from the fi
 |---|---|---|---|---|---|
 | 2026-11-28 | 2 | brain-refine | 1 | PASS | Moved the new note to `resources/` with `git mv`. Merged the duplicate's one new point (trial balance) and its source into [[double-entry-bookkeeping]], replaced its only `[[link]]`, then deleted it with `git rm`. Added the new note to the ledger-domain MOC and the index. Validator passed before (33 notes) and after (32 notes); one log line appended. Evaluator: apps05. |
 
+### Stage 2 `local-check` evaluation (T2.14)
+
+[Issue #39](https://github.com/pranavg18/ledger-wallet-api/issues/39) requires one complete run
+on each team laptop, with macOS and Windows represented. From the repository root with
+Docker running, run the skill in Bash (Git Bash on Windows):
+
+```bash
+bash .claude/skills/local-check/scripts/local_check.sh
+```
+
+Record the date, evaluator, OS and shell, commit, and the four step results below. On a
+successful run, confirm that the API started by the script has stopped afterwards. Keep HMAC
+values out of the report.
+
+| Date | Evaluator | OS and shell | Run | Result |
+|---|---|---|---|---|
+| 2026-11-28 | Codex on Tanuj's laptop | Windows, Git Bash | Docker preflight | Expected stop, exit 2 with the Docker diagnostic. Full run recorded below. |
+| 2026-11-28 | Codex on Tanuj's laptop | Windows, Git Bash | HMAC regression with stubbed Maven, Docker, Java, and curl | PASS. Both Maven steps and the server received the dev default for unset and empty values. A supplied value was preserved. The report omitted the key in all three cases. |
+| 2026-11-28 | Pranav Goyal (reported) | macOS 15.7.9, Apple Silicon, zsh with Bash 3.2.57 | Full `local-check` v1 run for PR #71 | PASS. Build 4 s, test suite 9 s, API startup 6 s on port 8080, health returned `{"status":"UP"}`. The API stopped afterwards and Compose PostgreSQL stayed up on port 5432. Docker 29.2.1, Compose 5.0.2, JDK 21. |
+| 2026-11-29 | Codex on Tanuj's laptop | Windows 11 x64, build 26200, Git Bash 5.2.26 | Full `local-check` v1 run at `d07b4ab` | PASS. Build 12 s, test suite 41 s, API startup 8 s on port 8080, and health returned `UP`. No API listener remained on port 8080 after exit. Compose PostgreSQL was still running. Docker Engine 29.9.3 (Linux on WSL 2), Compose 5.7.1, JDK 21.0.9. |
+| 2026-11-29 | Aprajita Agarwal | macOS 26.6.2, Apple Silicon, zsh with Bash 3.2.57 | Full `local-check` v1 run at `9b0743a` merged with `main` (`2f1e69d`) | PASS. Build 2 s, test suite 18 s, API startup 6 s on port 8080, health returned `UP`. The API stopped afterwards and Compose PostgreSQL stayed up. Colima with Docker 29.5.2, Compose 5.8.0, JDK 21.0.13. A native PostgreSQL 18 on port 5432 had to be stopped first. With it running, step 3 failed with `password authentication failed for user "ledger_owner"`. |
+| 2026-12-01 | Rudra Hardik Shroff (Claude Code) | Windows 11 Home, build 26300, Git Bash 5.2.37 | Full `local-check` v1 run on `main` at [be3712e](https://github.com/pranavg18/ledger-wallet-api/commit/be3712e) | PASS. Build 18 s, test suite 288 s (216 unit and 181 integration tests, 0 failures), API startup 11 s on port 8080, health returned `UP`. No API listener remained on port 8080 after exit, and Compose PostgreSQL stayed up. Docker Engine 29.9.3, Compose 5.7.0, JDK 21.0.9. No HMAC key was set in the shell, so the script used the development default, which the report omits. |
+
+The script change landed in [#108](https://github.com/pranavg18/ledger-wallet-api/pull/108).
+A Windows follow-up against merged [main at 46a5902](https://github.com/pranavg18/ledger-wallet-api/commit/46a59021c0c945f1722162ae6416446aacf4787c)
+passed with Git Bash, JDK 21.0.9 and Docker 29.9.3, with no key supplied in the shell.
+Build took 27 s, Maven verification took 93 s (218 tests passed), and startup took 12 s
+on port 18097. The health request returned UP, the API listener closed, and the
+disposable Compose database was removed. This verifies the merged script on Tanuj's laptop.
+
+All four laptop evaluations passed. The recorded runs cover Windows with Git Bash and macOS.
+
+### Windows `local-check` evaluation (Stage 3)
+
+| Date | Revision | Evaluator | Result | Evidence |
+|---|---|---|---|---|
+| 2026-11-30 | Local integration stack `45f80ba` | Tanuj | PASS | Windows Git Bash. Build 6 s, Maven verify 128 s, startup 12 s, health UP on port 18105, and the API listener stopped. [Rehearsal and source revisions](demo.md#integrated-local-rehearsal), [merged PR #143](https://github.com/pranavg18/ledger-wallet-api/pull/143). |
+
+The Stage 4 live `local-check` uses the release candidate ([#114](https://github.com/pranavg18/ledger-wallet-api/issues/114)).
+
 ### `brain-refine` run (2026-11-30, Stage 3)
 
 **Evaluator.** apps05 ran the prompt in Claude Code on the real vault, in
@@ -427,3 +475,7 @@ fix and passes after it.
 | ID | Date | Issue | Summary | Requirement | Regression test | Fixed in PR |
 |---|---|---|---|---|---|---|
 | D-1 | 2026-11-29 | [#105](https://github.com/pranavg18/ledger-wallet-api/issues/105) | Concurrent startup could reject the matching HMAC key: instance A read no key check, B stored the same check and posted the first entry, then A saw the entry and refused to start. A now reads the key check again before refusing. Found by Tanuj in the #99 review | FR-4.6 | [HmacKeyCheckStartupRaceIT](../src/test/java/com/ledgerwallet/service/HmacKeyCheckStartupRaceIT.java), `HmacKeyVerifierTest`: two `…PostsBetweenTheChecks` tests | [#99](https://github.com/pranavg18/ledger-wallet-api/pull/99) |
+| D-2 | 2026-11-29 | [#116](https://github.com/pranavg18/ledger-wallet-api/issues/116) | The reconciliation API used repository count and total types, breaking the API-to-service layer rule when combined with #77. The service report now owns those values. | NFR-MNT-1 | [ArchitectureTest in #77](https://github.com/pranavg18/ledger-wallet-api/pull/77) failed before the fix and passed in the combined Maven run. | [#117](https://github.com/pranavg18/ledger-wallet-api/pull/117) |
+| D-3 | 2026-11-30 | [#137](https://github.com/pranavg18/ledger-wallet-api/issues/137) | The transfer retry implementation directly depended on JDBC from the service layer. The fix delegates PostgreSQL error classification to a repository provider and preserves the retry budget. | NFR-MNT-1, FR-3.4 | [ArchitectureTest](../src/test/java/com/ledgerwallet/ArchitectureTest.java) failed before the fix and passed after it on the same combined stack. The existing retry tests passed. | [#138](https://github.com/pranavg18/ledger-wallet-api/pull/138), on main via [#121](https://github.com/pranavg18/ledger-wallet-api/pull/121) |
+| D-4 | 2026-12-01 | [#157](https://github.com/pranavg18/ledger-wallet-api/issues/157) | The client could finish reading an HTTP response before the logging filter emitted the result. An immediate read of captured output could therefore report one missing line even when the server logged the request. | NFR-OBS-2, TQ-8 | [MoneyRequestLoggingIT](../src/test/java/com/ledgerwallet/api/MoneyRequestLoggingIT.java), [TransferEndpointIT](../src/test/java/com/ledgerwallet/api/TransferEndpointIT.java), and [ReversalEndpointIT](../src/test/java/com/ledgerwallet/api/ReversalEndpointIT.java) keep the existing redaction and exact-count checks and wait for the expected output with a deadline. | [#156](https://github.com/pranavg18/ledger-wallet-api/pull/156) |
+| D-5 | 2026-11-29 | [#167](https://github.com/pranavg18/ledger-wallet-api/issues/167) | Looking up system accounts converted every row to a `Wallet`, so a test-only `Q*` currency code (`QAA`) left in the shared test database by another IT threw `IllegalArgumentException` and failed CI on #101. The lookup now reads only the requested currency's account. Found by CI on #101 | FR-1.7, TQ-5 | [JdbcRepositoriesIT](../src/test/java/com/ledgerwallet/repository/JdbcRepositoriesIT.java) `unknownCurrencySystemAccountsDontBreakTheLookup` passes on main and fails with the pre-fix lookup | [#101](https://github.com/pranavg18/ledger-wallet-api/pull/101) |

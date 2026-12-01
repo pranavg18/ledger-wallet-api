@@ -12,9 +12,11 @@ Obsidian. Rules for writing notes: `_schema.md`. Every skill run is recorded in 
 
 ## Now
 
-- Stage 3 (implementation, testing and CI): tasks T3.1 to T3.19 in `IMPLEMENTATION_PLAN.md`; Rudra's T3.2, T3.8 and T3.9 implementations are merged, and T3.12 is in progress in [#151](https://github.com/pranavg18/ledger-wallet-api/pull/151).
-- Stage 2 (design): its AI sessions are listed in [[engineering-process]] until `v0.2.0`.
-- Stage 2 release closeout remains open: the review and release checklist is in [PR #76](https://github.com/pranavg18/ledger-wallet-api/pull/76). Its four team contributions are present; local-check evidence and release checks remain.
+- Stage 4 (review): use [[stage-4-review]] for demo verification, final traceability, and release evidence.
+- Stage 3 (implementation, testing and CI) is released as [`v0.3.0`](https://github.com/pranavg18/ledger-wallet-api/releases/tag/v0.3.0).
+  Its release evidence is in [[stage-3-review]].
+- Stage 2 (design) is released as [`v0.2.0`](https://github.com/pranavg18/ledger-wallet-api/releases/tag/v0.2.0).
+  Its release record is in [[stage-2-review]] and its session notes are in [[engineering-process]].
 - Stage 1 is released (`v0.1.0`) and archived: [[stage-1-requirements]], [[stage-1-review]]
 
 ## Current AI sessions
@@ -63,7 +65,12 @@ Obsidian. Rules for writing notes: `_schema.md`. Every skill run is recorded in 
 
 ## Outside the vault
 
-- [[stage-4-review]]: demo verification, final traceability, and release evidence
 - Requirements: `docs/srs.md`
 - Decisions: `docs/adr/`
 - Traceability: `docs/traceability.md`
+
+## Stage reviews
+
+- [[stage-2-review]]
+- [[stage-3-review]]
+- [[stage-4-review]]

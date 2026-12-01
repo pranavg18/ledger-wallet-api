@@ -10,17 +10,20 @@ Each stage submission is tagged (`v0.1.0` = Stage 1, `v0.2.0` = Stage 2, `v0.3.0
 - Bruno demo requests: `Transfer` keeps its key for the new `Replay transfer`, `Reverse transaction`
   targets the saved transfer instead of the deposit, and new `Concurrent transfer` and
   `Reverse transaction again` requests cover the FR-3 and FR-4.3 demo steps (T4.1).
-- `simulate-transfer` stops with exit code 2 and a clear message when the API is unreachable or
-  unhealthy, instead of a `URLError` traceback, and reports a rejected reconciliation by its problem
-  code (T3.16, TQ-8).
-- OpenAPI 3.1 contract documents the error catalogue and the decisions for Stage 3 drift checks (T2.12).
-- T2.16 idempotency contract now stores only explicitly selected domain errors, rendered through the API boundary, and documents its transaction and savepoint requirements (FR-2.6).
+
+## [0.3.0] - 2026-12-01
+
+### Changed
+- `simulate-transfer` gives a clear diagnostic when the API is unavailable and reports a rejected
+  reconciliation using its problem code (T3.16, TQ-8).
 - T3.2 now wires the API `StoredResponseRenderer` to the shared RFC 9457 problem writer for stored domain rejections (FR-2.6).
 - T3.2 rejects advisory-lock calls outside an active transaction and uses the repository-standard `JdbcClient` and UTC timestamp mapping (FR-2.5).
 - Reconciliation's `checkedAt` and the time stored with the FR-4.6 key check now come from the
   shared `Clock` bean instead of the system time, so tests can fix them (C-4, FR-4.6, FR-5).
 
 ### Added
+- T3.12 PostgreSQL concurrency and rollback tests cover in-flight conflicts, retry exhaustion,
+  parallel postings, failed-transaction rollback and restart durability.
 - T3.16 `simulate-transfer` evaluated end to end against the real API: every check passes, and the
   run is recorded in `docs/testing.md` (SK-5, TQ-7).
 - T3.8 transfers: idempotent `POST /api/v1/transfers` with FR-2.9 rejection order, transaction-view
@@ -45,20 +48,38 @@ Each stage submission is tagged (`v0.1.0` = Stage 1, `v0.2.0` = Stage 2, `v0.3.0
   entries with an opaque cursor, and system funding accounts created at startup and hidden from
   the API. JDBC implementations of the user, wallet and ledger repositories. A query-plan test
   shows the balance read is one index lookup on `wallets` that never reads the ledger (NFR-PERF-3).
-- CI's OpenAPI drift check now covers the four user and wallet operations and
-  `GET /transactions/{transactionId}`. Their generated description lists each operation's problem
-  responses (`@ProblemResponses`) and the DTO schema rules, matching `docs/openapi.yaml` (NFR-DOC-1).
+- CI compares every public operation in the generated OpenAPI contract against the reviewed YAML
+  and validates a captured reconciliation 401 response (NFR-DOC-1).
 - T3.2 idempotency key validation, canonical request fingerprints, PostgreSQL response storage and
   advisory locking, transactional replay and 24-hour purge, with unit and integration coverage
   (FR-2.2 to FR-2.7, FR-2.10).
-- Interface freeze for the posting engine (T2.16): `LedgerPostingService`, `PostingCommand`, the ledger
-  model (`LedgerTransaction`, `Entry`, `Wallet`, `User`, `BalancingRule`), the user, wallet and ledger
-  repositories, and `Clock` and `IdGenerator` with their implementations, including an in-house UUID v7.
+- Money-moving requests log the operation, outcome and committed transaction ID where available,
+  including successful replays (NFR-OBS-2).
+- A PostgreSQL laptop benchmark completed 1,000 timed transfers with 20 clients at 69.56 ms p95
+  against the 200 ms target (NFR-PERF-1).
+
+### Fixed
+- The HTTP logging tests wait for the transfer, reversal and admin-rejection log lines before
+  checking the captured output (D-4).
+
+## [0.2.0] - 2026-12-01
+
+### Changed
+- OpenAPI 3.1 contract documents the error catalogue and the decisions for Stage 3 drift checks (T2.12).
+- T2.16 idempotency contract now stores only explicitly selected domain errors, rendered through the API boundary, and documents its transaction and savepoint requirements (FR-2.6).
+
+### Added
 - T2.16 idempotency repository, service and retry contracts (FR-2.2 to FR-2.7, FR-2.10, FR-3.4).
 - Flyway `V1` migration: the six ledger tables, every NFR-DB-2 constraint, append-only triggers,
   and separate owner and runtime database roles, with integration tests for each (T2.3).
+- Added component, class, and sequence diagrams and documented the request pipeline.
+- Frozen posting and repository interfaces and added the shared end-to-end HTTP test base
+  for the wallet and ledger endpoints (T2.16).
+- Refined the knowledge vault, recorded the brain-refine and brain-query evaluations,
+  and dry-ran simulate-transfer against the published OpenAPI contract.
 - Issue-linked traceability for every SRS v1.3 requirement (T2.15).
 - Stage 2 deployment diagram for local development and the CI test environment (T2.13).
+- Development HMAC key handling in the `local-check` skill (T2.14).
 
 ## [0.1.0] - 2026-11-28
 
