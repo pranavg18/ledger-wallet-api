@@ -147,6 +147,7 @@ Label any interim run as a checkpoint.
 | 2026-11-08 | 1 (local, pre-GitHub) | uncommitted | local `./mvnw verify` | PASS (7 unit, 2 IT) | n/a | PASS | First CI run pending repo creation |
 | 2026-11-28 | 1 (release candidate) | `7f9be33` | [Actions run 46151405957](https://github.com/pranavg18/ledger-wallet-api/actions/runs/46151405957) | PASS | PASS | PASS | Stage 1 review and `v0.1.0` changelog in PR #17. |
 | 2026-11-29 | 2 (design checkpoint) | `d168f1a` | [Actions run 46176741519](https://github.com/pranavg18/ledger-wallet-api/actions/runs/46176741519) | PASS | PASS | PASS | Main after architecture PR #75 merged. Includes the shared E2E base and isolated PostgreSQL smoke tests. |
+| 2026-12-01 | 2 (release candidate) | `009bea2` | [Actions run 46610389679](https://github.com/pranavg18/ledger-wallet-api/actions/runs/46610389679) | PASS | PASS | PASS | Stage 2 release PR #76 after all four laptop evaluations landed in #71. |
 | 2026-11-29 | 3 (implementation checkpoint) | `e6fbc85` | [Actions run 46215678004](https://github.com/pranavg18/ledger-wallet-api/actions/runs/46215678004) | PASS | PASS | PASS | Main after reconciliation PR #100 merged. Includes the read-only snapshot, streamed hash-chain verification, and both 100,000-entry tests. |
 | 2026-12-01 | 3 (implementation checkpoint) | `1d4af90` | [Actions run 46499489871](https://github.com/pranavg18/ledger-wallet-api/actions/runs/46499489871) | PASS | PASS | PASS | Main includes the full OpenAPI gate, deposit retry, and Stage 3 brain-query evaluation. |
 

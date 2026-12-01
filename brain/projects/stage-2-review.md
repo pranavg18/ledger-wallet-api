@@ -151,6 +151,7 @@ v0.2.0. The interface freeze and laptop evaluation are complete.
   The [laptop evaluation PR #71](https://github.com/pranavg18/ledger-wallet-api/pull/71)
   merged with all four runs.
 - [x] Verify the prepared v0.2.0 changelog against the landed Stage 2 work and add the release date.
-- [ ] Record the release-candidate CI run and its results in the test plan.
+- [x] Record the [passing release-candidate CI run](https://github.com/pranavg18/ledger-wallet-api/actions/runs/46610389679)
+  at `009bea2` in the [test plan](../../docs/testing.md#ci-results-log).
 - [ ] Obtain independent review and green CI on the release PR, then merge it to `main`.
 - [ ] Tag the release merge commit with annotated `v0.2.0` and publish the matching GitHub release.
