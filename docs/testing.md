@@ -339,9 +339,7 @@ Build took 27 s, Maven verification took 93 s (218 tests passed), and startup to
 on port 18097. The health request returned UP, the API listener closed, and the
 disposable Compose database was removed. This verifies the merged script on Tanuj's laptop.
 
-One full laptop run remains, from Rudra. For that run, record the checkout SHA, OS,
-shell, JDK and Docker versions, each step's outcome, and whether the API listener stopped.
-The [local-check instructions](../.claude/skills/local-check/SKILL.md) give the run command.
+All four laptop evaluations passed. The recorded runs cover Windows with Git Bash and macOS.
 
 ### `brain-refine` run (2026-11-30, Stage 3)
 
