@@ -63,6 +63,16 @@ Format: `- YYYY-MM-DD | skill/activity | who (driver) | what changed`
 - 2026-11-30 | brain-ingest | claude-code (apps05) | Added [[keyset-pagination-opaque-cursors]] from the PostgreSQL 17 LIMIT and OFFSET docs and RFC 4648 (base64url, padding)
 - 2026-11-30 | brain-ingest | claude-code (apps05) | Added [[explain-plans-in-integration-tests]] from the PostgreSQL 17 EXPLAIN, Using EXPLAIN, planner-configuration and SET docs
 - 2026-11-30 | ai-session | claude-code (Aprajita Agarwal) | [[ai-session-2026-11-30-aprajita-stage-3-ledger]]
+- 2026-11-30 | ai-session | codex (rudra-shroff06) | [[ai-session-2026-11-30-rudra-t3-12-concurrency-rollback]]
 - 2026-12-01 | brain-ingest | TanujShah18 (Codex) | Stage 2 and Stage 3 evaluations passed in disposable copies. Each tested extending an existing note, adding and linking one new note, and logging an unavailable source without creating a note. Results are in [the test plan](../docs/testing.md#brain-ingest-evaluations-for-stages-2-and-3).
 - 2026-12-01 | brain-query | claude-code (pranavg18) | Evaluation prompt 1 (Stage 3): why PostgreSQL instead of SQLite; cited [[postgresql-concurrency-control]], [[flyway-migrations-append-only-triggers]], [[testcontainers-isolated-postgresql-tests]]
 - 2026-12-01 | brain-query | claude-code (pranavg18) | Evaluation prompt 2 (Stage 3): trace FR-2 from brain note to test; cited [[idempotency-keys]], [[postgresql-advisory-locks]], [[postgresql-savepoints]], [[testing-concurrency-in-java]], [[postgresql-concurrency-control]], [[jakarta-bean-validation-request-input]]
+- 2026-12-01 | brain-ingest | claude-code (rudra-shroff06) | Added [[postgresql-fault-injection-with-triggers]] from the PostgreSQL 17 PL/pgSQL errors, sequence functions, CREATE FUNCTION and error-code docs
+- 2026-12-01 | brain-ingest | claude-code (rudra-shroff06) | Added [[sqlstate-retry-classification]] from the JDK 21 SQLException Javadoc, Spring Framework 7.0.10's sql-error-codes.xml, SQLErrorCodeSQLExceptionTranslator and DAO exception Javadoc, and the PostgreSQL 17 error codes
+- 2026-12-01 | ai-session | claude-code (rudra-shroff06) | [[ai-session-2026-12-01-rudra-stage-3-notes]]
+- 2026-12-01 | ai-session | claude-code (rudra-shroff06) | [[ai-session-2026-12-01-rudra-t3-16-simulate-transfer]]
+- 2026-12-01 | brain-query | claude-code (rudra-shroff06) | Prepared [[stage-4-knowledge-share-rudra]] (T4.4, T4.1, T4.2) from ADR-0006, ADR-0007, ADR-0011, the merged code and tests, and [[postgresql-advisory-locks]], [[postgresql-savepoints]], [[sqlstate-retry-classification]]; every class and test name checked against main
+- 2026-12-01 | brain-ingest | claude-code (rudra-shroff06) | Added [[bruno-collections-as-demo-scripts]] from the Bruno docs on variables, runtime variables and `bru run`
+- 2026-12-01 | brain-ingest | claude-code (rudra-shroff06) | Added [[secrets-on-the-command-line]] from proc_pid_cmdline(5), the Win32_Process class, the Bash HISTCONTROL docs, about_PSReadLine and the Bruno CLI docs
+- 2026-12-01 | ai-session | claude-code (rudra-shroff06) | [[ai-session-2026-12-01-rudra-stage-4-prep]]
+- 2026-12-01 | ai-session | claude-code (Aprajita Agarwal) | [[stage-4-knowledge-share-aprajita]]: the FR-1 walkthrough (T4.3), the knowledge-share outline (T4.4) and the FR-1 demo segment script (T4.1)

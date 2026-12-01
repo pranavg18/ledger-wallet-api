@@ -36,7 +36,7 @@ jobs:
         run: ./mvnw -B -ntp verify
 
       - name: Set up Python for OpenAPI drift
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@v7
         with:
           python-version: "3.13"
 
@@ -98,7 +98,7 @@ jobs:
           fi
 
       - name: Set up Python
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@v7
         with:
           python-version: "3.13"
 

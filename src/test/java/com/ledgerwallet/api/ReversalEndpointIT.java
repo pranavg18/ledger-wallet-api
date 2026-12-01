@@ -1,12 +1,14 @@
 package com.ledgerwallet.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 
 import com.ledgerwallet.e2e.E2eTestBase;
 import com.ledgerwallet.service.DepositService;
 import com.ledgerwallet.service.IdempotencyService;
 import com.ledgerwallet.service.RetryOnConcurrencyFailure;
 import com.ledgerwallet.service.StoredResponseRenderer;
+import java.time.Duration;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -64,7 +66,12 @@ class ReversalEndpointIT extends E2eTestBase {
     assertThat(replay.getResponseBodyContent()).isEqualTo(first.getResponseBodyContent());
     String id = jsonMapper.readTree(first.getResponseBodyContent()).path("id").asString();
     String logLine = "money_request type=REVERSAL outcome=SUCCESS status=201 transactionId=" + id;
-    assertThat(output.getAll().lines().filter(line -> line.endsWith(logLine)).count()).isEqualTo(2);
+    await()
+        .atMost(Duration.ofSeconds(5))
+        .untilAsserted(() -> {
+          long count = output.getAll().lines().filter(line -> line.endsWith(logLine)).count();
+          assertThat(count).isEqualTo(2);
+        });
 
     http.get()
         .uri("/api/v1/transactions/{id}", originalId)

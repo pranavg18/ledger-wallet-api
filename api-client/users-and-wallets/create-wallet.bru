@@ -17,7 +17,14 @@ body:json {
 }
 
 script:post-response {
+  // The demo creates the destination wallet first, then the source. Each new wallet becomes the
+  // source and the one before it the destination, so the transfer requests need no manual IDs.
+  const previous = bru.getVar("walletId");
+  if (previous) {
+    bru.setVar("destinationWalletId", previous);
+  }
   bru.setVar("walletId", res.body.id);
+  bru.setVar("sourceWalletId", res.body.id);
 }
 
 assert {
