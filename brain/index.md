@@ -12,8 +12,9 @@ Obsidian. Rules for writing notes: `_schema.md`. Every skill run is recorded in 
 
 ## Now
 
-- Stage 3 (implementation, testing and CI): the concurrency suite and live `simulate-transfer`
-  evidence landed. The release evidence is in [[stage-3-review]].
+- Stage 4 (review): use [[stage-4-review]] for demo verification, final traceability, and release evidence.
+- Stage 3 (implementation, testing and CI) is released as [`v0.3.0`](https://github.com/pranavg18/ledger-wallet-api/releases/tag/v0.3.0).
+  Its release evidence is in [[stage-3-review]].
 - Stage 2 (design) is released as [`v0.2.0`](https://github.com/pranavg18/ledger-wallet-api/releases/tag/v0.2.0).
   Its release record is in [[stage-2-review]] and its session notes are in [[engineering-process]].
 - Stage 1 is released (`v0.1.0`) and archived: [[stage-1-requirements]], [[stage-1-review]]
@@ -72,3 +73,4 @@ Obsidian. Rules for writing notes: `_schema.md`. Every skill run is recorded in 
 
 - [[stage-2-review]]
 - [[stage-3-review]]
+- [[stage-4-review]]
