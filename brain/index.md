@@ -63,6 +63,7 @@ Obsidian. Rules for writing notes: `_schema.md`. Every skill run is recorded in 
 
 ## Outside the vault
 
+- [[stage-4-review]]: demo verification, final traceability, and release evidence
 - Requirements: `docs/srs.md`
 - Decisions: `docs/adr/`
 - Traceability: `docs/traceability.md`

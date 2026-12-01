@@ -58,6 +58,14 @@ used Git Bash, JDK 21.0.9, Docker 29.9.3 and the default development HMAC key. B
 Maven verification and startup took 27 s, 93 s and 12 s. Health returned UP on port
 18097, the API listener closed, and the disposable Compose resources were removed.
 
+On 1 December 2026, Windows Git Bash ran `local-check` on
+[main at `2db7e2e`](https://github.com/pranavg18/ledger-wallet-api/commit/2db7e2e26aa3b248ff8aef2449f751c6abf6b7c4)
+with the default development HMAC key and disposable Compose PostgreSQL. Build took 32 s,
+Maven verification took 197 s (216 unit and 184 integration tests, zero failures), and
+startup took 14 s. Health returned UP on port 18137. The listener stopped and the
+disposable database was removed. The full OpenAPI comparison and captured reconciliation 401
+schema check passed from the same build. Repeat the skill on the final release candidate.
+
 ## Reconciliation rehearsal
 
 On main at [9a5153e](https://github.com/pranavg18/ledger-wallet-api/commit/9a5153e084816299c4cd49ff06417221f587fa30),
