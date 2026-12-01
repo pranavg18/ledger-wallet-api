@@ -57,16 +57,19 @@ JAR, select it explicitly to load the development HMAC key. If neither the profi
 `LEDGER_HMAC_KEY` is set, startup stops with an error about the missing key.
 
 To use reversal or reconciliation, set `ADMIN_TOKEN` in the shell before launching the JAR.
-Replace `choose-a-local-value` with your chosen token. In Bash, set it for the Java process:
+In Bash, enter your token at the hidden prompt, then launch the app:
 
 ```bash
-ADMIN_TOKEN=choose-a-local-value SPRING_PROFILES_ACTIVE=local java -jar target/ledger-wallet-api-*.jar
+read -rsp 'Local admin token: ' ADMIN_TOKEN && export ADMIN_TOKEN
+printf '\n'
+SPRING_PROFILES_ACTIVE=local java -jar target/ledger-wallet-api-*.jar
 ```
 
-In PowerShell, set it before running the launch command above:
+In PowerShell, enter it at the hidden prompt before running the launch command above:
 
 ```powershell
-$env:ADMIN_TOKEN = 'choose-a-local-value'
+$secret = Read-Host 'Local admin token' -AsSecureString
+$env:ADMIN_TOKEN = [System.Net.NetworkCredential]::new('', $secret).Password
 ```
 
 Supply the same value in the client's `X-Admin-Token` header. Before starting the demo, check that

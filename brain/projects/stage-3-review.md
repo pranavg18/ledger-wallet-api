@@ -149,9 +149,9 @@ Name an action the team can verify in the Stage 4 demo or review.
   request on my PRs is about something agreed earlier.
 - (Rudra) Rehearse the live `simulate-transfer` run (done for T3.16 in
   [#161](https://github.com/pranavg18/ledger-wallet-api/pull/161)) on the release-candidate commit
-  before the T4.2 demo, recording the commit and result. Also add the missing unit
-  test for a SQLSTATE that appears only on `getNextException()`
-  (see the note in [#159](https://github.com/pranavg18/ledger-wallet-api/pull/159)). Check both in the Stage 4 review.
+  before the T4.2 demo, recording the commit and result. The unit test for a SQLSTATE appearing
+  only on `getNextException()` landed in [#165](https://github.com/pranavg18/ledger-wallet-api/pull/165).
+  Link both pieces of evidence from the Stage 4 review.
   [#61](https://github.com/pranavg18/ledger-wallet-api/issues/61)
 
 
@@ -213,8 +213,8 @@ release candidate.
 | PostgreSQL concurrency and rollback | [#57](https://github.com/pranavg18/ledger-wallet-api/issues/57), [merged #151](https://github.com/pranavg18/ledger-wallet-api/pull/151), [passing CI at `65eb933`](https://github.com/pranavg18/ledger-wallet-api/actions/runs/46503554517) | `ConcurrencyIT` covers concurrent debits and reversals, duplicate in-flight keys, retries, disjoint wallets, rollback and restart durability. |
 | Transfer p95 | [#60](https://github.com/pranavg18/ledger-wallet-api/issues/60) | [#141](https://github.com/pranavg18/ledger-wallet-api/pull/141) records 69.56 ms p95 on main, below the 200 ms threshold. |
 | Requirement coverage | [#63](https://github.com/pranavg18/ledger-wallet-api/issues/63) and [traceability matrix](../../docs/traceability.md) | Check that the implementation and test links point to the landed work. |
-| Stage 3 main checkpoint | [Passing CI on 1dbecd6](https://github.com/pranavg18/ledger-wallet-api/actions/runs/46352075850) · [CI results log](../../docs/testing.md#ci-results-log) | Record a separate release-candidate run when ready. |
-| Reconciliation performance | [Merged PR #100](https://github.com/pranavg18/ledger-wallet-api/pull/100) · [100,000-entry results](../../docs/testing.md#reconciliation-performance-nfr-perf-2) | Repeat the full posted-ledger demo after the deposit and transfer endpoints land. |
+| Stage 3 main checkpoint | [Passing CI on 1dbecd6](https://github.com/pranavg18/ledger-wallet-api/actions/runs/46352075850) · [CI results log](../../docs/testing.md#ci-results-log) | The separate release-candidate run on `87686eb` is recorded below. |
+| Reconciliation performance | [Merged PR #100](https://github.com/pranavg18/ledger-wallet-api/pull/100) · [100,000-entry results](../../docs/testing.md#reconciliation-performance-nfr-perf-2) | The posted-ledger flow passed in [#143](https://github.com/pranavg18/ledger-wallet-api/pull/143) and [#161](https://github.com/pranavg18/ledger-wallet-api/pull/161). |
 | Live reconciliation rehearsal | [Merged rehearsal #143](https://github.com/pranavg18/ledger-wallet-api/pull/143) | Deposit replay, concurrent transfers, reversals and reconciliation passed on the integration stack. Repeat the full flow on the release candidate. |
 | Release candidate CI | [CI results log](../../docs/testing.md#ci-results-log) · [Passing Actions run 46603549401](https://github.com/pranavg18/ledger-wallet-api/actions/runs/46603549401) | All three checks passed on `87686eb`. |
 
