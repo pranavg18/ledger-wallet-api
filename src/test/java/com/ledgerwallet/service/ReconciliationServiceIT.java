@@ -75,7 +75,8 @@ class ReconciliationServiceIT {
 
     assertThat(report.discrepancies()).isEmpty();
     assertThat(report.status()).isEqualTo(Status.BALANCED);
-    assertThat(report.counts()).isEqualTo(new ReconciliationReport.Counts(2, 4, 3));
+    // Three wallets of this ledger, plus the USD and EUR system accounts created at startup.
+    assertThat(report.counts()).isEqualTo(new ReconciliationReport.Counts(2, 4, 5));
     assertThat(report.totals())
         .containsExactly(new ReconciliationReport.Total("INR", 1_300, 1_300));
     assertThat(report.checkedAt()).isEqualTo(NOW);
@@ -159,7 +160,22 @@ class ReconciliationServiceIT {
     return id;
   }
 
+  /**
+   * A user wallet, or for {@code userId} null the INR system funding account that {@code
+   * SystemAccountInitializer} created at startup (FR-1.7), with its balance set.
+   */
   private UUID wallet(UUID userId, long balance) {
+    if (userId == null) {
+      UUID system =
+          jdbc.sql("SELECT id FROM wallets WHERE user_id IS NULL AND currency = 'INR'")
+              .query(UUID.class)
+              .single();
+      jdbc.sql("UPDATE wallets SET balance_minor = :balance WHERE id = :id")
+          .param("balance", balance)
+          .param("id", system)
+          .update();
+      return system;
+    }
     UUID id = UUID.randomUUID();
     jdbc.sql(
             "INSERT INTO wallets (id, user_id, currency, balance_minor, created_at)"

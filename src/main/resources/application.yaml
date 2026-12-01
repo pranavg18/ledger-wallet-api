@@ -30,6 +30,8 @@ ledger:
   # The FR-4.6 hash chain key. Required: the application refuses to start without it. Local runs
   # and tests get a fixed development key from application-local.yaml (NFR-PORT-1).
   hmac-key: ${LEDGER_HMAC_KEY:}
+  # ISO 4217 codes wallets may hold; each gets a system funding account at startup (FR-1.2, FR-1.7).
+  supported-currencies: ${LEDGER_SUPPORTED_CURRENCIES:INR,USD,EUR}
 
 server:
   port: ${PORT:8080}

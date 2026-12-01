@@ -62,7 +62,8 @@
         <dependency>
             <groupId>org.postgresql</groupId>
             <artifactId>postgresql</artifactId>
-            <scope>runtime</scope>
+            <!-- compile, not runtime: repositories read the violated constraint's name from
+                 PSQLException to map it to its ADR-0010 code, never from the message -->
         </dependency>
 
         <!-- Starts compose.yaml (local PostgreSQL) automatically on spring-boot:run -->

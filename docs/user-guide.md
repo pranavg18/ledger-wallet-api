@@ -1,7 +1,6 @@
 # User Guide
 
-How to run the Ledger Wallet API and use it. Business endpoints are added in Stage 3. Until then,
-only the health check works. Each section below is filled in as its feature lands.
+How to run the Ledger Wallet API and use its endpoints.
 
 ## 1. Prerequisites
 
@@ -14,6 +13,8 @@ only the health check works. Each section below is filled in as its feature land
 You don't need to install Maven: use `./mvnw` (or `mvnw.cmd` on Windows).
 
 ## 2. Run locally
+
+### Development with the Maven Wrapper
 
 ```bash
 git clone <repo-url> && cd ledger-wallet-api
@@ -30,6 +31,33 @@ curl -s localhost:8080/actuator/health      # {"status":"UP"}
 Stop the API with Ctrl+C. Stop the database with `docker compose down` (add `-v` to also delete
 its data).
 
+### Packaged JAR for the release and demo
+
+From the repository root, build the executable JAR, start PostgreSQL, and launch the app:
+
+```bash
+./mvnw clean package -DskipTests
+docker compose up -d
+SPRING_PROFILES_ACTIVE=local java -jar target/ledger-wallet-api-*.jar
+```
+
+In PowerShell, use these commands from the repository root:
+
+```powershell
+.\mvnw.cmd clean package -DskipTests
+docker compose up -d
+$env:SPRING_PROFILES_ACTIVE = 'local'
+java -jar (Get-Item target/ledger-wallet-api-*.jar).FullName
+```
+
+The Maven `spring-boot:run` goal selects the `local` profile automatically. When launching the
+JAR, select it explicitly to load the development HMAC key. If neither the profile nor
+`LEDGER_HMAC_KEY` is set, startup stops with an error about the missing key.
+
+To use reversal or reconciliation, set `ADMIN_TOKEN` in the shell before launching the JAR.
+Supply the same value in the client's `X-Admin-Token` header. Check
+`http://localhost:8080/actuator/health` for `{"status":"UP"}` before starting the demo.
+
 ### Configuration
 
 | Env var | Default | Purpose |
@@ -37,8 +65,9 @@ its data).
 | `PORT` | `8080` | HTTP port |
 | `DB_URL` / `DB_USERNAME` / `DB_PASSWORD` | local compose values (`ledger_app`) | Database connection the API runs as (when not using compose) |
 | `DB_OWNER_USERNAME` / `DB_OWNER_PASSWORD` | `ledger_owner` | Role Flyway migrates as at startup; it owns the tables (ADR-0008 §2) |
-| `ADMIN_TOKEN` | _none_ | Required for reversals and `/api/v1/admin/*` (from Stage 3) |
-| `LEDGER_HMAC_KEY` | fixed dev-only key for local runs and tests | Secret key for the ledger hash chain. Any other environment must set its own, or the API refuses to start (FR-4.6, NFR-PORT-1; from Stage 3) |
+| `LEDGER_SUPPORTED_CURRENCIES` | `INR,USD,EUR` | ISO 4217 codes wallets may use; each gets a system funding account at startup (FR-1.2, FR-1.7) |
+| `ADMIN_TOKEN` | _none_ | Required for reversals and reconciliation. Use the same value in the client's `X-Admin-Token` header |
+| `LEDGER_HMAC_KEY` | fixed dev-only key for local runs and tests | Secret key for the ledger hash chain. Any other environment must set its own, or the API refuses to start. Keep it the same for the life of a database: the first start records a check value, and a different key on that database stops startup (FR-4.6, NFR-PORT-1; from Stage 3) |
 
 ## 3. Run the tests
 
@@ -70,6 +99,12 @@ INR): `10000` = ₹100.00.
 - Input validation (400), authentication (401), and rolled-back server failures (5xx) do
   not leave a stored response. Correct the input or credentials, or wait for recovery, then
   retry the intended operation with the same key within the retry window (FR-2.6).
+  If the error is `IDEMPOTENCY_KEY_MISSING` or `IDEMPOTENCY_KEY_INVALID`, supply a
+  valid key.
+- Business rejections (404, 409, or 422) are stored and replayed. For example, if a
+  transfer returns 422 `INSUFFICIENT_FUNDS`, fund the wallet and submit the transfer
+  as a new operation with a fresh key. Reusing the original key returns the stored
+  422 (FR-2.6).
 - Do not retry an operation more than 24 hours after first sending it. Once its record is purged,
   the same key can move money again. If the outcome is uncertain, check the ledger before
   deciding whether to initiate a new operation.
@@ -87,7 +122,23 @@ curl -s -X POST localhost:8080/api/v1/users -H 'Content-Type: application/json' 
   -d '{"name":"Asha","email":"asha@example.test"}'
 curl -s -X POST 'http://localhost:8080/api/v1/users/<userId>/wallets' -H 'Content-Type: application/json' \
   -d '{"currency":"INR"}'
+
+# Read the wallet and its balance, then its entries, newest first
+curl -s localhost:8080/api/v1/wallets/<walletId>
+curl -s 'localhost:8080/api/v1/wallets/<walletId>/entries?limit=50'
 ```
+
+- **Users.** The email is trimmed, and must have exactly one `@`, text on each side, no spaces
+  and at most 254 characters. Emails are unique ignoring case: `Asha@x.com` after `asha@x.com`
+  gives 409 `EMAIL_ALREADY_EXISTS`.
+- **Wallets.** One per user per currency (409 `WALLET_ALREADY_EXISTS`), in a supported currency
+  (`INR`, `USD`, `EUR` by default; anything else is 400). A new wallet's `balanceMinor` is 0, and
+  only deposits, transfers and reversals change it. An unknown user is 404 `USER_NOT_FOUND`.
+- **Entries.** `limit` is 1 to 200 (default 50). When more entries remain, the response has a
+  `nextCursor`; pass it back as `cursor` for the next page. It is `null` on the last page. Treat
+  the cursor as opaque.
+- **System accounts.** Each currency's funding account is internal: its ID returns 404
+  `WALLET_NOT_FOUND`, but its entries appear in transaction responses with `systemAccount: true`.
 
 ### Deposits
 
@@ -99,6 +150,16 @@ DEPOSIT_KEY=$(uuidgen)
 curl -s -X POST localhost:8080/api/v1/deposits -H 'Content-Type: application/json' \
   -H "Idempotency-Key: $DEPOSIT_KEY" -d '{"walletId":"<walletId>","amountMinor":10000,"currency":"INR"}'
 ```
+
+- **201** returns the transaction with both entries: the wallet's credit, and the funding account's
+  debit marked `systemAccount: true`. An optional `description` of up to 255 characters is kept.
+- **Retrying** with the same key and body returns the first response again, with
+  `Idempotent-Replayed: true`, and moves no money. The same key with a different body is 422
+  `IDEMPOTENCY_KEY_REUSED`.
+- **Errors**, in the order they are checked: 400 `VALIDATION_FAILED` for a bad amount (1 to 10¹²
+  minor units) or a currency that isn't an ISO 4217 code; 404 `WALLET_NOT_FOUND` for an unknown
+  wallet or a funding account; 422 `CURRENCY_MISMATCH` for a currency other than the wallet's. The
+  404 and 422 are stored with the key, so a retry gets the same answer.
 
 ### Transfers
 
@@ -117,14 +178,89 @@ curl -s -X POST localhost:8080/api/v1/transfers -H 'Content-Type: application/js
 Read the original transaction and its entries by ID. An admin can correct it by posting a
 reversal with a reason, an admin token and a dedicated idempotency key (FR-4.2, FR-4.7).
 
+```bash
+curl -s localhost:8080/api/v1/transactions/<transactionId>
+
+# Reverse it once; set ADMIN_TOKEN in the local environment
+REVERSAL_KEY=$(uuidgen)
+curl -s -X POST localhost:8080/api/v1/transactions/<transactionId>/reversals \
+  -H "X-Admin-Token: $ADMIN_TOKEN" -H "Idempotency-Key: $REVERSAL_KEY" \
+  -H 'Content-Type: application/json' -d '{"reason":"Correcting the original operation"}'
+```
+
+The response lists every entry with its signed `amountMinor`. The system funding account's side
+of a deposit is marked `systemAccount: true`; its wallet ID returns 404 on the wallet endpoints.
+An unknown transaction ID is 404 `TRANSACTION_NOT_FOUND`.
+The reversal is a new immutable transaction with each original entry's sign flipped. A second
+reversal returns 409 `ALREADY_REVERSED`; reversing a reversal returns 422
+`CANNOT_REVERSE_REVERSAL`. If the original recipient has already spent the funds, the reversal
+returns 422 `INSUFFICIENT_FUNDS`. The original transaction remains readable.
+
 ### Reconciliation
 
-An admin runs the read-only reconciliation report (FR-5). Set `ADMIN_TOKEN` locally before using
-this example.
+An admin can check the whole ledger at any time (FR-5). Start the app with `ADMIN_TOKEN` set,
+and send the same value in `X-Admin-Token`:
 
 ```bash
 curl -s localhost:8080/api/v1/admin/reconciliation -H "X-Admin-Token: $ADMIN_TOKEN"
 ```
+
+The run reads one consistent snapshot of the database and changes nothing, so it's safe while
+transfers are running: a transfer that commits mid-run is either wholly in the report or wholly
+out of it (FR-5.1). In our tests it takes about half a second for 100,000 entries, against a 5 s
+budget (NFR-PERF-2). It checks that:
+
+- every currency's entries sum to zero, i.e. debits equal credits (FR-5.2);
+- every transaction's entries sum to zero (FR-5.3);
+- every wallet's cached `balanceMinor` equals the sum of its entries (FR-5.4);
+- every wallet's hash chain is intact, system accounts included (FR-5.5, FR-4.6).
+
+A successful run is always 200, whatever it found. The body's `status` is `BALANCED` when
+nothing was found and `DISCREPANCY` otherwise. It also has `checkedAt` (UTC), `counts` of
+transactions, entries and wallets, `totals` with each currency's `debitsMinor` and
+`creditsMinor`, and the `discrepancies` in check order:
+
+| `type` | `id` | `expectedMinor` / `expected` | `actualMinor` / `actual` |
+|---|---|---|---|
+| `CURRENCY_NOT_ZERO` | the currency code | `0` | the sum of all its entries |
+| `UNBALANCED_TRANSACTION` | the transaction ID | `0` | the sum of its entries |
+| `BALANCE_MISMATCH` | the wallet ID | the sum of its entries | the cached `balanceMinor` |
+| `HASH_CHAIN_BROKEN` | the entry ID | the recomputed HMAC (hex) | the stored HMAC (hex) |
+
+A request without the right token gets 401 `ADMIN_TOKEN_INVALID`, and every request does while
+`ADMIN_TOKEN` is unset. A client that won't accept JSON gets 406 `NOT_ACCEPTABLE`.
+
+A discrepancy means the database was changed outside the API, because the API only ever appends
+balanced, chained entries. Don't edit rows to make the report go away: the ledger tables are
+append-only, and the edit itself would be reported. Find out what changed and from where, and
+correct real mistakes with a reversal (FR-4.2).
+
+In Bruno, the **Reconciliation** folder has the request with the token, without it (401) and
+without accepting JSON (406). Set `adminToken` in the selected environment. It's a secret
+variable, so Bruno keeps its value on your machine and never writes it to the environment file.
+
+#### What a discrepancy looks like
+
+Reconciliation only reads, and so do the steps above. Never edit a local or demo ledger to see a
+discrepancy: the ledger tables are append-only, so the edit could never be undone. The automated
+tests show it instead, each on its own throwaway database, on every `./mvnw verify` (FR-4.1,
+FR-4.6, FR-5).
+
+`ReconciliationTamperDetectionIT` posts one genuine deposit, and reconciliation reports it as
+`BALANCED`. The test then edits one of its entries the way someone with database owner access
+could. The append-only trigger rejects the edit, even for the owner, so the test switches the
+trigger off, adds 100 to the entry's amount, and switches the trigger back on. The next run is
+`DISCREPANCY`, and the one edited row shows up four times, in check order:
+
+- `CURRENCY_NOT_ZERO` for the entry's currency, with `actualMinor` 100;
+- `UNBALANCED_TRANSACTION` for its transaction, with `actualMinor` 100;
+- `BALANCE_MISMATCH` for its wallet: the entries now sum to 100 more than the cached balance;
+- `HASH_CHAIN_BROKEN` for that entry: its stored HMAC no longer matches its content, and without
+  `LEDGER_HMAC_KEY` nobody can compute a matching one.
+
+`ReconciliationEndpointIT` changes only a wallet's cached balance, which the application's own
+database role is allowed to update. That shows up as a single `BALANCE_MISMATCH`, and the run
+leaves the balance as it found it.
 
 ### Bruno collection
 

@@ -52,6 +52,15 @@ class LedgerConstraintsIT {
         () -> insertWallet(jdbc, user, "INR"), UNIQUE_VIOLATION, "wallets_user_currency_key");
   }
 
+  /** FR-1.2, NFR-DB-2: a user wallet belongs to an existing user. */
+  @Test
+  void walletReferencesUser() {
+    assertFails(
+        () -> insertWallet(jdbc, UUID.randomUUID(), "INR"),
+        FOREIGN_KEY_VIOLATION,
+        "wallets_user_fkey");
+  }
+
   /** FR-1.7, NFR-DB-2: one system account per currency, because NULLs are not distinct. */
   @Test
   void oneSystemAccountPerCurrency() {
@@ -191,6 +200,15 @@ class LedgerConstraintsIT {
         () -> insertTransaction(jdbc, "REVERSAL", original),
         UNIQUE_VIOLATION,
         "ledger_transactions_reverses_key");
+  }
+
+  /** FR-4.2, NFR-DB-2: a reversal points to a transaction that exists. */
+  @Test
+  void reversalReferencesAnExistingTransaction() {
+    assertFails(
+        () -> insertTransaction(jdbc, "REVERSAL", UUID.randomUUID()),
+        FOREIGN_KEY_VIOLATION,
+        "ledger_transactions_reverses_fkey");
   }
 
   /** FR-2.6, FR-2.10, ADR-0007: only stored statuses, and a 32-byte fingerprint. */
