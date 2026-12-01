@@ -16,7 +16,8 @@ Tanuj's [quality and release outline](stage-4-quality-knowledge-share.md) covers
    profile. When starting the packaged JAR directly for the demo, activate that profile
    explicitly to use the same default development key. Keep the token and key out of the
    collection and screen recording.
-3. Leave port 8080 free for the live local-check run. Have the
+3. Run `./mvnw clean` after switching versions so `local-check` starts the candidate JAR. Leave
+   port 8080 free for the live local-check run. Have the
    [OpenAPI contract](openapi.yaml), [traceability matrix](traceability.md), and
    [test plan](testing.md) open for the walkthrough.
 4. Use INR minor units throughout. Keep the IDs for both wallets and the first transfer.
@@ -40,6 +41,31 @@ and the resulting balances. If running the
 full simulate-transfer skill afterward, use fresh wallets so amounts and prior reversals from
 the Bruno walkthrough cannot affect that run. Pranav also runs brain-query against the final
 traceability evidence.
+
+## v1.0.0 candidate rehearsal
+
+On 1 December 2026, Bruno CLI 4.4.0 ran against the packaged 1.0.0 JAR from [`889de6e`](https://github.com/pranavg18/ledger-wallet-api/commit/889de6e78094812f2fe46b6e36000a1ed6d80e03)
+with the `local` profile, JDK 21, and a disposable Compose PostgreSQL 17 database. All
+28 requests, 40 assertions, and 8 scripted tests passed.
+
+| Step | Observed result |
+| --- | --- |
+| Health and setup | Health returned 200 UP. Two users and two INR wallets were created, both with zero balance. |
+| Deposit and replay | Both returned 201 with matching bodies. The replay header was present, the balances were 10,000 and 0, and the retrieved transaction had one system-account leg. The wallet entries request returned 200. |
+| Transfer and replay | Both returned 201 with matching bodies. The replay header was present and balances stayed at 9,000 and 1,000. |
+| Concurrent transfers | Separate Bruno processes returned 201 and 422 `INSUFFICIENT_FUNDS`. Balances were 3,000 and 7,000. |
+| Reversal | The first attempt returned 201 and the second returned 409 `ALREADY_REVERSED`. Final balances were 4,000 and 6,000. |
+| Reconciliation | The authenticated report returned 200 BALANCED with no discrepancies. The missing-token and incompatible Accept requests returned 401 and 406. |
+| simulate-transfer rehearsal | All 12 checks passed on fresh wallets, with balances 3,000 and 7,000 and a BALANCED report. |
+
+The Windows Git Bash `local-check` rehearsal passed on the same commit with JDK 21.0.9
+and Docker 29.9.3. Build took 10 s, Maven verification took 237 s (216 unit tests and
+184 integration tests, zero failures), and the 1.0.0 JAR started in 10 s. Health returned
+UP and the listener stopped. The Bruno rehearsal listener also stopped. The disposable
+Compose database was removed after both runs.
+
+This records the technical rehearsal. Each presenter still runs their assigned segment
+in the team demo.
 
 ## Windows local-check rehearsal
 

@@ -9,8 +9,8 @@ requirements: [SK-8, TQ-7, TQ-8]
 # Stage 4 review
 
 **TL;DR.** This draft records the evidence for the [v1.0.0 release](https://github.com/pranavg18/ledger-wallet-api/issues/111).
-The rehearsal and current-main checkpoint establish the starting point. The final review
-will record the exact candidate used for the demo and release checks.
+The v1.0.0 candidate is [`889de6e`](https://github.com/pranavg18/ledger-wallet-api/commit/889de6e78094812f2fe46b6e36000a1ed6d80e03). The rehearsals and CI passed. The team will add
+its live-demo observations after presenting.
 
 ## What worked
 
@@ -30,8 +30,8 @@ will record the exact candidate used for the demo and release checks.
   [D-4 fix](https://github.com/pranavg18/ledger-wallet-api/pull/156) gives the assertions a
   bounded wait and preserves the original checks.
 - The current-main [traceability checkpoint](../../docs/traceability.md#stage-4-traceability-audit)
-  still found rows with planned verification or missing pull-request links. The final audit
-  will check those rows against the landed candidate.
+  still found rows with planned verification or missing pull-request links. The candidate audit
+  traced those rows to landed tests, evaluation records and the accepted deployment decision.
 
 ## What we will change
 
@@ -43,8 +43,8 @@ will record the exact candidate used for the demo and release checks.
 
 | Evidence | Record |
 |---|---|
-| Candidate SHA and CI | [CI results log](../../docs/testing.md#ci-results-log) |
-| Bruno walkthrough and live skills | [Presenter sequence](../../docs/demo.md), [#109](https://github.com/pranavg18/ledger-wallet-api/issues/109) and [#114](https://github.com/pranavg18/ledger-wallet-api/issues/114) |
+| Candidate SHA and CI | [`889de6e`](https://github.com/pranavg18/ledger-wallet-api/commit/889de6e78094812f2fe46b6e36000a1ed6d80e03), [Actions run 46651720197](https://github.com/pranavg18/ledger-wallet-api/actions/runs/46651720197), [CI results log](../../docs/testing.md#ci-results-log) |
+| Bruno walkthrough and live skills | [Candidate rehearsal](../../docs/demo.md#v100-candidate-rehearsal), [#109](https://github.com/pranavg18/ledger-wallet-api/issues/109) and [#114](https://github.com/pranavg18/ledger-wallet-api/issues/114) |
 | Knowledge share | [Quality and release evidence](../../docs/stage-4-quality-knowledge-share.md), [[stage-4-knowledge-share-aprajita]], [[stage-4-knowledge-share-pranav]], [[stage-4-knowledge-share-rudra]] |
 | Final traceability and release | [Matrix audit](../../docs/traceability.md#stage-4-traceability-audit) and [#111](https://github.com/pranavg18/ledger-wallet-api/issues/111) |
 

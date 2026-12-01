@@ -156,6 +156,7 @@ Label any interim run as a checkpoint.
 | 2026-11-30 | 3 (implementation checkpoint) | `1dbecd6` | [Actions run 46352075850](https://github.com/pranavg18/ledger-wallet-api/actions/runs/46352075850) | PASS | PASS | PASS | Main includes architecture and coverage, request logging, the transfer benchmark harness and two live OpenAPI comparisons. |
 | 2026-12-01 | 3 (implementation checkpoint) | `1d4af90` | [Actions run 46499489871](https://github.com/pranavg18/ledger-wallet-api/actions/runs/46499489871) | PASS | PASS | PASS | Main includes the full OpenAPI gate, deposit retry, and Stage 3 brain-query evaluation. |
 | 2026-12-01 | 3 (release candidate) | `87686eb` | [Actions run 46603549401](https://github.com/pranavg18/ledger-wallet-api/actions/runs/46603549401) | PASS | PASS | PASS | Stage 3 candidate in PR #87 includes the concurrency and rollback suite, live skill evidence and D-4 test fix. |
+| 2026-12-01 | 4 (release candidate) | [`889de6e`](https://github.com/pranavg18/ledger-wallet-api/commit/889de6e78094812f2fe46b6e36000a1ed6d80e03) | [Actions run 46651720197](https://github.com/pranavg18/ledger-wallet-api/actions/runs/46651720197) | PASS | PASS | PASS | SRS v1.4, accepted ADR-0013, version 1.0.0 and candidate traceability in PR #171. |
 
 ### Live reconciliation rehearsal (FR-5)
 
