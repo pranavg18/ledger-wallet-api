@@ -2,6 +2,9 @@ package com.ledgerwallet.e2e;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.ledgerwallet.domain.LedgerTransaction;
+import com.ledgerwallet.domain.TransactionType;
+import com.ledgerwallet.repository.LedgerRepository;
 import com.ledgerwallet.repository.WalletRepository;
 import java.util.Currency;
 import java.util.HashMap;
@@ -27,6 +30,7 @@ import tools.jackson.databind.json.JsonMapper;
 class DepositsE2eIT extends E2eTestBase {
 
   @Autowired WalletRepository wallets;
+  @Autowired LedgerRepository ledger;
   @Autowired JsonMapper json;
 
   /**
@@ -76,6 +80,38 @@ class DepositsE2eIT extends E2eTestBase {
         "money_request type=DEPOSIT outcome=SUCCESS status=201 transactionId="
             + tx.get("id").asString();
     assertThat(output.getOut().split(logged, -1)).hasSize(3);
+  }
+
+  /**
+   * FR-4.5: a deposit made over HTTP stores its type, description and the request's Idempotency-Key
+   * with the transaction, and each entry its wallet, signed amount and currency.
+   */
+  @Test
+  void storesTheRequestsKeyWithTheTransaction() {
+    UUID wallet = wallet("INR");
+    String key = UUID.randomUUID().toString();
+    Map<String, Object> body = deposit(wallet, 1_234, "INR");
+    body.put("description", "Pocket money");
+
+    byte[] created =
+        post(key, body)
+            .expectStatus()
+            .isCreated()
+            .expectBody()
+            .returnResult()
+            .getResponseBodyContent();
+    UUID id = UUID.fromString(json.readTree(created).get("id").asString());
+
+    LedgerTransaction stored = ledger.findTransaction(id).orElseThrow();
+    assertThat(stored.idempotencyKey()).isEqualTo(key);
+    assertThat(stored.type()).isEqualTo(TransactionType.DEPOSIT);
+    assertThat(stored.description()).isEqualTo("Pocket money");
+    assertThat(stored.entries())
+        .anySatisfy(entry -> {
+          assertThat(entry.walletId()).isEqualTo(wallet);
+          assertThat(entry.amount().minorUnits()).isEqualTo(1_234);
+          assertThat(entry.amount().currency().getCurrencyCode()).isEqualTo("INR");
+        });
   }
 
   /** FR-2.2: the shared E2E helper can now fund a wallet over HTTP. */

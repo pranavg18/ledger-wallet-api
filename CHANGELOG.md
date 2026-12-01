@@ -7,12 +7,20 @@ Each stage submission is tagged (`v0.1.0` = Stage 1, `v0.2.0` = Stage 2, `v0.3.0
 ## [Unreleased]
 
 ### Changed
+- Bruno demo requests: `Transfer` keeps its key for the new `Replay transfer`, `Reverse transaction`
+  targets the saved transfer instead of the deposit, and new `Concurrent transfer` and
+  `Reverse transaction again` requests cover the FR-3 and FR-4.3 demo steps (T4.1).
+- `simulate-transfer` stops with exit code 2 and a clear message when the API is unreachable or
+  unhealthy, instead of a `URLError` traceback, and reports a rejected reconciliation by its problem
+  code (T3.16, TQ-8).
 - T3.2 now wires the API `StoredResponseRenderer` to the shared RFC 9457 problem writer for stored domain rejections (FR-2.6).
 - T3.2 rejects advisory-lock calls outside an active transaction and uses the repository-standard `JdbcClient` and UTC timestamp mapping (FR-2.5).
 - Reconciliation's `checkedAt` and the time stored with the FR-4.6 key check now come from the
   shared `Clock` bean instead of the system time, so tests can fix them (C-4, FR-4.6, FR-5).
 
 ### Added
+- T3.16 `simulate-transfer` evaluated end to end against the real API: every check passes, and the
+  run is recorded in `docs/testing.md` (SK-5, TQ-7).
 - T3.8 transfers: idempotent `POST /api/v1/transfers` with FR-2.9 rejection order, transaction-view
   response rendering, SQLSTATE retry handling and endpoint coverage (FR-2.8, FR-2.9, FR-3.4).
 - T3.9 reversals: admin-protected, idempotent reversal requests with mirrored entries, eligibility

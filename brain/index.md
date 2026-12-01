@@ -22,6 +22,7 @@ Obsidian. Rules for writing notes: `_schema.md`. Every skill run is recorded in 
 - [[ai-session-2026-11-29-rudra-t3-2-idempotency]]
 - [[ai-session-2026-11-29-rudra-t3-8-t3-9]]
 - [[ai-session-2026-11-30-rudra-notes-audit]]
+- [[ai-session-2026-11-30-rudra-t3-12-concurrency-rollback]]
 
 ## Areas
 
