@@ -24,8 +24,8 @@ behaviour (see [[spring-transaction-management]]).
 
 **End-to-end base (T2.16):** extend `E2eTestBase` for a real HTTP client on a random port
 and the same isolated PostgreSQL configuration. The existing health smoke test exercises this
-setup. When the user, wallet and deposit endpoints land, use `fundedWallet(amountMinor)`
-to create a fresh INR wallet and fund it through the API. The helper returns the wallet UUID.
+setup. Use `fundedWallet(amountMinor)` to create a fresh INR wallet and fund it through the API.
+The helper returns the wallet UUID.
 
 - [DatabaseHealthE2EIT](../src/test/java/com/ledgerwallet/e2e/DatabaseHealthE2EIT.java) stops
   its disposable PostgreSQL instance and checks that health changes from HTTP 200 to HTTP 503
@@ -37,19 +37,19 @@ to create a fresh INR wallet and fund it through the API. The helper returns the
 **Traceability:** each test's Javadoc names the requirement IDs it verifies, e.g.
 `/** FR-2.3, TQ-4: replay with same key returns stored response. */`
 
-## 2. Planned test cases (filled in during Stage 3)
+## 2. Acceptance scenarios and current evidence
 
 | Requirement | Key scenarios |
 |---|---|
-| FR-1 | create user/wallet; duplicate wallet per currency → 409; invalid currency → 400; deposit posts 2 balanced entries |
-| FR-2 | same key + same body → identical response, one transaction; same key + other body → 422; missing key → 400; fingerprint ignores JSON key order |
+| FR-1 | [UsersAndWalletsE2eIT](../src/test/java/com/ledgerwallet/e2e/UsersAndWalletsE2eIT.java) checks wallet creation and rejects duplicate and invalid currency requests. [DepositsE2eIT](../src/test/java/com/ledgerwallet/e2e/DepositsE2eIT.java) checks the two deposit entries and balance. |
+| FR-2 | [TransferEndpointIT](../src/test/java/com/ledgerwallet/api/TransferEndpointIT.java) checks byte-identical replay and balances. [DepositsE2eIT](../src/test/java/com/ledgerwallet/e2e/DepositsE2eIT.java) checks 422 for a reused key with a different body and 400 for a missing key. [RequestFingerprintTest](../src/test/java/com/ledgerwallet/api/RequestFingerprintTest.java) checks canonical key order. |
 | FR-3 | 50 parallel debits of 10 on a wallet holding 100 → 10 succeed, final 0; A→B and B→A in parallel → no deadlock; disjoint wallets don't block each other |
-| FR-4 | raw SQL `UPDATE`/`DELETE` on ledger tables fails; reversal mirrors entries; double reversal → 409; reversing a reversal → 422 |
-| FR-5 | clean ledger → BALANCED; manually corrupted balance → DISCREPANCY listing the wallet; no token → 401 |
+| FR-4 | [LedgerImmutabilityIT](../src/test/java/com/ledgerwallet/schema/LedgerImmutabilityIT.java) checks that ledger SQL edits are rejected. [ReversalEndpointIT](../src/test/java/com/ledgerwallet/api/ReversalEndpointIT.java) checks mirrored entries, 409 for a second reversal, and 422 for reversing a reversal. |
+| FR-5 | [ReconciliationEndpointIT](../src/test/java/com/ledgerwallet/api/ReconciliationEndpointIT.java) checks BALANCED, a corrupted wallet balance, and 401 without a valid token. [ReconciliationDuringTransfersIT](../src/test/java/com/ledgerwallet/api/ReconciliationDuringTransfersIT.java) checks that live transfers leave every observed report balanced and internally consistent. |
 | TQ-2 | failure injected after the first entry insert → no entries, no balance change, no idempotency record |
-| TQ-4 | amount 0, −1, 10.5, "100", > Long.MAX → 400; malformed UUID → 400; insufficient funds → 422; same-wallet transfer → 422 |
+| TQ-4 | [SecurityNegativeIT](../src/test/java/com/ledgerwallet/api/SecurityNegativeIT.java) checks invalid amounts (including above 10¹² and above Long.MAX_VALUE) and malformed UUIDs. [TransferEndpointIT](../src/test/java/com/ledgerwallet/api/TransferEndpointIT.java) checks 422 for insufficient funds and same-wallet transfers. The broader concurrency suite is tracked in [#57](https://github.com/pranavg18/ledger-wallet-api/issues/57). |
 | TQ-6 | `MoneyTest` (exists); JSON with fractional amount rejected |
-| NFR-OBS-2 | [MoneyRequestLoggingFilterTest](../src/test/java/com/ledgerwallet/api/MoneyRequestLoggingFilterTest.java) covers all three routes, success, rejection, failure and omission of headers and bodies. [MoneyRequestLoggingIT](../src/test/java/com/ledgerwallet/api/MoneyRequestLoggingIT.java) verifies the admin-filter order and redaction over HTTP. Add controller-level checks after the money-moving endpoints land. |
+| NFR-OBS-2 | [MoneyRequestLoggingFilterTest](../src/test/java/com/ledgerwallet/api/MoneyRequestLoggingFilterTest.java) covers all three routes, success, rejection, failure and omission of headers and bodies. [MoneyRequestLoggingIT](../src/test/java/com/ledgerwallet/api/MoneyRequestLoggingIT.java) checks admin rejection and redaction. [Deposit](../src/test/java/com/ledgerwallet/e2e/DepositsE2eIT.java), [transfer](../src/test/java/com/ledgerwallet/api/TransferEndpointIT.java), and [reversal](../src/test/java/com/ledgerwallet/api/ReversalEndpointIT.java) tests check the transaction ID in both original and replay logs. |
 
 **Money-moving controller integration (T3.11).** After the service returns a committed
 transaction, pass its UUID to `MoneyRequestLoggingFilter.setTransactionId(request, id)`.
@@ -148,6 +148,7 @@ Label any interim run as a checkpoint.
 | 2026-11-28 | 1 (release candidate) | `7f9be33` | [Actions run 46151405957](https://github.com/pranavg18/ledger-wallet-api/actions/runs/46151405957) | PASS | PASS | PASS | Stage 1 review and `v0.1.0` changelog in PR #17. |
 | 2026-11-29 | 2 (design checkpoint) | `d168f1a` | [Actions run 46176741519](https://github.com/pranavg18/ledger-wallet-api/actions/runs/46176741519) | PASS | PASS | PASS | Main after architecture PR #75 merged. Includes the shared E2E base and isolated PostgreSQL smoke tests. |
 | 2026-11-29 | 3 (implementation checkpoint) | `e6fbc85` | [Actions run 46215678004](https://github.com/pranavg18/ledger-wallet-api/actions/runs/46215678004) | PASS | PASS | PASS | Main after reconciliation PR #100 merged. Includes the read-only snapshot, streamed hash-chain verification, and both 100,000-entry tests. |
+| 2026-12-01 | 3 (implementation checkpoint) | `1d4af90` | [Actions run 46499489871](https://github.com/pranavg18/ledger-wallet-api/actions/runs/46499489871) | PASS | PASS | PASS | Main includes the full OpenAPI gate, deposit retry, and Stage 3 brain-query evaluation. |
 
 ### Live reconciliation rehearsal (FR-5)
 

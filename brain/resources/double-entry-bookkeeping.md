@@ -3,7 +3,7 @@ type: research
 created: 2026-11-08
 author: claude-code
 tags: [ledger, accounting]
-requirements: [FR-1, FR-4, FR-5, NFR-INT-1]
+requirements: [FR-1, FR-2.8, FR-4, FR-5, NFR-INT-1]
 sources: [https://www.moderntreasury.com/journal/accounting-for-developers-part-i, https://en.wikipedia.org/wiki/Double-entry_bookkeeping]
 ---
 
@@ -46,6 +46,8 @@ recomputed ones) detects it immediately. This gives you "money as verifiable tru
 
 - Schema has `ledger_transactions` (header) and `ledger_entries` (lines). Every write path goes
   through one service method that asserts Σ = 0 before insert (NFR-INT-1).
+- A transfer posts one transaction with two entries (FR-2.8): a debit from the source
+  and an equal credit to the destination.
 - A deposit/funding endpoint needs a per-currency system account (FR-1.6, FR-1.7). Otherwise test
   wallets can never hold money.
 - The sign convention is decided (TBD-2, ADR-0005): signed `amount_minor` from the wallet holder's
