@@ -1,8 +1,8 @@
 # ADR-0013: Local release and course demo
 
-- **Status:** Proposed
-- **Date:** 2026-11-29
-- **Deciders:** @TanujShah18 and the PR reviewer
+- **Status:** Accepted
+- **Date:** 2026-11-29 (accepted 2026-12-01)
+- **Deciders:** Pranav Goyal, Aprajita Agarwal, Rudra Hardik Shroff and Tanuj Hardikkumar Shah
 - **Requirements:** TBD-3, C-1, C-2, A-3, NFR-PORT-1, NFR-OBS-1, TQ-5
 - **Issue / PR:** [#63](https://github.com/pranavg18/ledger-wallet-api/issues/63) (T3.18)
 
@@ -43,7 +43,8 @@ SPRING_PROFILES_ACTIVE=local java -jar target/ledger-wallet-api-*.jar
 
 The packaged JAR requires the explicit `local` profile to load the development HMAC key.
 The Maven `spring-boot:run` goal selects that profile automatically.
-TBD-3 remains open in SRS Appendix C pending an approved SRS revision.
+SRS v1.4 closes TBD-3 in Appendix C. The same-laptop setup is the release target.
+A separate service image and a hosted demo are outside the scope of release 1.0.
 
 Use the project-provided development HMAC key for local runs and tests (NFR-PORT-1 and
 [ADR-0008](0008-ledger-immutability-and-hash-chain.md)). Set `ADMIN_TOKEN` in the launch shell

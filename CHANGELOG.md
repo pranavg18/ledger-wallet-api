@@ -6,6 +6,11 @@ Each stage submission is tagged (`v0.1.0` = Stage 1, `v0.2.0` = Stage 2, `v0.3.0
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-01
+
+### Added
+- SRS v1.4 and accepted ADR-0013 record the final local deployment target (TBD-3).
+
 ### Changed
 - Bruno demo requests: `Transfer` keeps its key for the new `Replay transfer`, `Reverse transaction`
   targets the saved transfer instead of the deposit, and new `Concurrent transfer` and

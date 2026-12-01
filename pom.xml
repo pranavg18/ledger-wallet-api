@@ -13,7 +13,7 @@
 
     <groupId>com.ledgerwallet</groupId>
     <artifactId>ledger-wallet-api</artifactId>
-    <version>0.1.0-SNAPSHOT</version>
+    <version>1.0.0</version>
     <name>ledger-wallet-api</name>
     <description>Financial ledger and digital wallet REST API backed by a double-entry ledger</description>
 
