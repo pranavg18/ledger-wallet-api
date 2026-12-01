@@ -10,20 +10,8 @@ Each stage submission is tagged (`v0.1.0` = Stage 1, `v0.2.0` = Stage 2, `v0.3.0
 - Bruno demo requests: `Transfer` keeps its key for the new `Replay transfer`, `Reverse transaction`
   targets the saved transfer instead of the deposit, and new `Concurrent transfer` and
   `Reverse transaction again` requests cover the FR-3 and FR-4.3 demo steps (T4.1).
-- OpenAPI 3.1 contract documents the error catalogue and the decisions for Stage 3 drift checks (T2.12).
-- T2.16 idempotency contract now stores only explicitly selected domain errors, rendered through the API boundary, and documents its transaction and savepoint requirements (FR-2.6).
 
-### Added
-- Interface freeze for the posting engine (T2.16): `LedgerPostingService`, `PostingCommand`, the ledger
-  model (`LedgerTransaction`, `Entry`, `Wallet`, `User`, `BalancingRule`), the user, wallet and ledger
-  repositories, and `Clock` and `IdGenerator` with their implementations, including an in-house UUID v7.
-- T2.16 idempotency repository, service and retry contracts (FR-2.2 to FR-2.7, FR-2.10, FR-3.4).
-- Flyway `V1` migration: the six ledger tables, every NFR-DB-2 constraint, append-only triggers,
-  and separate owner and runtime database roles, with integration tests for each (T2.3).
-- Issue-linked traceability for every SRS v1.3 requirement (T2.15).
-- Stage 2 deployment diagram for local development and the CI test environment (T2.13).
-
-## [0.3.0]
+## [0.3.0] - 2026-12-01
 
 ### Changed
 - `simulate-transfer` gives a clear diagnostic when the API is unavailable and reports a rejected
@@ -73,6 +61,25 @@ Each stage submission is tagged (`v0.1.0` = Stage 1, `v0.2.0` = Stage 2, `v0.3.0
 ### Fixed
 - The HTTP logging tests wait for the transfer, reversal and admin-rejection log lines before
   checking the captured output (D-4).
+
+## [0.2.0] - 2026-12-01
+
+### Changed
+- OpenAPI 3.1 contract documents the error catalogue and the decisions for Stage 3 drift checks (T2.12).
+- T2.16 idempotency contract now stores only explicitly selected domain errors, rendered through the API boundary, and documents its transaction and savepoint requirements (FR-2.6).
+
+### Added
+- T2.16 idempotency repository, service and retry contracts (FR-2.2 to FR-2.7, FR-2.10, FR-3.4).
+- Flyway `V1` migration: the six ledger tables, every NFR-DB-2 constraint, append-only triggers,
+  and separate owner and runtime database roles, with integration tests for each (T2.3).
+- Added component, class, and sequence diagrams and documented the request pipeline.
+- Frozen posting and repository interfaces and added the shared end-to-end HTTP test base
+  for the wallet and ledger endpoints (T2.16).
+- Refined the knowledge vault, recorded the brain-refine and brain-query evaluations,
+  and dry-ran simulate-transfer against the published OpenAPI contract.
+- Issue-linked traceability for every SRS v1.3 requirement (T2.15).
+- Stage 2 deployment diagram for local development and the CI test environment (T2.13).
+- Development HMAC key handling in the `local-check` skill (T2.14).
 
 ## [0.1.0] - 2026-11-28
 
