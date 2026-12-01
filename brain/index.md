@@ -66,3 +66,7 @@ Obsidian. Rules for writing notes: `_schema.md`. Every skill run is recorded in 
 - Requirements: `docs/srs.md`
 - Decisions: `docs/adr/`
 - Traceability: `docs/traceability.md`
+
+## Stage reviews
+
+- [[stage-2-review]]
