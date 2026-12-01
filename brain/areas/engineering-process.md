@@ -17,6 +17,7 @@ This is an ongoing area: how the team builds, tests, documents and uses AI.
 
 ## Build, test and CI
 
+- [[stage-3-review]]: Stage 3 review and release evidence
 - [[github-actions-maven-gitleaks]]: the CI jobs, Maven verify and secret scanning (NFR-SEC-3)
 - [[testcontainers-isolated-postgresql-tests]]: throwaway PostgreSQL for integration tests (TQ-5)
 - [[testing-concurrency-in-java]]: how concurrency tests make requests really collide (TQ-4)

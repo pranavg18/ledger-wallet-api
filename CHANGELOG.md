@@ -10,15 +10,20 @@ Each stage submission is tagged (`v0.1.0` = Stage 1, `v0.2.0` = Stage 2, `v0.3.0
 - Bruno demo requests: `Transfer` keeps its key for the new `Replay transfer`, `Reverse transaction`
   targets the saved transfer instead of the deposit, and new `Concurrent transfer` and
   `Reverse transaction again` requests cover the FR-3 and FR-4.3 demo steps (T4.1).
-- `simulate-transfer` stops with exit code 2 and a clear message when the API is unreachable or
-  unhealthy, instead of a `URLError` traceback, and reports a rejected reconciliation by its problem
-  code (T3.16, TQ-8).
+
+## [0.3.0] - 2026-12-01
+
+### Changed
+- `simulate-transfer` gives a clear diagnostic when the API is unavailable and reports a rejected
+  reconciliation using its problem code (T3.16, TQ-8).
 - T3.2 now wires the API `StoredResponseRenderer` to the shared RFC 9457 problem writer for stored domain rejections (FR-2.6).
 - T3.2 rejects advisory-lock calls outside an active transaction and uses the repository-standard `JdbcClient` and UTC timestamp mapping (FR-2.5).
 - Reconciliation's `checkedAt` and the time stored with the FR-4.6 key check now come from the
   shared `Clock` bean instead of the system time, so tests can fix them (C-4, FR-4.6, FR-5).
 
 ### Added
+- T3.12 PostgreSQL concurrency and rollback tests cover in-flight conflicts, retry exhaustion,
+  parallel postings, failed-transaction rollback and restart durability.
 - T3.16 `simulate-transfer` evaluated end to end against the real API: every check passes, and the
   run is recorded in `docs/testing.md` (SK-5, TQ-7).
 - T3.8 transfers: idempotent `POST /api/v1/transfers` with FR-2.9 rejection order, transaction-view
@@ -43,12 +48,19 @@ Each stage submission is tagged (`v0.1.0` = Stage 1, `v0.2.0` = Stage 2, `v0.3.0
   entries with an opaque cursor, and system funding accounts created at startup and hidden from
   the API. JDBC implementations of the user, wallet and ledger repositories. A query-plan test
   shows the balance read is one index lookup on `wallets` that never reads the ledger (NFR-PERF-3).
-- CI's OpenAPI drift check now covers the four user and wallet operations and
-  `GET /transactions/{transactionId}`. Their generated description lists each operation's problem
-  responses (`@ProblemResponses`) and the DTO schema rules, matching `docs/openapi.yaml` (NFR-DOC-1).
+- CI compares every public operation in the generated OpenAPI contract against the reviewed YAML
+  and validates a captured reconciliation 401 response (NFR-DOC-1).
 - T3.2 idempotency key validation, canonical request fingerprints, PostgreSQL response storage and
   advisory locking, transactional replay and 24-hour purge, with unit and integration coverage
   (FR-2.2 to FR-2.7, FR-2.10).
+- Money-moving requests log the operation, outcome and committed transaction ID where available,
+  including successful replays (NFR-OBS-2).
+- A PostgreSQL laptop benchmark completed 1,000 timed transfers with 20 clients at 69.56 ms p95
+  against the 200 ms target (NFR-PERF-1).
+
+### Fixed
+- The HTTP logging tests wait for the transfer, reversal and admin-rejection log lines before
+  checking the captured output (D-4).
 
 ## [0.2.0] - 2026-12-01
 

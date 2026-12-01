@@ -8,9 +8,8 @@ requirements: [SK-8, TQ-7]
 
 # Stage 2 review
 
-**TL;DR.** This draft collects team feedback and release evidence for
-[`v0.2.0` (#42)](https://github.com/pranavg18/ledger-wallet-api/issues/42).
-The Stage 2 release checks are pending.
+**TL;DR.** Stage 2 shipped as [`v0.2.0`](https://github.com/pranavg18/ledger-wallet-api/releases/tag/v0.2.0).
+The team review, skill evaluations and passing release-candidate CI are recorded below.
 
 ## What worked
 
@@ -153,5 +152,5 @@ v0.2.0. The interface freeze and laptop evaluation are complete.
 - [x] Verify the prepared v0.2.0 changelog against the landed Stage 2 work and add the release date.
 - [x] Record the [passing release-candidate CI run](https://github.com/pranavg18/ledger-wallet-api/actions/runs/46610389679)
   at `009bea2` in the [test plan](../../docs/testing.md#ci-results-log).
-- [ ] Obtain independent review and green CI on the release PR, then merge it to `main`.
-- [ ] Tag the release merge commit with annotated `v0.2.0` and publish the matching GitHub release.
+- [x] Obtain independent review and green CI and merge [#76](https://github.com/pranavg18/ledger-wallet-api/pull/76).
+- [x] Tag the release merge commit with annotated `v0.2.0` and publish the matching GitHub release.
