@@ -7,7 +7,7 @@ metadata:
   stage: "3"
   requirements: "SK-5, FR-1, FR-2, FR-3, FR-5"
   owner: "Rudra Hardik Shroff"
-  status: "contract-final (T2.7); runs against the real API once the endpoints land in Stage 3"
+  status: "evaluated against the real API (T3.16, docs/testing.md section 4)"
 ---
 
 # simulate-transfer
@@ -23,6 +23,8 @@ request follows `docs/openapi.yaml`.
   reconciliation is an admin endpoint (NFR-SEC-4). The script reads it from the environment only,
   never from an argument, and never prints it. If it is unset, the script stops with exit code 2
   **before** creating any data.
+- The script checks `GET /actuator/health` first. If the API can't be reached or isn't `UP`, it
+  stops with exit code 2 and a `FATAL` message, again before creating any data.
 
 ## Steps
 
@@ -50,7 +52,9 @@ request follows `docs/openapi.yaml`.
 3. **Summarise for the user** as a table: wallet, initial balance, final balance, expected
    balance. Then list the checks with PASS/FAIL, and give the reconciliation status.
 4. **On failure,** name the requirement the failing check maps to (each check names its FR), and
-   include the HTTP status and the problem `code` and `detail` from the response. Suggest filing a
+   include the HTTP status and the problem `code` and `detail` from the response. Exit code 2 means
+   a precondition failed (no `ADMIN_TOKEN`, or the API not reachable or not healthy), not the
+   ledger: fix the setup and run it again. Suggest filing a
    defect with a regression test (TQ-8).
 
 ## PASS rule (SK-5)

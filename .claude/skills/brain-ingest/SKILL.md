@@ -5,7 +5,7 @@ license: MIT
 metadata:
   stage: "1"
   requirements: "SK-1, SB-1, SB-6"
-  owner: "TBD"
+  owner: "Tanuj Hardikkumar Shah"
 ---
 
 # brain-ingest

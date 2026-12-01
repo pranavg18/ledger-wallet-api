@@ -45,19 +45,22 @@ action is what makes "store the rejection" possible.
 ## Implications for our project
 
 - **ADR-0007 §3, step 4:** `IdempotencyService` takes the key lock, looks up the key, then sets a
-  savepoint and runs the action. On a business rejection (404, 409 or 422) it rolls back to the
-  savepoint, stores the rejection, and commits (FR-2.6).
+  savepoint and runs the action. If the action throws a `DomainException`, the service rolls back
+  to the savepoint and stores a response only when `isStored(errorCode)` is true; the renderer
+  produces the exact bytes persisted for replay (FR-2.6). Returned non-201 responses are not
+  stored, and in-progress or reused-key protocol errors are thrown outside this stored-error path.
 - **Partial writes disappear.** If a reversal inserted its transaction row and then failed a check,
   rolling back to the savepoint removes the row, so nothing half-done is committed (NFR-REL-1).
-- **Constraint backstops stay storable.** A second concurrent reversal that hits
-  `UNIQUE (reverses_transaction_id)` (`23505`) is mapped to 409 `ALREADY_REVERSED` (FR-4.3,
-  NFR-DB-2) and stored. That only works because the savepoint clears the aborted state.
+- **Constraint backstops stay recoverable.** A second concurrent reversal that hits
+  `UNIQUE (reverses_transaction_id)` (`23505`) can be mapped to `ALREADY_REVERSED` (FR-4.3,
+  NFR-DB-2). The service continues its outer transaction only after rolling back to the
+  savepoint; it stores the response only if the mapped code is selected by `isStored`.
 - **Wallet locks go, the key lock stays.** Wallet locks are taken after the savepoint, so the
   rollback releases them early. The key lock was taken before it, so the duplicate-request guard
   holds until commit ([[postgresql-advisory-locks]]).
-- **5xx is different.** A failure that isn't a business rule rolls back the whole transaction,
-  record included, so the client can retry (FR-2.6). That includes `40001`/`40P01`, which the
-  retry wrapper outside the transaction handles.
+- **5xx is different.** A failure that isn't a stored business rule rolls back the whole
+  transaction, including the idempotency record, so the client can retry (FR-2.6). That includes
+  `40001`/`40P01`, which the retry wrapper outside the transaction handles.
 - **T3.2 choice.** Inside the `TransactionTemplate` callback, either call
   `status.createSavepoint()` / `rollbackToSavepoint()` directly, or run the action in a nested
   `TransactionTemplate` with `PROPAGATION_NESTED`. The tests must prove the stored rejection and
