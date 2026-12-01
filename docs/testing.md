@@ -345,6 +345,38 @@ duplicate of [[double-entry-bookkeeping]] under another name, linked from the fi
 |---|---|---|---|---|---|
 | 2026-11-28 | 2 | brain-refine | 1 | PASS | Moved the new note to `resources/` with `git mv`. Merged the duplicate's one new point (trial balance) and its source into [[double-entry-bookkeeping]], replaced its only `[[link]]`, then deleted it with `git rm`. Added the new note to the ledger-domain MOC and the index. Validator passed before (33 notes) and after (32 notes); one log line appended. Evaluator: apps05. |
 
+### Stage 2 `local-check` evaluation (T2.14)
+
+[Issue #39](https://github.com/pranavg18/ledger-wallet-api/issues/39) requires one complete run
+on each team laptop, with macOS and Windows represented. From the repository root with
+Docker running, run the skill in Bash (Git Bash on Windows):
+
+```bash
+bash .claude/skills/local-check/scripts/local_check.sh
+```
+
+Record the date, evaluator, OS and shell, commit, and the four step results below. On a
+successful run, confirm that the API started by the script has stopped afterwards. Keep HMAC
+values out of the report.
+
+| Date | Evaluator | OS and shell | Run | Result |
+|---|---|---|---|---|
+| 2026-11-28 | Codex on Tanuj's laptop | Windows, Git Bash | Docker preflight | Expected stop, exit 2 with the Docker diagnostic. Full run recorded below. |
+| 2026-11-28 | Codex on Tanuj's laptop | Windows, Git Bash | HMAC regression with stubbed Maven, Docker, Java, and curl | PASS. Both Maven steps and the server received the dev default for unset and empty values. A supplied value was preserved. The report omitted the key in all three cases. |
+| 2026-11-28 | Pranav Goyal (reported) | macOS 15.7.9, Apple Silicon, zsh with Bash 3.2.57 | Full `local-check` v1 run for PR #71 | PASS. Build 4 s, test suite 9 s, API startup 6 s on port 8080, health returned `{"status":"UP"}`. The API stopped afterwards and Compose PostgreSQL stayed up on port 5432. Docker 29.2.1, Compose 5.0.2, JDK 21. |
+| 2026-11-29 | Codex on Tanuj's laptop | Windows 11 x64, build 26200, Git Bash 5.2.26 | Full `local-check` v1 run at `d07b4ab` | PASS. Build 12 s, test suite 41 s, API startup 8 s on port 8080, and health returned `UP`. No API listener remained on port 8080 after exit. Compose PostgreSQL was still running. Docker Engine 29.9.3 (Linux on WSL 2), Compose 5.7.1, JDK 21.0.9. |
+| 2026-11-29 | Aprajita Agarwal | macOS 26.6.2, Apple Silicon, zsh with Bash 3.2.57 | Full `local-check` v1 run at `9b0743a` merged with `main` (`2f1e69d`) | PASS. Build 2 s, test suite 18 s, API startup 6 s on port 8080, health returned `UP`. The API stopped afterwards and Compose PostgreSQL stayed up. Colima with Docker 29.5.2, Compose 5.8.0, JDK 21.0.13. A native PostgreSQL 18 on port 5432 had to be stopped first. With it running, step 3 failed with `password authentication failed for user "ledger_owner"`. |
+| 2026-12-01 | Rudra Hardik Shroff (Claude Code) | Windows 11 Home, build 26300, Git Bash 5.2.37 | Full `local-check` v1 run on `main` at [be3712e](https://github.com/pranavg18/ledger-wallet-api/commit/be3712e) | PASS. Build 18 s, test suite 288 s (216 unit and 181 integration tests, 0 failures), API startup 11 s on port 8080, health returned `UP`. No API listener remained on port 8080 after exit, and Compose PostgreSQL stayed up. Docker Engine 29.9.3, Compose 5.7.0, JDK 21.0.9. No HMAC key was set in the shell, so the script used the development default, which the report omits. |
+
+The script change landed in [#108](https://github.com/pranavg18/ledger-wallet-api/pull/108).
+A Windows follow-up against merged [main at 46a5902](https://github.com/pranavg18/ledger-wallet-api/commit/46a59021c0c945f1722162ae6416446aacf4787c)
+passed with Git Bash, JDK 21.0.9 and Docker 29.9.3, with no key supplied in the shell.
+Build took 27 s, Maven verification took 93 s (218 tests passed), and startup took 12 s
+on port 18097. The health request returned UP, the API listener closed, and the
+disposable Compose database was removed. This verifies the merged script on Tanuj's laptop.
+
+All four laptop evaluations passed. The recorded runs cover Windows with Git Bash and macOS.
+
 ### `brain-refine` run (2026-11-30, Stage 3)
 
 **Evaluator.** apps05 ran the prompt in Claude Code on the real vault, in
