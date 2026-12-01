@@ -57,10 +57,11 @@ JAR, select it explicitly to load the development HMAC key. If neither the profi
 `LEDGER_HMAC_KEY` is set, startup stops with an error about the missing key.
 
 To use reversal or reconciliation, set `ADMIN_TOKEN` in the shell before launching the JAR.
-In Bash, enter your token at the hidden prompt, then launch the app:
+In Bash or zsh, enter your token at the hidden prompt, then launch the app:
 
 ```bash
-read -rsp 'Local admin token: ' ADMIN_TOKEN && export ADMIN_TOKEN
+printf 'Local admin token: '
+read -rs ADMIN_TOKEN && export ADMIN_TOKEN
 printf '\n'
 SPRING_PROFILES_ACTIVE=local java -jar target/ledger-wallet-api-*.jar
 ```
