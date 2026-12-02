@@ -943,15 +943,8 @@ Here, ``safety'' means preventing financial loss or corruption.
   Configuration secrets come from environment variables.
 \item
   \textbf{NFR-SEC-4} Administrative endpoints shall require an \texttt{X-Admin-Token} header matching the
-  \texttt{ADMIN\_\allowbreak{}TOKEN} environment variable, compared in constant time. A missing or invalid token returns
-
-  \begin{enumerate}
-  \def\labelenumi{\arabic{enumi}.}
-  \setcounter{enumi}{400}
-  \tightlist
-  \item
-    If \texttt{ADMIN\_\allowbreak{}TOKEN} is unset or empty, every admin request is rejected (fail closed).
-  \end{enumerate}
+  \texttt{ADMIN\_\allowbreak{}TOKEN} environment variable, compared in constant time. A missing or invalid token
+  returns 401. If \texttt{ADMIN\_\allowbreak{}TOKEN} is unset or empty, every admin request is rejected (fail closed).
 \item
   \textbf{NFR-SEC-5} Error responses shall not expose stack traces, SQL or internal class names.
 \item

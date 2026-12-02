@@ -529,8 +529,8 @@ Here, "safety" means preventing financial loss or corruption.
 - **NFR-SEC-3** No secrets shall be committed. CI shall run secret scanning on every push and PR.
   Configuration secrets come from environment variables.
 - **NFR-SEC-4** Administrative endpoints shall require an `X-Admin-Token` header matching the
-  `ADMIN_TOKEN` environment variable, compared in constant time. A missing or invalid token returns
-  401. If `ADMIN_TOKEN` is unset or empty, every admin request is rejected (fail closed).
+  `ADMIN_TOKEN` environment variable, compared in constant time. A missing or invalid token
+  returns 401. If `ADMIN_TOKEN` is unset or empty, every admin request is rejected (fail closed).
 - **NFR-SEC-5** Error responses shall not expose stack traces, SQL or internal class names.
 - **NFR-SEC-6** All SQL shall use bound parameters. String concatenation of user input into SQL is
   forbidden.
