@@ -1,11 +1,12 @@
 # Course material (briefs, SRS template): local only, never pushed
 docs/course/
 
-# PDF and Word files are never committed (the repo is public); the exported SRS is the one exception
+# PDF and Word files are never committed (the repo is public); the exported SRS and the final report are the exceptions
 *.pdf
 *.doc
 *.docx
 !docs/srs.pdf
+!docs/report.pdf
 
 # Build output
 target/

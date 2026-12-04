@@ -38,7 +38,7 @@ Spotless (google-java-format) · GitHub Actions. Rationale: [`docs/adr/`](docs/a
 | Path | What lives there |
 |---|---|
 | `src/` | Application code (`api` → `service` → `domain` / `repository`) and tests |
-| `docs/` | SRS, architecture, ADRs, dev plan, traceability matrix, test plan, OpenAPI |
+| `docs/` | SRS, architecture, ADRs, dev plan, traceability matrix, test plan, OpenAPI, final [project report](docs/report.pdf) ([source](docs/report.md)) |
 | `brain/` | Team second brain (Obsidian vault, PARA). Start at `brain/index.md` |
 | `.claude/skills/` | Agent Skills: `brain-ingest`, `brain-refine`, `brain-query`, `local-check`, `simulate-transfer` |
 | `scripts/` | CI validators for skills and brain notes |
